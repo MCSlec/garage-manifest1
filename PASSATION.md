@@ -6,9 +6,9 @@
 > Le détail vit ailleurs ; ici, on pointe vers lui.
 >
 > **Dernière mise à jour : 24/11/2026** (branche
-> `claude/create-claude-documentation-8eo2t7`, version `20.212.0`). **En ligne : v20.210.0**
+> `claude/create-claude-documentation-8eo2t7`, version `20.212.1`). **En ligne : v20.210.0**
 > (PR #8, 21/11) : **fiche plein écran** (maquette v2). **Sur la branche, en attente de
-> « merge » (v20.212.0)** : le reste de la maquette v2, **entièrement mise en œuvre** —
+> « merge » (v20.212.1)** : le reste de la maquette v2, **entièrement mise en œuvre** —
 > accueil du Garage, pages marque, liste des marques, révélation (21/11), **identification
 > plein écran et bouton central appareil photo** (24/11) — plus : thème clair réparé, barre
 > de défilement retirée sur téléphone, liens « Confidentialité » / « Aide » dans Réglages,

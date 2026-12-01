@@ -3140,7 +3140,7 @@ const VARIANTS = {
         ${une}
         <div class="gx-sec"><h3>Mes marques</h3><button class="gx-lien" data-marques="1">Toutes ›</button></div>
         <div class="gx-marques">${mq}</div>
-        <div class="gx-sec"><h3>Mon garage · ${st.count}</h3><button class="gx-lien" data-voir="garage">Voir tout ›</button></div>
+        <div class="gx-sec"><h3>Mon garage · ${prises.length}</h3><button class="gx-lien" data-voir="garage">Voir tout ›</button></div>
         <div class="gx-strip">${strip}</div>
         <div class="gx-sec gx-cat"><h3>Catalogue · ${TOTAL}</h3></div>
       </section>`;
@@ -3161,7 +3161,7 @@ const VARIANTS = {
      `data-marque-page` (et non `data-marque`) : sinon chaque toucher dans la page la
      rouvrirait, la délégation de clics remontant au premier ancêtre qui porte l'attribut. */
   function openMarque(b) {
-    const cars = CARS.filter(c => c.brand === b); if (!cars.length) return;
+    const cars = CARS.filter(c => c.brand === b); if (!cars.length) return false;   // rien ouvert : l'appelant n'empile pas
     const have = cars.filter(c => has(c.id)).length, a = accentMarque(b);
     const pct = cars.length ? Math.round(have / cars.length * 100) : 0;
     const prises = prisesMarque(b), best = prises.find(p => cover(p.rec));
@@ -3212,7 +3212,7 @@ const VARIANTS = {
         <div class="mq-corps">
           <div class="mq-coll">
             <div class="mq-coll-l"><span class="gx-k">Par marque · ${liste.length}</span><span class="mq-coll-v"><b>${st.count}</b> / ${TOTAL}</span></div>
-            <div class="gx-barre mq-barre"><i style="width:${st.pct}%"></i></div>
+            <div class="gx-barre mq-barre">${st.count ? `<i style="width:${(st.count / TOTAL * 100).toFixed(2)}%"></i>` : ""}</div>
           </div>
           <div class="mq-liste">${liste.map(x => `<button class="mq-ligne" data-marque="${escapeHtml(x.brand)}" style="--a:${accentMarque(x.brand)}">
               <span class="gx-mono">${escapeHtml(monogramme(x.brand))}</span>
@@ -3969,7 +3969,9 @@ const VARIANTS = {
         <div class="fx-barre"><button class="fx-rond" data-close="1" aria-label="Fermer">${icon("chevronleft","icon")}</button>${fav}</div>
       </div>
       <div class="fx-id">
-        <button class="fx-marque" data-marque="${escapeHtml(c.brand)}" aria-label="Voir la page ${escapeHtml(c.brand)}">${escapeHtml(c.brand)} <span aria-hidden="true">›</span></button>
+        ${CARS.some(x => x.brand === c.brand)   // marque absente du catalogue (« Non classé ») : pas de page, donc pas de bouton
+          ? `<button class="fx-marque" data-marque="${escapeHtml(c.brand)}" aria-label="Voir la page ${escapeHtml(c.brand)}">${escapeHtml(c.brand)} <span aria-hidden="true">›</span></button>`
+          : `<span class="fx-marque">${escapeHtml(c.brand)}</span>`}
         <div class="fx-ligne">
           <h1 class="fx-modele">${escapeHtml(c.model)}</h1>
           <div class="fx-rar"><span class="fx-rarete" style="--c:${col}">${RARITY[c.r].label}</span><div class="fx-pts" style="color:${col}">+${RARITY[c.r].pts} pts</div></div>
@@ -5444,10 +5446,11 @@ const VARIANTS = {
     if (t.dataset.marque || t.dataset.marques || t.dataset.car) {
       const prec = overlay.childElementCount ? ecranCourant() : null;
       const cible = t.dataset.marque ? "marque:" + t.dataset.marque : t.dataset.marques ? "liste" : "fiche:" + t.dataset.car;
-      if (t.dataset.marque) openMarque(t.dataset.marque);
+      let ouvert = true;
+      if (t.dataset.marque) ouvert = openMarque(t.dataset.marque) !== false;
       else if (t.dataset.marques) openMarques();
       else openDetail(t.dataset.car);
-      if (prec && prec.cle !== cible && overlay.childElementCount) pileRetour.push(prec);
+      if (ouvert && prec && prec.cle !== cible && overlay.childElementCount) pileRetour.push(prec);
       return;
     }
     if (t.dataset.voir === "garage" || t.dataset.voir === "marque") {

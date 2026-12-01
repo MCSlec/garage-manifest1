@@ -354,6 +354,25 @@ const verifier = (intitule, ok, detail) => { resultats.push({ intitule, ok, deta
   verifier('après une fermeture complète, la pile est vide : une fiche refermée ne rouvre pas la liste d\'avant',
     v1.startsWith('fiche:') && v2 === 'aucun', `${v1} → ${v2}`);
 
+  /* --- « Non classé » d'une marque hors catalogue (relecture du 01/12) ----------------------
+     Le nom de marque était un bouton qui n'ouvrait rien, et empilait la fiche sur elle-même
+     (il fallait fermer deux fois). Sans page de marque, pas de bouton. */
+  await page.evaluate(() => window.GMGarage.importer({ app: 'garage-manifest', version: 1, meta: {},
+    custom: { list: [{ id: 'custom:zastava-yugo-banc', brand: 'Zastava', model: 'Yugo 45', yr: '' }] },
+    spots: [{ carId: 'custom:zastava-yugo-banc', at: '2026-11-01T12:00:00.000Z', coords: null, loc: '', note: '', photos: [], cover: 0, variants: [], favorite: false }] }, { fusion: true }));
+  await page.waitForTimeout(400);
+  await page.evaluate(() => { const b = document.createElement('button'); b.setAttribute('data-car', 'custom:zastava-yugo-banc'); document.body.appendChild(b); b.click(); b.remove(); });
+  await page.waitForTimeout(600);
+  const zas = await page.evaluate(() => ({ fiche: document.querySelector('#overlay .detail-shell')?.getAttribute('data-car-id') || null,
+    bouton: !!document.querySelector('#overlay button.fx-marque'), texte: document.querySelector('#overlay .fx-marque')?.textContent.trim() || null }));
+  await page.evaluate(() => document.querySelector('#overlay .fx-marque')?.click());
+  await page.waitForTimeout(400);
+  await page.evaluate(() => document.querySelector('#overlay [data-close]')?.click());
+  await page.waitForTimeout(400);
+  const zasFerme = await page.evaluate(() => document.querySelector('#overlay').childElementCount === 0);
+  verifier('« Non classé » d\'une marque hors catalogue : nom affiché sans bouton, une seule fermeture suffit',
+    zas.fiche === 'custom:zastava-yugo-banc' && !zas.bouton && zas.texte === 'Zastava' && zasFerme, JSON.stringify({ ...zas, zasFerme }));
+
   /* --- Barre de défilement (21/11, capture du propriétaire) ----------------------------------
      Sur téléphone, aucune barre : elle était PERMANENTE sur Chrome Android (8 px, contenu décalé).
      Mesure : largeur réservée = offsetWidth − clientWidth du conteneur qui défile. Avec une
