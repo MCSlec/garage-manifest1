@@ -32,9 +32,35 @@ Règle d'or : **n'enregistre aucune carte bancaire** (Google AI Studio, Cloudfla
 Sans moyen de paiement, un service gratuit **refuse** au-delà de son quota au lieu de
 facturer : c'est la meilleure protection, meilleure qu'une alerte.
 
-⚠️ Contrepartie de Gemini gratuit : Google peut se servir des photos envoyées pour
-améliorer ses produits (régime UE à vérifier, `cloud/CONFIDENTIALITE.md`). À dire dans la
-politique de confidentialité avant d'ouvrir l'app au public.
+✅ **Vérifié le 24/11 (conditions de l'API Gemini)** : le développeur étant établi dans
+l'UE, les règles « payantes » de Google sur les données s'appliquent **aussi** au quota
+gratuit — Google **ne** réutilise **pas** les photos pour améliorer ses produits ; il
+les garde 55 jours pour détecter les abus. Écrit dans `cloud/CONFIDENTIALITE.md`.
+
+- [ ] 🔴⚖️ **Mais les mêmes conditions interdisent le quota gratuit pour une app ouverte
+  au public en Europe** (trouvé le 24/11) : *« You may use only Paid Services when making
+  API Clients available to users in the European Economic Area, Switzerland, or the
+  United Kingdom »*. « Paid Service » = projet Google Cloud **relié à un compte de
+  facturation** (donc une carte). Ton essai sur toi seul et quelques proches est une zone
+  grise ; **l'ouverture au public ne l'est pas**.
+  ✅ **Décision du 26/11 (toi)** : *« la reconnaissance doit rester, ça peut nous
+  démarquer »* → la voie (c) « couper la reconnaissance » est **écartée**. Reste à choisir,
+  **au moment d'ouvrir au public** (rien à payer avant) :
+  - **(a)** Gemini payant (modèle actuel, 3.1 Flash-Lite : 0,25 $ / 1,50 $ le million de
+    jetons, soit **≈ 0,5 € les 1 000 photos** ; ma note du 24/11, « quelques dixièmes de
+    centime par photo », surestimait d'environ 10 fois) ;
+  - **(b)** Claude (`IA_FOURNISSEUR = anthropic`, déjà codé) : **≈ 2 € les 1 000 photos**
+    avec Haiku 4.5, **≈ 0,2 €** avec Haiku 5.5 si l'essai prévu au §2 ter passe.
+  ⚠️ **Ce qui fait pencher vers (b) — recommandation** : l'âge. Les conditions de l'API
+  Gemini visent les applications *« directed towards or likely to be accessed by
+  individuals under the age of 18 »* (formulation lue par extraits, texte complet non
+  joignable d'ici : à relire sur la page en vigueur) ; un jeu de photos de voitures sera
+  utilisé par des ados. Anthropic, lui, **autorise** les apps utilisées par des mineurs,
+  avec des garde-fous (notre usage s'y prête : une photo entre, une marque et un modèle
+  sortent, aucune discussion libre). Garde-fou commun : plafond de budget chez le
+  fournisseur + les quotas du relais, qui existent déjà.
+  Sources : `cloud/CONFIDENTIALITE.md`, préambule ; tarifs relevés le 26/11 (pages de prix
+  Google et Anthropic, par extraits indexés).
 
 **En pause tant qu'on reste gratuit** (ils demandent de payer) :
 - **Comptes ouverts au public** (§2) : **deux** verrous payants. Resend n'écrit à
@@ -73,6 +99,9 @@ Guide détaillé : `cloud/DEPLOIEMENT.md`.
   plus (connexion Google) ; sans elles, la suppression de compte et la purge de nuit
   échouent. Sans risque (`CREATE TABLE IF NOT EXISTS`) ; « go schéma » et je le fais
   par le connecteur.
+  → *Note du 24/11 :* d'après `PASSATION.md` §2, le schéma a été rejoué **le 14/10 par le
+  connecteur, sur ton « go »** (8 tables + 3 index identiques au dépôt). Coche-la si tu
+  confirmes.
 
 > ✅ **18/11 : voie gratuite déployée par le tableau de bord** (séance 2 de
 > `TUTO-GRATUIT.md`) : Worker `garage-comptes` en ligne (code relu par le connecteur,
@@ -202,21 +231,52 @@ Tout est dans `cloud/CONFIDENTIALITE.md` :
 - [ ] Identité et contact du **responsable du traitement**, date de publication.
 - [ ] Vérifier l'adhésion de **Cloudflare**, **Resend** et du **fournisseur d'IA**
   au Data Privacy Framework UE–États-Unis (transfert hors UE).
+  → **Recherche faite le 24/11** : les trois **déclarent** être certifiés (Resend
+  depuis mars 2025), écrit dans la politique. **Reste à toi** : un coup d'œil sur la
+  liste officielle, `dataprivacyframework.gov` (recherche par nom), que je ne peux pas
+  ouvrir d'ici.
 - [ ] Fournisseur d'IA retenu : relever la **durée de conservation** des photos
   reçues par son API et son engagement de **non-entraînement** ; les reporter
   dans `CONFIDENTIALITE.md` (section « Sans compte »). Ce texte concerne **tous**
   les utilisateurs, avec ou sans compte : la reconnaissance est active par défaut.
+  → **Écrit le 24/11** (Gemini : 55 jours, détection des abus seulement, aucun
+  entraînement). Voir aussi la ligne 🔴⚖️ du §0.
 - [ ] Vérifier la durée de rétention des sauvegardes techniques D1
   (« Time Travel ») selon l'offre Cloudflare choisie.
-- [ ] 🟡 **Comptes inactifs** : durée de conservation (proposition : suppression
-  après 3 ans sans connexion, précédée d'un e-mail). Je code la purge dès que
-  c'est tranché.
-- [ ] 🟡 **Âge minimum** des utilisateurs.
+  → **Écrit le 24/11** : 7 jours en offre gratuite, 30 en offre payante (documentation
+  Cloudflare).
+- 🔗 **Lien vers la politique dans l'app** : fait le 24/11 (Réglages › Application ›
+  « Confidentialité » et « Aide »), en ligne au prochain « merge ».
+- [ ] 🟡 **Comptes inactifs** : durée de conservation. **Recommandation du 26/11 :
+  2 ans sans aucune activité** (ni connexion, ni sauvegarde), puis suppression, précédée
+  d'un e-mail d'avertissement un mois avant. C'est la durée que la **CNIL** juge
+  proportionnée pour les comptes en ligne inactifs (page CNIL du 18/09/2025, « Achat de
+  contenus numériques : quelle durée de conservation des comptes inactifs ? »). Le serveur
+  a déjà ce qu'il faut pour mesurer l'inactivité (date de création, dernière connexion,
+  dernière sauvegarde) : **aucun changement de base**. Les premiers comptes datant du
+  18/11/2026, la purge doit tourner avant novembre 2028. Sur ton « ok » : j'écris la règle
+  dans la politique et je code la purge (à recoller ensuite dans Cloudflare, `TUTO-GRATUIT.md`).
+- [ ] 🟡 **Âge minimum** des utilisateurs. **Recommandation du 26/11** (ta demande : ne pas
+  exclure inutilement) :
+  - **l'app : aucune interdiction**, contenu « tout public » (rien de choquant dedans) ;
+  - **le compte** (e-mail + sauvegarde) : **15 ans**, ou moins avec l'accord d'un parent
+    (seuil français, loi Informatique et Libertés, art. 45) ;
+  - **dans les stores** : public visé **13 ans et plus**. En dessous, Google Play (« Familles »)
+    et Apple (catégorie « Enfants ») imposent des règles beaucoup plus strictes sur l'envoi de
+    données à un tiers — or chaque photo part à l'IA ;
+  - conséquence pour l'IA : voir la ligne 🔴⚖️ du §0 (Claude accepte les mineurs avec
+    garde-fous ; Gemini, a priori non).
+  Sur ton « ok » : j'écris tout ça dans la politique et j'ajoute la mention « 15 ans ou accord
+  d'un parent » au panneau Compte.
 - [ ] 🟡 **Couper la reconnaissance automatique** : la politique affirmait qu'on pouvait ne
   rien envoyer à l'IA en vidant le champ « Endpoint » — **faux** (champ vide = relais par
   défaut), corrigé le 21/11. Aujourd'hui, seule une photo ajoutée depuis la fiche d'une
   voiture n'est jamais envoyée. Faut-il un vrai réglage « reconnaissance automatique :
   oui / non » ? (Recommandé avant la sortie : simple, et rassurant pour la confidentialité.)
+  → *26/11 :* tu veux que **la reconnaissance reste** : ce réglage ne la retire pas. Elle
+  reste **activée pour tout le monde par défaut** ; l'interrupteur sert seulement au joueur
+  qui ne veut pas que ses photos partent à l'IA (exigence de confidentialité, et argument
+  pour les stores). Recommandé ; sur ton « ok », je le fais.
 
 ## 4. 🔴 Notre propre carte (plus aucun appel externe)
 
@@ -235,16 +295,29 @@ pas : `cloud/CARTE.md`. Nécessite le compte Cloudflare et le domaine du §2.
 5. [ ] Coller la **règle CORS** du guide sur le bucket.
 6. [ ] **Me donner l'adresse du fichier** (`https://carte.…/france.pmtiles`) :
    je renseigne `CARTE_URL` et je livre.
-7. [ ] 🟡 **Design de la carte** : aujourd'hui le style **standard clair** de
-   protomaps, identique en thème sombre (une carte claire dans une app sombre).
-   Palette clair + sombre à définir (ChatGPT possible, sur la base du brief
-   donné le 30/09) ; je la branche ensuite dans le moteur, sans toucher au code.
+7. [ ] 🟡 **Design de la carte** : depuis le 24/11, notre carte utilise le **style sombre
+   natif** de protomaps (avant : le style clair, inversé par un filtre, aux couleurs
+   faussées). La carte de l'app est sombre dans les deux thèmes, comme aujourd'hui.
+   Une palette **sur mesure** reste possible (ChatGPT, sur la base du brief du 30/09) ;
+   je la branche ensuite dans le moteur, sans toucher au code. Rien d'urgent.
 
 ## 4 bis. 📱 Plus tard : App Store / Google Play (à anticiper, rien à faire maintenant)
 
 Ce qui changera quand l'app passera en application native (enveloppe type
 Capacitor autour du même code) :
-- **Comptes développeur** : Apple 99 $/an, Google 25 $ une fois.
+- **Comptes développeur** : Apple 99 $/an, Google 25 $ une fois. Payants : à décider
+  par toi (§0, « rien de payant pour l'instant »).
+- **Machine** (ta question du 23/11) : l'**App Store exige un Mac** avec Xcode à jour ;
+  la salle Mac de ta fac convient (iMac Apple Silicon récent), sous réserve de vérifier
+  avec le service informatique : Xcode installé et à jour, session conservée ou non entre
+  deux connexions (si elle est effacée : signature « gérée automatiquement » par Apple,
+  rien de stocké sur la machine), ports USB ouverts pour brancher un iPhone. Ne jamais
+  laisser ton identifiant Apple enregistré sur une machine partagée. **Google Play n'a
+  besoin d'aucun Mac**. Piste pour ne plus dépendre de la salle à chaque mise à jour :
+  compilation et envoi automatiques par GitHub Actions (machines macOS gratuites pour un
+  dépôt public), clés de signature collées **par toi** dans les secrets GitHub.
+- **Tester sur iPhone** : il faut un vrai iPhone (TestFlight) ; le simulateur de Xcode
+  ne remplace pas l'appareil photo.
 - **Une étape de construction** (Xcode, Android Studio) : exception à la règle
   « aucune dépendance » de `CLAUDE.md` §1.2, à décider le moment venu.
 - **Adresse de l'app** : elle ne sera plus `mcslec.github.io` mais une adresse
@@ -253,11 +326,13 @@ Capacitor autour du même code) :
 - **Apple refuse les simples sites emballés** (règle 4.2) : l'appareil photo
   natif, la carte et le hors-ligne jouent pour nous.
 - **Suppression de compte dans l'app** exigée par Apple : déjà faite.
-- **« Se connecter avec Apple »** : non exigé, on n'utilise ni Google ni
-  Facebook pour se connecter. ⚠️ **Le deviendrait** si on ajoutait « Se connecter
-  avec Google » (règle 4.8 d'Apple : une connexion tierce impose une option
-  équivalente respectueuse de la vie privée) — voir §5 : la recommandation est de
-  livrer Google et Apple **ensemble**, à cette étape.
+- **« Se connecter avec Apple »** : ⚠️ **devenu nécessaire pour l'App Store** (ligne
+  corrigée le 23/11 : elle disait « on n'utilise pas Google », or « Continuer avec
+  Google » est en service depuis le 18/11). Règle 4.8 d'Apple : une connexion tierce
+  impose une option équivalente respectueuse de la vie privée ; notre code par e-mail ne
+  permet pas de masquer son adresse, il ne suffit donc probablement pas. Deux voies, à
+  trancher à cette étape : ajouter « Se connecter avec Apple », ou ne pas proposer Google
+  dans l'app iPhone. Google Play n'impose rien de tel.
 - **Fiches de confidentialité des stores** : à remplir à partir de
   `cloud/CONFIDENTIALITE.md` (photo envoyée à l'IA, e-mail, position GPS).
 - **Carte** : les serveurs d'OpenStreetMap n'acceptent pas le trafic d'une app
@@ -344,10 +419,12 @@ Capacitor autour du même code) :
      la planche Giulia déjà dans `design/`. Si tu en as une plus récente, renvoie-la.
   8. **Ta photo de 599** dans la maquette : la verser dans le dépôt (public) ? Sinon elle reste
      hors du dépôt, plaque floutée ou non.
-- [ ] 🟡 **Maquette v2, écran par écran** (ordre validé : fiche, Garage, révélation, pages marque, identification). **Fiche : faite sur la branche le 21/11** (plein écran, onglets Fiche · Photos · Ma prise, captures avant / après envoyées), en ligne au prochain « merge ». À cocher quand tu l'auras vue sur ton téléphone.
+- [ ] 🟡 **Maquette v2, écran par écran** (ordre validé : fiche, Garage, révélation, pages marque, identification). **Fiche : en ligne depuis la 20.210.0** (plein écran, onglets Fiche · Photos · Ma prise). **Garage, pages marque, révélation : faits sur la branche le 21/11** (captures avant / après envoyées), avec la barre de défilement retirée sur téléphone et le thème clair réparé ; en ligne au prochain « merge ». **Identification et bouton central appareil photo : faits sur la branche le 24/11** (captures avant / après envoyées) : la maquette est entièrement mise en œuvre. À cocher quand tu auras tout vu sur ton téléphone.
 - [ ] 🟡 **Fiche voiture à aligner sur les maquettes** (`design/maquette-fiche-giulia*.png`) :
   aujourd'hui deux pages à faire glisser, sans onglets ni grille à icônes. Chantier à lancer
   sur ton « go », écarts de données déjà listés dans `DESIGN.md` §0.
+  → *Note du 24/11 :* **dépassée par la maquette v2** : la fiche plein écran à onglets
+  (Fiche · Photos · Ma prise) est en ligne depuis la 20.210.0. Coche-la si elle te convient.
 
 - [x] **Comptes en mode essai, gratuit** (« go comptes essai », fait le 01/10, v20.196.0 — à toi : §2, voie gratuite) : je rends R2 facultatif
   dans `compte-worker.js` (sauvegarde de la collection **sans les photos** quand

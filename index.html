@@ -57,6 +57,11 @@
   :root{
     --bg:#0b0b0d; --panel:#161618; --panel2:#111113; --line:#27272a; --line2:#3f3f46;
     --txt:#f4f4f5; --fg:#f4f4f5; --muted:#a1a1aa; --muted2:#71717a; --dim:#52525b;
+    /* Fond des barres fixes (en-tête, onglets) en composantes RVB, pour garder leur
+       transparence propre ; piste des jauges. Écrits en dur jusqu'au 21/11 : en thème
+       clair, titre, compteur et onglet actif passaient en sombre sur fond sombre. */
+    --barre:11,11,13; --piste:#232327;
+    --ok:#4ade80;   /* « modèle trouvé » (identification) : vert lisible sur chaque thème */
     --red:#ef4444; --red2:#dc2626; --red-dk:#b91c1c;
     --courant:#6b7280; --commun:#a1a1aa; --peucommun:#2dd4bf; --rare:#818cf8; --epique:#e879f9; --legendaire:#fbbf24;
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -82,12 +87,20 @@
   svg{ display:block; }
   ::-webkit-scrollbar{ width:8px; height:8px; }
   ::-webkit-scrollbar-thumb{ background:#2a2a2e; border-radius:8px; }
+  /* Écran tactile : AUCUNE barre de défilement (21/11, capture du propriétaire). Le style
+     ci-dessus fait afficher à Chrome Android une barre PERMANENTE de 8 px, qui décale aussi
+     le contenu, au lieu de la barre native fugitive. On défile au doigt ; la souris garde la
+     sienne (elle y sert). Vérifié au banc (banc-dom.js, téléphone émulé). */
+  @media (pointer:coarse){
+    *{ scrollbar-width:none; }
+    ::-webkit-scrollbar{ display:none; width:0; height:0; }
+  }
 
   .icon{ width:22px; height:22px; stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round; }
 
   /* ---------- Header ---------- */
   header.top{
-    position:sticky; top:0; z-index:30; background:rgba(11,11,13,.92);
+    position:sticky; top:0; z-index:30; background:rgba(var(--barre),.92);
     backdrop-filter:saturate(140%) blur(10px); border-bottom:1px solid var(--line);
     padding:calc(var(--st) + 10px) calc(14px + var(--sr)) 8px calc(14px + var(--sl));
   }
@@ -103,7 +116,7 @@
   .ro.acc b{ color:var(--red); }
   .ro span{ display:block; margin-top:4px; font:400 9px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted2); }
   .ro.hide-s{ display:none; }
-  .prog{ margin-top:9px; height:5px; border-radius:5px; background:#232327; overflow:hidden; }
+  .prog{ margin-top:9px; height:5px; border-radius:5px; background:var(--piste); overflow:hidden; }
   .prog>i{ display:block; height:100%; background:var(--red); transition:width .6s ease; }
   .pill{ display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px;
     border:1px solid var(--red-dk); background:rgba(239,68,68,.12); color:#fecaca; font:600 12px/1 var(--sans); }
@@ -198,7 +211,7 @@
   .rail-head .l{ color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .rail-head .v{ color:var(--muted2); flex:none; }
   .rail-head .v.done{ color:var(--legendaire); }
-  .rail{ height:4px; border-radius:4px; background:#232327; overflow:hidden; margin-top:4px; }
+  .rail{ height:4px; border-radius:4px; background:var(--piste); overflow:hidden; margin-top:4px; }
   .rail>i{ display:block; height:100%; background:var(--dim); border-radius:4px; transition:width .5s ease; }
   .rail>i.done{ background:var(--legendaire); }
   .rail-grid{ display:grid; grid-template-columns:1fr; gap:11px 22px; }
@@ -217,7 +230,7 @@
   .barrow{ display:grid; grid-template-columns:96px 1fr 44px; align-items:center; gap:10px; }
   .barrow .k{ display:flex; align-items:center; gap:7px; font:600 11px/1 var(--mono); text-transform:uppercase; letter-spacing:.03em; color:var(--muted); }
   .barrow .k .dot{ width:8px; height:8px; border-radius:50%; flex:none; }
-  .barrow .track{ height:8px; border-radius:6px; background:#232327; overflow:hidden; }
+  .barrow .track{ height:8px; border-radius:6px; background:var(--piste); overflow:hidden; }
   .barrow .track>i{ display:block; height:100%; border-radius:6px; transition:width .5s ease; }
   .barrow .n{ text-align:right; font:600 12px/1 var(--mono); font-variant-numeric:tabular-nums; color:var(--muted); }
   .spark{ display:flex; align-items:flex-end; gap:6px; height:80px; }
@@ -263,13 +276,13 @@
   .btn-danger{ color:var(--muted2); border-color:var(--line2); }
   .btn-danger:active{ color:var(--red); border-color:var(--red-dk); background:rgba(239,68,68,.08); }
   .btn:disabled{ opacity:.4; }
-  .meter{ height:8px; border-radius:6px; background:#232327; overflow:hidden; margin-top:8px; }
+  .meter{ height:8px; border-radius:6px; background:var(--piste); overflow:hidden; margin-top:8px; }
   .meter>i{ display:block; height:100%; background:var(--red); }
 
   /* ---------- Tab bar ---------- */
   nav.tabs{
     position:fixed; left:0; right:0; bottom:0; z-index:30; height:calc(var(--tabh) + var(--sb));
-    padding-bottom:var(--sb); background:rgba(11,11,13,.94); backdrop-filter:blur(10px);
+    padding-bottom:var(--sb); background:rgba(var(--barre),.94); backdrop-filter:blur(10px);
     border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(5,1fr); align-items:center;
   }
   nav.tabs button{ display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--muted2); height:100%; justify-content:center; }
@@ -425,6 +438,73 @@
   .fx-serie-tx{ flex:1; min-width:0; }
   .fx-serie-tx b{ display:block; font:650 15px/1.2 var(--sans); }
   .fx-serie-tx span{ display:block; margin-top:3px; font-size:12px; color:var(--muted2); }
+  .fx-serie-ic img{ width:100%; height:100%; object-fit:cover; border-radius:9px; }
+  .fx-serie-ic:has(img){ border:0; overflow:hidden; }
+  button.fx-marque{ display:inline-flex; align-items:center; gap:6px; padding:0; background:none; border:0; cursor:pointer; }
+  button.fx-marque span{ font:400 14px/1 var(--sans); letter-spacing:0; color:var(--muted2); }
+
+  /* ---- Accueil du Garage (maquette v2, 21/11) ---- */
+  .gx-accueil{ margin:2px 0 6px; }
+  .gx-k{ font:600 10.5px/1 var(--mono); letter-spacing:.2em; text-transform:uppercase; color:var(--muted2); }
+  .gx-une{ position:relative; display:block; width:100%; height:228px; padding:0; border:0; border-radius:20px; overflow:hidden; background:var(--panel2); text-align:left; color:#fff; }
+  .gx-une > img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .gx-une::after{ content:""; position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,0,0,.4),rgba(0,0,0,0) 32%,rgba(0,0,0,0) 46%,rgba(8,8,10,.9)); }
+  .gx-une-vide{ position:absolute; inset:0; display:grid; place-items:center; color:var(--dim); }
+  .gx-une-vide .icon{ width:56px; height:56px; }
+  .gx-une-haut{ position:absolute; z-index:2; top:14px; left:14px; right:14px; display:flex; justify-content:space-between; align-items:center; }
+  .gx-une-haut .gx-k{ color:#e4e4e7; }
+  .gx-une-haut .fx-rarete{ background:rgba(12,12,14,.6); border-color:rgba(255,255,255,.18); color:#fff; }
+  .gx-une-bas{ position:absolute; z-index:2; left:18px; right:18px; bottom:15px; }
+  .gx-une-bas .gx-k{ color:#d4d4d8; }
+  .gx-une-modele{ display:block; margin-top:5px; font:700 32px/.95 var(--titre); color:#fff; }
+  .gx-une-meta{ display:block; margin-top:7px; font-size:13px; color:#d4d4d8; }
+  .gx-sec{ display:flex; justify-content:space-between; align-items:baseline; margin:20px 0 10px; }
+  .gx-sec h3{ margin:0; font:600 10.5px/1 var(--mono); letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+  .gx-lien{ padding:0; border:0; background:none; color:var(--muted2); font-size:12.5px; cursor:pointer; }
+  .gx-cat{ margin-top:24px; padding-top:18px; border-top:1px solid var(--line); }
+  .gx-marques{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .gx-mq{ min-width:0; padding:11px 12px; border-radius:14px; background:var(--panel); border:1px solid var(--line); text-align:left; color:var(--txt); }
+  .gx-mono{ width:30px; height:30px; flex:none; display:grid; place-items:center; border-radius:9px; font:700 11px/1 var(--mono); letter-spacing:.04em;
+    color:var(--a); background:color-mix(in srgb,var(--a) 13%,transparent); border:1px solid color-mix(in srgb,var(--a) 28%,transparent); }
+  .gx-mq-n{ display:block; margin-top:10px; font-size:13px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .gx-mq-c{ display:block; margin-top:3px; font:500 11.5px/1 var(--mono); color:var(--muted2); }
+  .gx-barre{ display:block; height:3px; margin-top:9px; border-radius:2px; background:var(--line); overflow:hidden; }
+  .gx-barre i{ display:block; height:100%; min-width:4px; border-radius:2px; background:var(--a, var(--red)); }
+  .gx-strip{ display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
+  .gx-strip::-webkit-scrollbar{ display:none; }
+  .gx-vg{ position:relative; flex:0 0 31%; aspect-ratio:1/1.1; padding:0; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--panel2); color:#fff; text-align:left; }
+  .gx-vg > img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .gx-vg::after{ content:""; position:absolute; inset:0; background:linear-gradient(180deg,transparent 45%,rgba(6,6,8,.88)); }
+  .gx-vg-vide{ position:absolute; inset:0; display:grid; place-items:center; color:var(--dim); }
+  .gx-vg-d{ position:absolute; z-index:2; top:8px; left:8px; width:7px; height:7px; border-radius:50%; background:var(--c); box-shadow:0 0 8px var(--c); }
+  .gx-vg-t{ position:absolute; z-index:2; left:8px; right:8px; bottom:8px; font:650 12px/1.15 var(--sans); }
+  .gx-vg-t i{ display:block; margin-bottom:3px; font-style:normal; font:500 9.5px/1 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:#d4d4d8; }
+
+  /* ---- Pages marque et liste des marques (maquette v2) : la structure de la fiche ---- */
+  .mq-mono-xl{ font:700 64px/1 var(--titre); letter-spacing:.04em; color:color-mix(in srgb,var(--a) 70%,var(--muted)); }
+  .mq-trait{ display:block; width:34px; height:3px; border-radius:2px; background:var(--a); margin-bottom:12px; }
+  .mq-corps{ padding:18px 20px 8px; }
+  .mq-coll{ padding:15px 16px; border-radius:16px; background:var(--panel); border:1px solid var(--line); }
+  .mq-coll-l{ display:flex; justify-content:space-between; align-items:baseline; }
+  .mq-coll-v{ font:600 12.5px/1 var(--mono); color:var(--muted); }
+  .mq-coll-v b{ font:700 22px/1 var(--mono); color:var(--txt); }
+  .mq-barre{ margin-top:12px; height:4px; }
+  .mq-paliers{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+  .mq-palier{ padding:10px; border-radius:12px; background:var(--panel2); border:1px solid var(--line); }
+  .mq-palier span{ display:flex; align-items:center; gap:6px; font:600 9px/1 var(--mono); letter-spacing:.05em; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
+  .mq-palier span::before{ content:""; width:6px; height:6px; border-radius:50%; background:var(--c); flex:none; }
+  .mq-palier b{ display:block; margin-top:8px; font:700 15px/1 var(--mono); }
+  .mq-tout{ width:100%; margin-top:12px; }
+  .mq-tete{ display:flex; align-items:center; gap:12px; padding:calc(14px + var(--st)) 20px 0; }
+  .mq-tete h2{ margin:0; font:700 30px/1 var(--titre); }
+  .mq-rond{ background:var(--panel); border-color:var(--line); color:var(--txt); }
+  .mq-liste{ margin-top:14px; border-radius:16px; overflow:hidden; border:1px solid var(--line); background:var(--line); display:flex; flex-direction:column; gap:1px; }
+  .mq-ligne{ display:flex; align-items:center; gap:13px; width:100%; margin:0; padding:12px 14px; background:var(--panel); border:0; border-radius:0; color:var(--txt); text-align:left; }
+  .mq-ligne-tx{ flex:1; min-width:0; }
+  .mq-ligne-tx b{ display:block; font-size:14.5px; font-weight:650; }
+  .mq-ligne-c{ font:600 12.5px/1 var(--mono); color:var(--muted); white-space:nowrap; min-width:7ch; text-align:right; }
+  .mq-ligne-c.z{ color:var(--dim); }
+  .mq-ligne > .icon{ width:16px; height:16px; color:var(--dim); flex:none; }
   .cat-desc{ margin:10px 2px 0; font:400 12px/1.5 var(--sans); color:var(--dim); }
 
   /* ---- Révélation de capture (P0, DESIGN.md §10) ----
@@ -445,18 +525,55 @@
   .rv-card .ph{ width:100%; aspect-ratio:4/3; border-radius:12px; overflow:hidden; background:#0a0a0c; display:flex; align-items:center; justify-content:center; border:1px solid #27272a; }
   .rv-card .ph img{ width:100%; height:100%; object-fit:cover; }
   .rv-new{ font:700 10px/1 var(--mono); letter-spacing:.2em; text-transform:uppercase; color:#a1a1aa; margin-bottom:12px; }
-  .rv-rar{ display:inline-flex; align-items:center; gap:7px; margin-top:14px; font:700 10px/1 var(--mono); letter-spacing:.16em; text-transform:uppercase; color:var(--rv); }
-  .rv-rar i{ width:8px; height:8px; border-radius:50%; background:var(--rv); }
-  .rv-name{ font:700 21px/1.2 var(--sans); margin-top:8px; color:#f4f4f5; }
+  /* Maquette v2 (21/11) : l'identité de la fiche — marque en petit, modèle en police des
+     titres, pastille de rareté et points côte à côte. La carte reste sombre (décision C). */
+  .rv-marque{ margin-top:16px; font:600 11px/1 var(--mono); letter-spacing:.24em; text-transform:uppercase; color:#a1a1aa; }
+  .rv-bloc{ display:flex; justify-content:center; align-items:center; gap:12px; margin-top:14px; }
+  .rv-rar{ display:inline-flex; align-items:center; gap:7px; height:26px; padding:0 11px 0 9px; border-radius:13px; border:1px solid #3f3f46; background:#111113; font:700 10px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:#f4f4f5; }
+  .rv-rar i{ width:7px; height:7px; border-radius:50%; background:var(--rv); box-shadow:0 0 8px var(--rv); }
+  .rv-name{ font:700 36px/.95 var(--titre); margin-top:6px; color:#f4f4f5; }
   .rv-sub{ font:400 13px/1.3 var(--sans); color:#a1a1aa; margin-top:4px; }
-  .rv-pts{ display:inline-flex; margin-top:12px; padding:7px 14px; border-radius:999px; font:700 13px/1 var(--mono); background:color-mix(in srgb,var(--rv) 16%,transparent); color:var(--rv); }
+  .rv-pts{ display:inline-flex; font:700 17px/1 var(--mono); color:var(--rv); }
   .rv-tap{ display:block; margin:16px auto 0; padding:8px 12px; font:500 11px/1 var(--mono); color:#71717a; }
 
   /* ---- Capture : analyse et résultats (P0 E3–E4) ---- */
   .p0-lot{ font:600 11px/1 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--muted2); margin:0 0 10px; }
-  .p0-ph{ border-radius:12px; overflow:hidden; border:1px solid var(--line2); background:#0a0a0c; }
-  .p0-ph img{ width:100%; display:block; object-fit:cover; max-height:38vh; }
-  .p0-ph.grande img{ max-height:52vh; }
+  /* Identification (maquette v2, 24/11) : photo cadrée par 4 coins de viseur, plein écran. */
+  .p0-ph{ position:relative; border-radius:22px; overflow:hidden; background:#0a0a0c; }
+  .p0-ph img{ width:100%; display:block; object-fit:cover; height:min(38vh,300px); }
+  .p0-ph.grande img{ height:min(52vh,420px); }
+  .ix-coins{ position:absolute; inset:16px; pointer-events:none; }
+  .ix-coins i{ position:absolute; width:28px; height:28px; border:0 solid rgba(255,255,255,.85); }
+  .ix-coins i:nth-child(1){ top:0; left:0; border-top-width:2px; border-left-width:2px; border-top-left-radius:8px; }
+  .ix-coins i:nth-child(2){ top:0; right:0; border-top-width:2px; border-right-width:2px; border-top-right-radius:8px; }
+  .ix-coins i:nth-child(3){ bottom:0; left:0; border-bottom-width:2px; border-left-width:2px; border-bottom-left-radius:8px; }
+  .ix-coins i:nth-child(4){ bottom:0; right:0; border-bottom-width:2px; border-right-width:2px; border-bottom-right-radius:8px; }
+  .ix-scan{ position:absolute; left:16px; right:16px; top:16px; height:2px; pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent); box-shadow:0 0 12px rgba(255,255,255,.4);
+    animation:ixScan 1.8s ease-in-out infinite alternate; }
+  @keyframes ixScan{ to{ top:calc(100% - 18px) } }
+  .scrim.ix-plein{ align-items:stretch; background:var(--bg); backdrop-filter:none; }
+  .sheet.ix-plein{ max-width:560px; max-height:none; height:100%; border:0; border-radius:0; background:var(--bg); }
+  .sheet.ix-plein .sh-head{ border-bottom:0; padding-top:calc(12px + var(--st)); }
+  .sheet.ix-plein .sh-head h3{ font-size:11px; color:var(--muted2); }
+  .sheet.ix-plein div[role="status"] > .p0-etat{ text-align:left; margin-top:20px; }
+  .sheet.ix-plein div[role="status"] > .p0-etat .p0-t{ font-size:22px; }
+  /* Sélecteurs doublés (.p0-k.ix-ok, .p0-lien.ix-pistes) : .p0-k et .p0-lien sont déclarés plus
+     bas, à poids égal ils l'emportaient (vert perdu, flèche renvoyée à la ligne : constaté au banc). */
+  .p0-k.ix-ok{ display:flex; align-items:center; gap:8px; font-size:11px; letter-spacing:.18em; color:var(--ok); }
+  .ix-ok .icon{ width:17px; height:17px; flex:none; }
+  .ix-marque{ margin-top:16px; font:600 12px/1 var(--mono); letter-spacing:.22em; text-transform:uppercase; color:var(--muted); }
+  .ix-modele{ margin-top:6px; font:700 44px/.95 var(--titre); letter-spacing:.005em; overflow-wrap:anywhere; }
+  .ix-conf{ margin-top:18px; padding:13px 14px; border:1px solid var(--line); border-radius:14px; background:var(--panel); }
+  .ix-conf-l{ display:flex; justify-content:space-between; gap:10px; font-size:13px; color:var(--muted); margin-bottom:9px; }
+  .ix-conf-l b{ color:var(--txt); font-family:var(--mono); }
+  .ix-jauge{ height:4px; border-radius:4px; background:var(--piste); overflow:hidden; }
+  .ix-jauge i{ display:block; height:100%; border-radius:4px; background:var(--ok); }
+  .p0-lien.ix-pistes{ display:flex; align-items:center; justify-content:center; gap:4px; }
+  .ix-pistes .icon{ width:15px; height:15px; }
+  .ix-cand-tx small{ margin:0 0 4px; letter-spacing:.08em; text-transform:uppercase; }
+  .ix-cand-tx b{ display:block; }
+  .ix-cand-j{ position:absolute; left:0; bottom:0; height:2px; background:var(--muted2); opacity:.7; }
   .p0-etat{ margin-top:16px; text-align:center; }
   .p0-k{ font:600 10px/1 var(--mono); letter-spacing:.16em; text-transform:uppercase; color:var(--muted2); }
   .p0-t{ font:700 19px/1.25 var(--sans); margin-top:8px; }
@@ -470,7 +587,7 @@
   .p0-actions .btn .icon{ width:18px; height:18px; flex:none; }
   .p0-lien{ display:block; width:100%; margin-top:10px; padding:10px; text-align:center; font:500 13px/1.3 var(--sans); color:var(--muted); min-height:44px; }
   .p0-cands{ display:flex; flex-direction:column; gap:8px; margin-top:14px; }
-  .p0-cand{ display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:52px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--panel2); text-align:left; animation:p0Entre .12s ease-out both; }
+  .p0-cand{ position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:52px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--panel2); text-align:left; animation:p0Entre .12s ease-out both; }
   .p0-cand:active{ border-color:var(--line2); }
   .p0-cand b{ font:600 14px/1.25 var(--sans); }
   .p0-cand small{ display:block; font:400 11px/1.3 var(--mono); color:var(--muted2); margin-top:3px; }
@@ -514,6 +631,7 @@
     .rv-card[data-palier="2"]{ box-shadow:0 0 46px -12px var(--rv); }
     .rv-card[data-palier="3"]{ box-shadow:0 0 72px -8px var(--rv); }
     .p0-barre i{ animation:none; width:100%; opacity:.5; }
+    .ix-scan{ display:none; }
     #p0Flash{ animation:none; opacity:1; }
   }
 
@@ -539,7 +657,10 @@
        propre, ils passaient devant tout ce qui est plus bas (fiches à 50, barres à 30) : la
        carte recouvrait la fiche ouverte depuis elle. `isolation` les enferme dans la carte. */
     position:relative; isolation:isolate; }
-  .map-dark .leaflet-tile-pane{ filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6); }
+  /* Carte toujours sombre. Tuiles OpenStreetMap (images claires) : inversées par filtre, seul
+     moyen. NOTRE carte (protomaps, `map-nous`) a un vrai style sombre : l'inverser donnait des
+     couleurs faussées et des libellés moins nets (24/11). */
+  .map-dark:not(.map-nous) .leaflet-tile-pane{ filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6); }
   .map-dark .leaflet-container{ background:#0a0a0c; }
   .leaflet-popup-content-wrapper,.leaflet-popup-tip{ background:var(--panel)!important; color:var(--fg)!important; }
   .map-note{ font:400 11px/1.5 var(--mono); color:var(--dim); text-align:center; margin-top:10px; }
@@ -726,6 +847,7 @@
   --line:#dedee2; --line2:#c7c7ce;
   --txt:#18181b; --fg:#18181b;
   --muted:#52525b; --muted2:#71717a; --dim:#a1a1aa;
+  --barre:244,244,245; --piste:#e4e4e7; --ok:#15803d;
 }
 @media (prefers-color-scheme:light){
   :root[data-theme="system"]{
@@ -733,6 +855,7 @@
     --line:#dedee2; --line2:#c7c7ce;
     --txt:#18181b; --fg:#18181b;
     --muted:#52525b; --muted2:#71717a; --dim:#a1a1aa;
+    --barre:244,244,245; --piste:#e4e4e7; --ok:#15803d;
   }
 }
 
@@ -2569,6 +2692,7 @@ const VARIANTS = {
     info:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
     more:'<circle cx="12" cy="5" r="1.6" style="fill:currentColor"/><circle cx="12" cy="12" r="1.6" style="fill:currentColor"/><circle cx="12" cy="19" r="1.6" style="fill:currentColor"/>',
     chevronleft:'<polyline points="15 18 9 12 15 6"/>',
+    chevronright:'<polyline points="9 18 15 12 9 6"/>',
   };
   const icon = (n, cls="icon") => `<svg viewBox="0 0 24 24" class="${cls}">${P[n]||""}</svg>`;
 
@@ -2727,6 +2851,28 @@ const VARIANTS = {
   const has = (id) => state.spots.has(id);
   const cover = (rec) => rec && rec.photos && rec.photos.length ? rec.photos[Math.min(rec.cover||0, rec.photos.length-1)] : null;
 
+  /* ---- Identité de MARQUE (maquette v2, 21/11) -----------------------------------
+     Aucun logo ni slogan de constructeur : ce sont des marques déposées (risque de refus
+     aux stores, DESIGN.md §3). Une marque se reconnaît à son NOM, à un monogramme de deux
+     lettres et, au plus, à un accent de couleur discret — jamais une recoloration de
+     l'interface (DESIGN.md §1.5). Marque absente de la table : gris neutre. */
+  const ACCENT_MARQUE = {
+    "Ferrari":"#f5c518", "Alfa Romeo":"#e11d48", "BMW":"#3b82f6", "Porsche":"#c9a227", "Peugeot":"#94a3b8",
+    "Renault":"#facc15", "Lamborghini":"#d4af37", "Aston Martin":"#10b981", "McLaren":"#f97316", "Bugatti":"#60a5fa",
+    "Alpine":"#3b82f6", "Lotus":"#eab308", "Jaguar":"#22c55e", "Maserati":"#6366f1", "Audi":"#d4d4d8",
+    "Mercedes-Benz":"#cbd5e1", "Volkswagen":"#60a5fa", "Ford":"#2563eb", "Toyota":"#f43f5e", "Nissan":"#a1a1aa",
+  };
+  const accentMarque = (b) => ACCENT_MARQUE[b] || "var(--muted2)";
+  /* « Alfa Romeo » → AR, « Mercedes-Benz » → MB, « Ferrari » → FE, « BMW » → BM. */
+  const monogramme = (b) => {
+    const m = String(b || "?").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/);
+    return (m.length > 1 ? m[0][0] + m[1][0] : m[0].slice(0, 2)).toUpperCase();
+  };
+  /* Les prises d'une marque, la plus belle d'abord : rareté, puis la plus récente. */
+  const prisesMarque = (b) => CARS.filter(c => c.brand === b && has(c.id))
+    .map(c => ({ car: c, rec: state.spots.get(c.id) }))
+    .sort((x, y) => rRank(y.car.r) - rRank(x.car.r) || String(y.rec.at || "").localeCompare(String(x.rec.at || "")));
+
   /* ====================================================== STATS DÉRIVÉES */
   function computeStats() {
     const collected = CARS.filter(c => has(c.id));
@@ -2853,7 +2999,7 @@ const VARIANTS = {
     const tabs = [
       ["defis","flag","Défis"],
       ["collection","car","Garage"],
-      ["__fab__","plus",""],
+      ["__fab__","camera",""],   // appareil photo, pas « + » : le geste du jeu (maquette v2, point 6)
       ["favoris","star","Favoris"],
       ["plus","more","Plus"],
     ];
@@ -2932,6 +3078,7 @@ const VARIANTS = {
     const countryRails = (state.countriesOpen ? st.countryList : st.countryList.slice(0,6)).map(c => rail(c.flag+" "+c.name, c.have, c.total, "country", c.flag)).join("");
 
     return `
+      ${accueilHTML(st)}
       <div class="tiles">${tiles}</div>
 
       <div class="section panel">
@@ -2966,6 +3113,113 @@ const VARIANTS = {
 
       <div id="collectionResults">${collectionResultsHTML()}</div>
     `;
+  }
+
+  /* Accueil du Garage (maquette v2, 21/11) : « ce que je possède, ce que je viens de capturer,
+     ce qui me manque » (DESIGN.md §7). Au-dessus du catalogue, qui reste inchangé dessous
+     (tuiles, complétude repliée par gm-specs.js, filtres, grille) : les bancs et l'habitude
+     du joueur s'y retrouvent. Rien tant que le garage est vide. */
+  function accueilHTML(st) {
+    const prises = [...state.spots.values()].filter(r => CARS_BY_ID[r.carId])
+      .sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+    if (!prises.length) return "";
+    const der = prises[0], c = CARS_BY_ID[der.carId], ph = cover(der);
+    const meta = [der.loc, der.at ? fmtDate(der.at) : ""].filter(Boolean).map(escapeHtml).join(" · ");
+    const une = `<button class="gx-une" data-car="${escapeHtml(c.id)}">
+        ${ph ? `<img src="${ph}" alt="" />` : `<span class="gx-une-vide">${icon("car","icon")}</span>`}
+        <span class="gx-une-haut"><span class="gx-k">Dernière prise</span><span class="fx-rarete" style="--c:${rColor(c.r)}">${RARITY[c.r].label}</span></span>
+        <span class="gx-une-bas"><span class="gx-k">${escapeHtml(c.brand)}</span><b class="gx-une-modele">${escapeHtml(c.model)}</b>${meta ? `<span class="gx-une-meta">${meta}</span>` : ""}</span>
+      </button>`;
+    const marques = st.brandList.filter(b => b.have > 0).sort((a, b) => b.have - a.have || b.pct - a.pct).slice(0, 3);
+    const mq = marques.map(b => `<button class="gx-mq" data-marque="${escapeHtml(b.brand)}" style="--a:${accentMarque(b.brand)}">
+        <span class="gx-mono">${escapeHtml(monogramme(b.brand))}</span><span class="gx-mq-n">${escapeHtml(b.brand)}</span>
+        <span class="gx-mq-c">${b.have} / ${b.total}</span><span class="gx-barre"><i style="width:${Math.round(b.pct * 100)}%"></i></span></button>`).join("");
+    const strip = prises.slice(0, 12).map(r => { const cc = CARS_BY_ID[r.carId], p = cover(r);
+      return `<button class="gx-vg" data-car="${escapeHtml(cc.id)}" style="--c:${rColor(cc.r)}">${p ? `<img src="${p}" alt="" loading="lazy" />` : `<span class="gx-vg-vide">${icon("car","icon")}</span>`}<span class="gx-vg-d"></span><span class="gx-vg-t"><i>${escapeHtml(cc.brand)}</i>${escapeHtml(cc.model)}</span></button>`; }).join("");
+    return `<section class="gx-accueil">
+        ${une}
+        <div class="gx-sec"><h3>Mes marques</h3><button class="gx-lien" data-marques="1">Toutes ›</button></div>
+        <div class="gx-marques">${mq}</div>
+        <div class="gx-sec"><h3>Mon garage · ${prises.length}</h3><button class="gx-lien" data-voir="garage">Voir tout ›</button></div>
+        <div class="gx-strip">${strip}</div>
+        <div class="gx-sec gx-cat"><h3>Catalogue · ${TOTAL}</h3></div>
+      </section>`;
+  }
+
+  /* Ligne « voiture » des pages marque et des séries : vignette (photo si capturée, sinon
+     cadenas), modèle, années, rareté. Ouvre la fiche (data-car). */
+  function ligneVoitureHTML(c) {
+    const h = has(c.id), p = h ? cover(state.spots.get(c.id)) : null;
+    return `<button class="fx-serie" data-car="${escapeHtml(c.id)}">
+      <span class="fx-serie-ic${h ? " a" : ""}">${p ? `<img src="${p}" alt="" loading="lazy" />` : icon(h ? "check" : "lock", "icon")}</span>
+      <span class="fx-serie-tx"><b>${escapeHtml(c.model)}</b><span>${escapeHtml(c.yr)}${h ? " · au garage" : ""}</span></span>
+      <span class="fx-rarete" style="--c:${rColor(c.r)}">${RARITY[c.r].label}</span></button>`;
+  }
+
+  /* Page MARQUE (maquette v2) : la meilleure photo du joueur pour cette marque (jamais un
+     logo), sa collection par rareté, ses prises, les séries spéciales et ce qui manque.
+     `data-marque-page` (et non `data-marque`) : sinon chaque toucher dans la page la
+     rouvrirait, la délégation de clics remontant au premier ancêtre qui porte l'attribut. */
+  function openMarque(b) {
+    const cars = CARS.filter(c => c.brand === b); if (!cars.length) return false;   // rien ouvert : l'appelant n'empile pas
+    const have = cars.filter(c => has(c.id)).length, a = accentMarque(b);
+    const pct = cars.length ? Math.round(have / cars.length * 100) : 0;
+    const prises = prisesMarque(b), best = prises.find(p => cover(p.rec));
+    const pays = cars[0].c;
+    const paliers = RARITY_ORDER.slice().reverse()
+      .map(k => ({ k, total: cars.filter(c => c.r === k).length, have: cars.filter(c => c.r === k && has(c.id)).length }))
+      .filter(p => p.total);
+    const GS = window.GMSpecs;
+    const idsSeries = GS && GS.SERIES_SPECIALES ? Object.values(GS.SERIES_SPECIALES).flat() : [];
+    const series = idsSeries.map(id => CARS_BY_ID[id]).filter(c => c && c.brand === b && !has(c.id))
+      .sort((x, y) => rRank(y.r) - rRank(x.r) || x.model.localeCompare(y.model, "fr"));
+    const manquantes = cars.filter(c => !has(c.id) && !idsSeries.includes(c.id))
+      .sort((x, y) => rRank(y.r) - rRank(x.r) || x.model.localeCompare(y.model, "fr"));
+    const strip = prises.map(({ car: cc, rec }) => { const p = cover(rec);
+      return `<button class="gx-vg" data-car="${escapeHtml(cc.id)}" style="--c:${rColor(cc.r)}">${p ? `<img src="${p}" alt="" loading="lazy" />` : `<span class="gx-vg-vide">${icon("car","icon")}</span>`}<span class="gx-vg-d"></span><span class="gx-vg-t">${escapeHtml(cc.model)}</span></button>`; }).join("");
+    openSheet(`
+      <div class="sh-body" style="padding:0"><div class="mq-marque" data-marque-page="${escapeHtml(b)}" style="--a:${a}">
+        <div class="fx-hero${best ? "" : " vide"}">
+          ${best ? `<img src="${cover(best.rec)}" alt="" />` : `<span class="mq-mono-xl">${escapeHtml(monogramme(b))}</span>`}
+          <div class="fx-barre"><button class="fx-rond" data-close="1" aria-label="Fermer">${icon("chevronleft","icon")}</button></div>
+        </div>
+        <div class="fx-id">
+          <span class="mq-trait"></span>
+          <h1 class="fx-modele">${escapeHtml(b)}</h1>
+          <div class="fx-meta"><span>${pays} ${escapeHtml(COUNTRY[pays] || "")}</span><i></i><span>${cars.length} modèle${cars.length > 1 ? "s" : ""} au catalogue</span></div>
+        </div>
+        <div class="mq-corps">
+          <div class="mq-coll">
+            <div class="mq-coll-l"><span class="gx-k">Ma collection</span><span class="mq-coll-v"><b>${have}</b> / ${cars.length} · ${pct} %</span></div>
+            <div class="gx-barre mq-barre">${have ? `<i style="width:${pct}%"></i>` : ""}</div>
+            <div class="mq-paliers">${paliers.map(p => `<div class="mq-palier" style="--c:${rColor(p.k)}"><span>${RARITY[p.k].label}</span><b>${p.have} / ${p.total}</b></div>`).join("")}</div>
+          </div>
+          ${prises.length ? `<div class="gx-sec"><h3>Mes ${escapeHtml(b)} · ${prises.length}</h3></div><div class="gx-strip">${strip}</div>` : ""}
+          ${series.length ? `<div class="gx-sec"><h3>Séries spéciales à découvrir</h3></div>${series.map(ligneVoitureHTML).join("")}` : ""}
+          ${manquantes.length ? `<div class="gx-sec"><h3>À découvrir · ${manquantes.length}</h3></div>${manquantes.slice(0, 8).map(ligneVoitureHTML).join("")}
+            ${manquantes.length > 8 ? `<button class="btn ghost mq-tout" data-voir="marque" data-val="${escapeHtml(b)}">Voir les ${manquantes.length} ${escapeHtml(b)} à découvrir</button>` : ""}` : ""}
+        </div>
+      </div></div>`, "fiche");
+  }
+
+  /* Ma collection PAR MARQUE : toutes les marques, celles du joueur d'abord. */
+  function openMarques() {
+    const st = computeStats();
+    const liste = st.brandList.slice().sort((x, y) => y.have - x.have || y.pct - x.pct || x.brand.localeCompare(y.brand, "fr"));
+    openSheet(`
+      <div class="sh-body" style="padding:0"><div class="mq-marques">
+        <div class="mq-tete"><button class="fx-rond mq-rond" data-close="1" aria-label="Fermer">${icon("chevronleft","icon")}</button><h2>Ma collection</h2></div>
+        <div class="mq-corps">
+          <div class="mq-coll">
+            <div class="mq-coll-l"><span class="gx-k">Par marque · ${liste.length}</span><span class="mq-coll-v"><b>${st.count}</b> / ${TOTAL}</span></div>
+            <div class="gx-barre mq-barre">${st.count ? `<i style="width:${(st.count / TOTAL * 100).toFixed(2)}%"></i>` : ""}</div>
+          </div>
+          <div class="mq-liste">${liste.map(x => `<button class="mq-ligne" data-marque="${escapeHtml(x.brand)}" style="--a:${accentMarque(x.brand)}">
+              <span class="gx-mono">${escapeHtml(monogramme(x.brand))}</span>
+              <span class="mq-ligne-tx"><b>${escapeHtml(x.brand)}</b><span class="gx-barre">${x.have ? `<i style="width:${Math.round(x.pct * 100)}%"></i>` : ""}</span></span>
+              <span class="mq-ligne-c${x.have ? "" : " z"}">${x.have} / ${x.total}</span>${icon("chevronright","icon")}</button>`).join("")}</div>
+        </div>
+      </div></div>`, "fiche");
   }
 
   function collectionResultsHTML() {
@@ -3081,6 +3335,8 @@ const VARIANTS = {
         <div class="rows">
           ${installRow}
           <div class="srow"><div class="l"><b>Envoyer un retour</b><span>Bug, idée, ressenti — inclut la version pour que je m'y retrouve</span></div><button class="btn" data-act="feedback" aria-label="Envoyer un retour">${icon("mail","icon")}</button></div>
+          <div class="srow"><div class="l"><b>Confidentialité</b><span>Ce que l'app collecte, pourquoi, combien de temps</span></div><a class="btn" data-lien-legal="1" href="pages/confidentialite.html" target="_blank" rel="noopener" aria-label="Lire la politique de confidentialité">${icon("chevronright","icon")}</a></div>
+          <div class="srow"><div class="l"><b>Aide</b><span>Questions fréquentes, contact, suppression de compte</span></div><a class="btn" data-lien-legal="1" href="pages/support.html" target="_blank" rel="noopener" aria-label="Ouvrir l'aide">${icon("chevronright","icon")}</a></div>
           <div class="srow"><div class="l"><b>Thème</b><span>Sombre, clair, ou selon ton téléphone</span></div><div class="theme-pick" id="themePick">
             <button data-theme-set="dark">Sombre</button>
             <button data-theme-set="light">Clair</button>
@@ -3248,7 +3504,24 @@ const VARIANTS = {
   /* ====================================================== OVERLAYS */
   const overlay = $("#overlay");
   let activeDetail = null;
-  function closeOverlay() { stopCamera(); overlay.innerHTML = ""; document.body.style.overflow = ""; }
+  /* Mémoire de RETOUR des écrans plein écran (maquette v2, 21/11) : liste des marques →
+     page marque → fiche → série spéciale. Fermer l'écran du dessus (croix ou bouton retour
+     du téléphone, qui touche ce même [data-close]) rouvre le précédent au lieu de tout
+     fermer. Toute vraie fermeture la vide : une fiche ouverte plus tard (capture, carte)
+     ne rouvre jamais un écran d'une autre visite. */
+  /* Chaque écran porte une CLÉ (« marque:Ferrari », « liste », « fiche:<id> ») : rouvrir
+     l'écran déjà affiché ne l'empile pas une seconde fois (sinon il fallait fermer deux fois,
+     constaté au banc le 21/11). */
+  let pileRetour = [];
+  const ecranCourant = () => {
+    const m = overlay.querySelector("[data-marque-page]");
+    if (m) { const b = m.dataset.marquePage; return { cle: "marque:" + b, rouvrir: () => openMarque(b) }; }
+    if (overlay.querySelector(".mq-marques")) return { cle: "liste", rouvrir: openMarques };
+    const f = overlay.querySelector(".sheet.fiche .detail-shell[data-car-id]");
+    if (f) { const id = f.dataset.carId; return { cle: "fiche:" + id, rouvrir: () => openDetail(id) }; }
+    return null;
+  };
+  function closeOverlay() { pileRetour = []; stopCamera(); overlay.innerHTML = ""; document.body.style.overflow = ""; }
   /* `cls` (facultatif) : variante de présentation posée sur le fond ET la feuille.
      « fiche » = fiche voiture plein écran (maquette v2, 21/11). */
   function openSheet(html, cls) {
@@ -3268,6 +3541,7 @@ const VARIANTS = {
     analyseK: "Analyse en cours", analyseT: "J'essaie d'identifier cette voiture…", analyseD: "Jusqu'à 15 s",
     manuel: "Choisir manuellement", nonClasse: "Voiture introuvable → Non classé",
     trouveK: "Modèle trouvé", confiance: "Confiance de reconnaissance", oui: "Oui, c'est elle", non: "Ce n'est pas mon véhicule",
+    autresPistes: "Voir les autres pistes",
     ambiguT: "J'hésite entre plusieurs modèles", ambiguS: "Vérifie celui qui correspond à ta voiture.", aucunDeCes: "Aucun de ces modèles",
     faibleT: "Je ne suis pas sûr", faibleS: "Voici les pistes que j'ai trouvées.",
     aucuneT: "Je n'ai pas trouvé de correspondance sûre", aucuneS: "Tu peux choisir la voiture manuellement.",
@@ -3290,22 +3564,38 @@ const VARIANTS = {
   const palierRarete = (r) => { const k = (RARITY[r] || RARITY.courant).rank; return k >= RARITY.epique.rank ? 3 : k >= RARITY.peucommun.rank ? 2 : 1; };
   const nomVoiture = (c) => `${c.c} ${escapeHtml(c.brand)} ${escapeHtml(c.model)}`;
   const lotHTML = () => draft && draft.lot ? `<p class="p0-lot">Photo ${draft.lot.index} / ${draft.lot.total}</p>` : "";
+  /* Écran d'identification (maquette v2, 24/11) : TA photo, cadrée par quatre coins de
+     viseur, jamais détourée ; pendant l'analyse, une ligne de balayage (coupée si le
+     mouvement est réduit). La photo est celle du joueur, produite par toThumb (canvas). */
+  const cadreP0 = (analyse) => `<div class="p0-ph${analyse ? " grande" : ""}"><img src="${draft.photo}" alt="Ta photo" /><span class="ix-coins" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${analyse ? `<span class="ix-scan" aria-hidden="true"></span>` : ""}</div>`;
+  const pctP0 = (x) => Math.max(0, Math.min(100, Math.round((Number(x.confidence) || 0) * 100)));
 
   function p0ResultatHTML() {
     const r = draft.resultat, T = TXT_P0;
-    const cand = (x) => `<button class="p0-cand" data-cap="choix" data-id="${escapeHtml(x.id)}"><span><b>${nomVoiture(CARS_BY_ID[x.id])}</b></span><span class="pc">${Math.round(x.confidence * 100)} %</span></button>`;
+    // Piste : marque au-dessus, modèle en gras, % et une jauge fine (la marge se LIT, elle ne se calcule pas).
+    const cand = (x) => { const c = CARS_BY_ID[x.id], p = pctP0(x);
+      return `<button class="p0-cand" data-cap="choix" data-id="${escapeHtml(x.id)}"><span class="ix-cand-tx"><small>${c.c} ${escapeHtml(c.brand)}</small><b>${escapeHtml(c.model)}</b></span><span class="pc">${p} %</span><i class="ix-cand-j" style="width:${p}%" aria-hidden="true"></i></button>`; };
     const manuel = (principal) => `<button class="btn${principal ? " red" : ""}" data-cap="manuel"${principal ? "" : ""}>${T.manuel}</button>`;
     const nonClasse = `<button class="p0-lien" data-cap="nonclasse">${T.nonClasse}</button>`;
     if (r.type === "confirme") {
-      const x = r.cands[0];
-      return `<div class="p0-etat"><div class="p0-k">${T.trouveK}</div><div class="p0-t">${nomVoiture(CARS_BY_ID[x.id])}</div><div class="p0-s">${T.confiance} : ${Math.round(x.confidence * 100)} %</div></div>
-        <div class="p0-actions"><button class="btn red" data-cap="choix" data-id="${escapeHtml(x.id)}">${icon("check","icon")}&nbsp; ${T.oui}</button><button class="btn" data-cap="manuel">${T.non}</button></div>`;
+      /* Identité comme sur la fiche (marque, modèle en titre condensé, pays · catégorie ·
+         années), confiance sur une jauge. Les autres pistes restent à un toucher : le
+         matcher a pu en garder, et « Ce n'est pas mon véhicule » ouvre la liste complète. */
+      const x = r.cands[0], c = CARS_BY_ID[x.id], p = pctP0(x);
+      const autres = r.cands.length < 2 ? ""
+        : r.pistes ? `<div class="p0-cands">${r.cands.slice(1).map(cand).join("")}</div>`
+        : `<button class="p0-lien ix-pistes" data-cap="pistes">${T.autresPistes} ${icon("chevronright","icon")}</button>`;
+      return `<div class="p0-etat ix-res"><div class="p0-k ix-ok">${icon("check","icon")}<span>${T.trouveK}</span></div>
+          <div class="ix-marque">${escapeHtml(c.brand)}</div><div class="ix-modele">${escapeHtml(c.model)}</div>
+          <div class="fx-meta"><span>${c.c} ${escapeHtml(COUNTRY[c.c] || "")}</span><i></i><span>${escapeHtml(c.cat)}</span><i></i><span>${escapeHtml(c.yr)}</span></div>
+          <div class="ix-conf"><div class="ix-conf-l"><span>${T.confiance}</span><b>${p} %</b></div><div class="ix-jauge" aria-hidden="true"><i style="width:${p}%"></i></div></div></div>
+        <div class="p0-actions"><button class="btn red" data-cap="choix" data-id="${escapeHtml(x.id)}">${icon("check","icon")}&nbsp; ${T.oui}</button><button class="btn" data-cap="manuel">${T.non}</button></div>${autres}`;
     }
     if (r.type === "ambigu") {
       const ecart = typeof r.marge === "number" ? Math.round(r.marge * 100) : null;
       return `<div class="p0-etat"><div class="p0-t">${T.ambiguT}</div><div class="p0-s">${T.ambiguS}</div></div>
         <div class="p0-cands">${r.cands.map(cand).join("")}</div>
-        ${ecart !== null ? `<p class="p0-d" style="text-align:center">Écart : ${ecart} point${ecart > 1 ? "s" : ""}</p>` : ""}
+        ${ecart !== null ? `<p class="p0-d">Écart : ${ecart} point${ecart > 1 ? "s" : ""}</p>` : ""}
         <button class="p0-lien" data-cap="manuel">${T.aucunDeCes}</button>`;
     }
     if (r.type === "faible") {
@@ -3353,6 +3643,10 @@ const VARIANTS = {
 
   function renderCaptureBody() {
     const body = $("#capBody");
+    /* Plein écran dès qu'il y a une photo (maquette v2, 24/11) : viseur, analyse,
+       résultat, formulaire. Le choix de la source reste une feuille basse (c'est un menu). */
+    const plein = draft.step !== "source";
+    for (const el of [body.closest(".scrim"), body.closest(".sheet")]) if (el) el.classList.toggle("ix-plein", plein);
     if (draft.step === "source") {
       body.innerHTML = `
         <div class="src-list">
@@ -3366,7 +3660,7 @@ const VARIANTS = {
       // E3 : la photo, et l'annonce claire que l'analyse tourne (plus de formulaire prématuré).
       body.innerHTML = `
         ${lotHTML()}
-        <div class="p0-ph grande"><img src="${draft.photo}" alt="Ta photo" /></div>
+        ${cadreP0(true)}
         <div class="p0-etat" role="status" aria-live="polite">
           <div class="p0-k">${TXT_P0.analyseK}</div>
           <div class="p0-s" style="font-size:15px;color:var(--txt)">${TXT_P0.analyseT}</div>
@@ -3376,7 +3670,7 @@ const VARIANTS = {
         <button class="p0-lien" data-cap="manuel">${TXT_P0.manuel}</button>
       `;
     } else if (draft.step === "resultat") {
-      body.innerHTML = `${lotHTML()}<div class="p0-ph"><img src="${draft.photo}" alt="Ta photo" /></div><div role="status" aria-live="polite">${p0ResultatHTML()}</div>`;
+      body.innerHTML = `${lotHTML()}${cadreP0(false)}<div role="status" aria-live="polite">${p0ResultatHTML()}</div>`;
     } else if (draft.step === "camera") {
       body.innerHTML = `
         <div class="cam" id="camWrap">
@@ -3675,7 +3969,9 @@ const VARIANTS = {
         <div class="fx-barre"><button class="fx-rond" data-close="1" aria-label="Fermer">${icon("chevronleft","icon")}</button>${fav}</div>
       </div>
       <div class="fx-id">
-        <div class="fx-marque">${escapeHtml(c.brand)}</div>
+        ${CARS.some(x => x.brand === c.brand)   // marque absente du catalogue (« Non classé ») : pas de page, donc pas de bouton
+          ? `<button class="fx-marque" data-marque="${escapeHtml(c.brand)}" aria-label="Voir la page ${escapeHtml(c.brand)}">${escapeHtml(c.brand)} <span aria-hidden="true">›</span></button>`
+          : `<span class="fx-marque">${escapeHtml(c.brand)}</span>`}
         <div class="fx-ligne">
           <h1 class="fx-modele">${escapeHtml(c.model)}</h1>
           <div class="fx-rar"><span class="fx-rarete" style="--c:${col}">${RARITY[c.r].label}</span><div class="fx-pts" style="color:${col}">+${RARITY[c.r].pts} pts</div></div>
@@ -4607,10 +4903,11 @@ const VARIANTS = {
       <div class="rv-card" data-palier="${palier}" style="--rv:${col}">
         <div class="rv-new">${TXT_P0.nouvelle}</div>
         <div class="ph">${ph ? `<img src="${ph}" alt="" />` : `<svg viewBox="0 0 24 24" class="icon" style="width:56px;height:56px;color:${col}">${P.car}</svg>`}</div>
-        <div class="rv-rar"><i></i>${escapeHtml(RARITY[c.r].label)}</div>
-        <div class="rv-name">${nomVoiture(c)}</div>
+        <div class="rv-marque">${escapeHtml(c.brand)}</div>
+        <div class="rv-name">${escapeHtml(c.model)}</div>
         <div class="rv-sub">${escapeHtml(c.cat)}${c.yr ? ` · ${escapeHtml(c.yr)}` : ""}</div>
-        <div class="rv-pts">+${RARITY[c.r].pts} pts</div>
+        <div class="rv-bloc"><div class="rv-rar"><i></i>${escapeHtml(RARITY[c.r].label)}</div>
+        <div class="rv-pts">+${RARITY[c.r].pts} pts</div></div>
         <button class="rv-tap">${TXT_P0.toucher}</button>
       </div>`;
     w.addEventListener("click", () => { w.remove(); showDebloque(carId); }, { once:true });
@@ -4753,11 +5050,12 @@ const VARIANTS = {
        ferait l'appel externe que CARTE_URL existe pour éviter (CLAUDE.md §1.2). */
     if (CARTE_URL && !window.protomapsL) { $("#huntMap").innerHTML = `<div class="empty" style="height:100%">${icon("map")}<p class="t">Carte indisponible</p><p class="s">Le fond de carte n'a pas pu se charger. Tes données, elles, restent locales.</p></div>`; return; }
     const carteANous = !!CARTE_URL;
+    document.body.classList.toggle("map-nous", carteANous);
     huntMap = L.map($("#huntMap"), { zoomControl:true, attributionControl:carteANous });
     if (carteANous) {
       // Données OpenStreetMap (licence ODbL) : l'attribution reste due, même hébergées chez nous.
       huntMap.attributionControl.setPrefix(false);
-      protomapsL.leafletLayer({ url: CARTE_URL, flavor: "light", lang: "fr" }).addTo(huntMap);
+      protomapsL.leafletLayer({ url: CARTE_URL, flavor: "dark", lang: "fr" }).addTo(huntMap);
     } else L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(huntMap);
     const pts = [];
     for (const rec of state.spots.values()) {
@@ -5127,7 +5425,7 @@ const VARIANTS = {
 
   /* ====================================================== ÉVÉNEMENTS (délégation) */
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-tab],[data-fab],[data-rarity],[data-toggle],[data-status],[data-filter],[data-car],[data-close],[data-scrim],[data-cap],[data-pick],[data-var],[data-act],[data-setcover],[data-addphoto],[data-release],[data-dot],[data-favtoggle],[data-moto-type],[data-moto-variant],[data-theme-set]");
+    const t = e.target.closest("[data-tab],[data-fab],[data-rarity],[data-toggle],[data-status],[data-filter],[data-car],[data-close],[data-scrim],[data-cap],[data-pick],[data-var],[data-act],[data-setcover],[data-addphoto],[data-release],[data-dot],[data-favtoggle],[data-moto-type],[data-moto-variant],[data-theme-set],[data-marque],[data-marques],[data-voir]");
     if (!t) return;
 
     /* Thème : on écrit l'attribut ET le stockage, puis on recale la couleur
@@ -5143,7 +5441,25 @@ const VARIANTS = {
     }
 
     if (t.dataset.scrim && e.target === t) return closeOverlay();
-    if (t.dataset.close) return closeOverlay();
+    if (t.dataset.close) { const prec = pileRetour.pop(); if (prec) { prec.rouvrir(); return; } return closeOverlay(); }
+    /* Écrans plein écran empilés : on retient celui d'où l'on part (ecranCourant). */
+    if (t.dataset.marque || t.dataset.marques || t.dataset.car) {
+      const prec = overlay.childElementCount ? ecranCourant() : null;
+      const cible = t.dataset.marque ? "marque:" + t.dataset.marque : t.dataset.marques ? "liste" : "fiche:" + t.dataset.car;
+      let ouvert = true;
+      if (t.dataset.marque) ouvert = openMarque(t.dataset.marque) !== false;
+      else if (t.dataset.marques) openMarques();
+      else openDetail(t.dataset.car);
+      if (ouvert && prec && prec.cle !== cible && overlay.childElementCount) pileRetour.push(prec);
+      return;
+    }
+    if (t.dataset.voir === "garage" || t.dataset.voir === "marque") {
+      if (t.dataset.voir === "marque") { closeOverlay(); state.brand = t.dataset.val; state.status = "missing"; }
+      else state.status = "have";
+      state.tab = "collection"; render();
+      const g = $(".filters"); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
 
     if (t.dataset.tab) { state.tab = t.dataset.tab; render(); return; }
     if (t.dataset.fab) { openCapture(null); return; }
@@ -5154,13 +5470,13 @@ const VARIANTS = {
     if (t.dataset.status) { state.status = t.dataset.status; render(); return; }
     if (t.dataset.filter) { if (t.dataset.filter==="brand") { state.brand = t.dataset.val; } else { state.country = t.dataset.val; } state.tab="collection"; render(); const g=$(".filters"); if(g) g.scrollIntoView({behavior:"smooth",block:"start"}); return; }
 
-    if (t.dataset.car) { openDetail(t.dataset.car); return; }
 
     if (t.dataset.cap) {
       const cap = t.dataset.cap;
       if (cap==="manuel") { draft.step="form"; renderCaptureBody(); const q = $("#pickQ"); if (q) q.focus(); return; }
       if (cap==="choix") { if (CARS_BY_ID[t.dataset.id]) draft.carId = t.dataset.id; draft.step="form"; renderCaptureBody(); const el = draft.carId && document.querySelector(`[data-pick="${draft.carId}"]`); if (el) el.scrollIntoView({block:"nearest"}); return; }
       if (cap==="nonclasse") { draft.step="form"; draft.showCustom=true; renderCaptureBody(); const b = $("#cBrand"); if (b) b.focus(); return; }
+      if (cap==="pistes") { if (draft.resultat) draft.resultat.pistes = true; renderCaptureBody(); return; }
       if (cap==="source") { stopCamera(); draft.step="source"; renderCaptureBody(); return; }
       if (t.dataset.cap==="camera") { draft.step="camera"; renderCaptureBody(); }
       else if (t.dataset.cap==="batch") {
