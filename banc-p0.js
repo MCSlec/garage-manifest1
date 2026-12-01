@@ -193,6 +193,28 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
   v('choix manuel PENDANT l\'analyse : le résultat qui arrive ensuite est ignoré (formulaire intact, rien de présélectionné)',
     !!(await page.$('#pickQ')) && !(await page.$('#capBody .p0-etat')) && await page.evaluate(() => !document.querySelector('[data-pick].on')));
 
+  /* Interrupteur « Reconnaissance automatique » (01/12) : activé par défaut ; coupé dans les
+     Réglages (vrai clic), une photo ne part PAS au relais (aucun appel compté) et le joueur
+     choisit lui-même ; rallumé, la reconnaissance revient. */
+  const ouvrirReglages = async () => { await page.evaluate(() => { document.querySelector('[data-close]')?.click(); document.querySelector('[data-tab="plus"]')?.click(); }); await page.waitForTimeout(250);
+    await page.evaluate(() => document.querySelector('[data-tab="settings"]')?.click()); await page.waitForTimeout(400); };
+  await ouvrirReglages();
+  const recoDefaut = await page.evaluate(() => ({ bouton: document.querySelector('[data-act="reco"]')?.textContent.trim(), info: document.querySelector('#recoInfo')?.textContent || '' }));
+  await page.click('[data-act="reco"]'); await page.waitForTimeout(300);
+  const recoCoupee = await page.evaluate(() => ({ bouton: document.querySelector('[data-act="reco"]')?.textContent.trim(), info: document.querySelector('#recoInfo')?.textContent || '', cle: localStorage.getItem('gm-reco') }));
+  const appelsAvant = appels;
+  await ouvrir(); await page.setInputFiles('#fileInput', fichier);
+  const sansIA = !!(await page.waitForSelector('#pickQ', { timeout: 6000 }).catch(() => null));
+  await page.waitForTimeout(500);
+  v('reconnaissance activée par défaut ; coupée dans les Réglages, la photo ne part PAS à l\'IA (choix manuel direct)',
+    recoDefaut.bouton === 'Désactiver' && /Activée/.test(recoDefaut.info) && recoCoupee.bouton === 'Activer' && /aucune photo n'est envoyée/.test(recoCoupee.info)
+    && recoCoupee.cle === 'off' && sansIA && appels === appelsAvant && !(await page.$('#capBody .p0-etat')), JSON.stringify({ recoDefaut, recoCoupee, sansIA, appels: appels - appelsAvant }));
+  await ouvrirReglages();
+  await page.click('[data-act="reco"]'); await page.waitForTimeout(300);
+  await photographier({ corps: [{ brand: 'Alfa Romeo', model: 'Giulia', confidence: 0.93 }] });
+  await resultat();
+  v('reconnaissance rallumée : la photo repart à l\'IA', appels === appelsAvant + 1 && /Modèle trouvé/.test(await texte('#capBody')) && await page.evaluate(() => localStorage.getItem('gm-reco') === null));
+
   /* E6 — paliers, par de VRAIES captures : une voiture de chaque rareté, choisie
      parmi celles que le matcher confirme sur leur nom exact (rien d'inventé). */
   const choisir = (rarete, sauf) => page.evaluate(([r, sauf]) => {

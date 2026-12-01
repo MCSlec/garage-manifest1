@@ -192,6 +192,12 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
   await recharger(A.page);
   await ouvrirReglages(A.page);
   v('module configuré : panneau « Compte » affiché dans Réglages', !!(await A.page.$('#gcp-compte')));
+  // Âge (décision du 01/12) : la mention est lue AVANT de créer le compte, donc sous le
+  // formulaire déconnecté, réellement à l'écran (taille non nulle), et disparaît une fois connecté.
+  const mentionAge = (page) => page.evaluate(() => { const p = document.getElementById('gcp-age'); if (!p) return null;
+    const r = p.getBoundingClientRect(), s = getComputedStyle(p); return { t: p.textContent, h: r.height, vu: s.display !== 'none' && s.visibility !== 'hidden' && r.height > 0 }; });
+  const ageAvant = await mentionAge(A.page);
+  v('mention d\'âge sous le formulaire : 15 ans ou plus, ou l\'accord d\'un parent', !!ageAvant && ageAvant.vu && /15 ans ou plus/.test(ageAvant.t) && /accord d.un parent/.test(ageAvant.t), JSON.stringify(ageAvant));
   const codeA = await demanderCode(A.page, 'pilote@exemple.fr');
   v('code reçu par e-mail ; le panneau passe à la saisie du code', /^\d{6}$/.test(codeA) && (await A.page.textContent('#gcp-compte')).includes('pilote@exemple.fr'));
   v('champ de code prêt pour le remplissage automatique iOS / Android',
@@ -206,6 +212,7 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
   await A.page.waitForFunction(() => window.GMCompte.etat().connecte, null, { timeout: 10000 });
   v('bon code (avec espace, validé par Entrée) : connecté', (await A.page.evaluate(() => window.GMCompte.etat().email)) === 'pilote@exemple.fr');
   await ouvrirReglages(A.page);
+  v('… et la mention d\'âge n\'est plus affichée une fois connecté', (await mentionAge(A.page)) === null);
   await cliquer(A.page, 'sauvegarder', 'Sauvegardé');
   let c = cloud();
   v('sauvegarde : 2 voitures dans le cloud, version 1', c && c.version === 1 && c.donnees.spots.length === 2, JSON.stringify(c && c.version));

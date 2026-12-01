@@ -247,7 +247,10 @@ Tout est dans `cloud/CONFIDENTIALITE.md` :
   Cloudflare).
 - 🔗 **Lien vers la politique dans l'app** : fait le 24/11 (Réglages › Application ›
   « Confidentialité » et « Aide »), en ligne au prochain « merge ».
-- [ ] 🟡 **Comptes inactifs** : durée de conservation. **Recommandation du 26/11 :
+- [ ] 🟡 **Comptes inactifs** : ✅ **décidé le 01/12 (ton « ok ») : 2 ans**, préavis un mois
+  avant ; **codé sur la branche** (serveur `2026-12-01`, banc 128/128, 6 mutations détectées),
+  écrit dans la politique. **Reste à toi** : la **séance 5** de `TUTO-GRATUIT.md` (ajouter la
+  table, recoller le code du serveur, ≈ 5 min, sans urgence). Rappel de la recommandation :
   2 ans sans aucune activité** (ni connexion, ni sauvegarde), puis suppression, précédée
   d'un e-mail d'avertissement un mois avant. C'est la durée que la **CNIL** juge
   proportionnée pour les comptes en ligne inactifs (page CNIL du 18/09/2025, « Achat de
@@ -256,8 +259,11 @@ Tout est dans `cloud/CONFIDENTIALITE.md` :
   dernière sauvegarde) : **aucun changement de base**. Les premiers comptes datant du
   18/11/2026, la purge doit tourner avant novembre 2028. Sur ton « ok » : j'écris la règle
   dans la politique et je code la purge (à recoller ensuite dans Cloudflare, `TUTO-GRATUIT.md`).
-- [ ] 🟡 **Âge minimum** des utilisateurs. **Recommandation du 26/11** (ta demande : ne pas
-  exclure inutilement) :
+- [ ] 🟡 **Âge minimum** des utilisateurs. ✅ **Décidé le 01/12** : *« garde 15 ans si c'est le
+  plus simple, mais autorise sous 15 ans avec accord parent »* → app sans âge minimum, compte
+  dès 15 ans ou avant avec l'accord d'un parent ; mention sous le formulaire du compte
+  (`gm-compte.js` 2.8.0) et dans la politique, **faits sur la branche**. Reste, le jour des
+  stores : déclarer « 13 ans et plus » comme public visé. Recommandation d'origine (26/11) :
   - **l'app : aucune interdiction**, contenu « tout public » (rien de choquant dedans) ;
   - **le compte** (e-mail + sauvegarde) : **15 ans**, ou moins avec l'accord d'un parent
     (seuil français, loi Informatique et Libertés, art. 45) ;
@@ -277,6 +283,9 @@ Tout est dans `cloud/CONFIDENTIALITE.md` :
   reste **activée pour tout le monde par défaut** ; l'interrupteur sert seulement au joueur
   qui ne veut pas que ses photos partent à l'IA (exigence de confidentialité, et argument
   pour les stores). Recommandé ; sur ton « ok », je le fais.
+  → ✅ **« ok » du 01/12, fait sur la branche** : Réglages › Application › « Reconnaissance
+  automatique », activée par défaut ; coupée, aucune photo ne part (vérifié au banc : zéro appel
+  au relais). Écrit dans la politique.
 
 ## 4. 🔴 Notre propre carte (plus aucun appel externe)
 

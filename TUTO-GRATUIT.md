@@ -184,6 +184,25 @@ sauvegarde. Peut se faire le même jour que la séance 1 ou un autre.
 - [ ] **19. *(Facultatif)* « Continuer avec Google »** : partie F (identifiant Google,
   gratuit), quand tu veux, après la séance 2.
 
+### Séance 5 — Comptes inactifs (≈ 5 min, quand tu veux, sans urgence)
+
+**Résultat :** le serveur note la dernière activité de chaque compte et, chaque nuit,
+prévient puis supprime les comptes restés **2 ans** sans activité (ta décision du 01/12).
+Rien ne change pour les joueurs actifs. Fais-la **après** le « merge » qui l'apporte,
+**dans cet ordre** (la table d'abord, le code ensuite) :
+
+- [ ] **20. Ajouter la table** *(fiche C0, 2 min)* : rejoue `cloud/schema.sql` dans la
+  Console D1 de `garage-comptes` → **Execute** — ou dis-moi « go schéma », je le fais par
+  le connecteur. Rien n'est effacé (`CREATE TABLE IF NOT EXISTS`).
+  ✅ La requête de A5 montre **9 tables** : les 8 d'avant **+ `activite`**.
+- [ ] **21. Coller le nouveau code du serveur** *(fiche C3, 3 min)* : sur la page du
+  worker **garage-comptes** → **Edit code** → tout sélectionner → coller le fichier
+  `cloud/compte-worker.js` (lien « Copy raw file » de la fiche C3) → **Deploy**.
+  Ne touche à **aucun** réglage ni secret : ils restent.
+  ✅ `…/sante` affiche `"version":"2026-12-01"` et `"base":true`.
+  *(Code collé **avant** la table : rien ne casse, le serveur continue sans noter
+  l'activité, et `/sante` dit `"tablesManquantes":["activite"]` : fais alors l'étape 20.)*
+
 ### Raccourci possible : me laisser faire les clics sans secret
 
 Le connecteur Cloudflare de cette session est **en lecture seule** pour les workers :
@@ -323,8 +342,8 @@ range comptes et collections. Elle doit exister avant tout le reste.
   ```sql
   SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;
   ```
-  ✅ **Tu dois voir 8 tables** : `codes`, `garages`, `identites`, `jetons_consommes`,
-  `limites`, `sessions`, `usages`, `utilisateurs`. Il peut y en avoir une de plus qui
+  ✅ **Tu dois voir 9 tables** : `activite` (depuis le 01/12), `codes`, `garages`, `identites`,
+  `jetons_consommes`, `limites`, `sessions`, `usages`, `utilisateurs`. Il peut y en avoir une de plus qui
   commence par `_cf_` : c'est celle de Cloudflare, normal.
 
 > **Pourquoi une console et pas un fichier ?** Le schéma, c'est le *plan* de la
@@ -493,8 +512,8 @@ ajouter.
 - [ ] Rejoue **A4** (copier `cloud/schema.sql`, le coller dans la Console D1,
   **Execute**) — ou demande-le-moi : je le fais par le connecteur après ton « go ».
   Rien n'est effacé : chaque ligne commence par `CREATE TABLE IF NOT EXISTS`.
-- [ ] Vérifie avec la requête de A5 : **8 tables** (les 6 d'origine + `identites` et
-  `jetons_consommes`), plus éventuellement `_cf_KV`.
+- [ ] Vérifie avec la requête de A5 : **9 tables** (les 6 d'origine + `identites`,
+  `jetons_consommes` et, depuis le 01/12, `activite`), plus éventuellement `_cf_KV`.
 
 ### C1. La clé Resend
 
@@ -725,7 +744,7 @@ exact et une capture d'écran **où aucune clé n'est visible**.
 | Symptôme | Cause | Remède |
 |---|---|---|
 | La Console D1 affiche une erreur à l'exécution du schéma | Copie incomplète | Recommence A4 avec le bouton **Copy raw file** (pas une sélection à la souris) |
-| A5 montre moins de 8 tables | Schéma exécuté en partie | Réexécute A4 : il ne recrée que ce qui manque |
+| A5 montre moins de 9 tables | Schéma exécuté en partie | Réexécute A4 : il ne recrée que ce qui manque |
 
 ### Partie B — le relais
 

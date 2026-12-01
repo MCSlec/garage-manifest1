@@ -84,7 +84,15 @@
 /* Version du code, affichée par /sante : sur une capture d'écran, elle dit quel
    code tourne réellement (une copie tronquée ou ancienne se voit tout de suite).
    À changer à chaque modification de ce fichier. */
-const VERSION_SERVEUR   = '2026-11-10';
+const VERSION_SERVEUR   = '2026-12-01';
+const JOUR_MS           = 24 * 3600 * 1000;
+/* Comptes inactifs (01/12, décision du propriétaire, durée jugée proportionnée par la
+   CNIL) : 2 ans sans activité → suppression, précédée d'un e-mail 30 jours avant.
+   Jamais de suppression sans préavis réellement ENVOYÉ : un envoi refusé (Resend sans
+   domaine, panne) laisse le compte en place, et le préavis est retenté la nuit suivante. */
+const INACTIF_MS        = 730 * JOUR_MS;
+const PREAVIS_MS        = 30 * JOUR_MS;
+const INACTIFS_PAR_NUIT = 10;                      // préavis et suppressions : quota Resend (100/jour) et appels R2
 const DUREE_CODE_MS     = 10 * 60 * 1000;          // code : 10 min
 const ESSAIS_CODE       = 5;                       // essais par code, puis il est détruit
 const DUREE_SESSION_MS  = 90 * 24 * 3600 * 1000;   // session : 90 jours
@@ -333,7 +341,21 @@ async function utilisateurDeSession(req, env) {
     'SELECT s.utilisateur AS id, u.email AS email, s.expire AS expire FROM sessions s JOIN utilisateurs u ON u.id = s.utilisateur WHERE s.hash = ?'
   ).bind(await sha256hex(m[1])).first();
   if (!s || s.expire < Date.now()) return null;
+  await noterActivite(env, s.id);
   return { id: s.id, email: s.email, hashSession: await sha256hex(m[1]) };
+}
+
+/* Dernière activité, au plus une écriture par jour et par compte (une seule
+   instruction : l'upsert ne réécrit que si `vu` date de plus d'un jour). Revenir
+   annule un préavis en cours. Ne bloque JAMAIS le service : table absente (schéma
+   pas encore rejoué) ou base occupée → on continue sans noter. */
+async function noterActivite(env, idUtilisateur, maintenant = Date.now()) {
+  try {
+    await env.DB.prepare(
+      `INSERT INTO activite (utilisateur, vu, averti) VALUES (?1, ?2, NULL)
+       ON CONFLICT (utilisateur) DO UPDATE SET vu = ?2, averti = NULL WHERE activite.vu < ?2 - ?3`)
+      .bind(idUtilisateur, maintenant, JOUR_MS).run();
+  } catch (e) { console.error('[compte-worker] activité non notée', e && e.message); }
 }
 
 async function envoyerCode(env, email, code) {
@@ -427,6 +449,7 @@ async function ouvrirSession(env, idUtilisateur, email, maintenant = Date.now())
   const session = jetonAleatoire();
   await env.DB.prepare('INSERT INTO sessions (hash, utilisateur, expire, cree) VALUES (?, ?, ?, ?)')
     .bind(await sha256hex(session), idUtilisateur, maintenant + DUREE_SESSION_MS, maintenant).run();
+  await noterActivite(env, idUtilisateur, maintenant);
   return json(env, { session, email });
 }
 
@@ -593,19 +616,34 @@ async function routeExport(env, u) {
 }
 
 async function routeSupprimer(env, u) {
-  const cles = env.PHOTOS ? await toutesLesPhotos(env, u) : [];
+  const photosEffacees = await supprimerCompte(env, u.id);
+  return json(env, { ok: true, photosEffacees });
+}
+
+/* Une seule façon d'effacer un compte : à la demande du joueur (« Supprimer mon
+   compte ») ou par la purge des comptes inactifs. Renvoie le nombre de photos effacées. */
+async function supprimerCompte(env, id) {
+  const cles = env.PHOTOS ? await toutesLesPhotos(env, { id }) : [];
   for (let i = 0; i < cles.length; i += 1000) await env.PHOTOS.delete(cles.slice(i, i + 1000));
-  const email = (await env.DB.prepare('SELECT email FROM utilisateurs WHERE id = ?').bind(u.id).first())?.email;
-  await env.DB.batch([
-    env.DB.prepare('DELETE FROM garages WHERE utilisateur = ?').bind(u.id),
-    env.DB.prepare('DELETE FROM usages WHERE utilisateur = ?').bind(u.id),
-    env.DB.prepare('DELETE FROM sessions WHERE utilisateur = ?').bind(u.id),
+  const email = (await env.DB.prepare('SELECT email FROM utilisateurs WHERE id = ?').bind(id).first())?.email;
+  const lots = [
+    env.DB.prepare('DELETE FROM garages WHERE utilisateur = ?').bind(id),
+    env.DB.prepare('DELETE FROM usages WHERE utilisateur = ?').bind(id),
+    env.DB.prepare('DELETE FROM sessions WHERE utilisateur = ?').bind(id),
     env.DB.prepare('DELETE FROM codes WHERE email = ?').bind(email || ''),
     // AVANT `utilisateurs` : D1 applique les clés étrangères (PRAGMA foreign_keys = 1, constaté le 14/10).
-    env.DB.prepare('DELETE FROM identites WHERE utilisateur = ?').bind(u.id),
-    env.DB.prepare('DELETE FROM utilisateurs WHERE id = ?').bind(u.id),
-  ]);
-  return json(env, { ok: true, photosEffacees: cles.length });
+    env.DB.prepare('DELETE FROM identites WHERE utilisateur = ?').bind(id),
+  ];
+  // `activite` (01/12) n'existe qu'une fois le schéma rejoué : sans elle, la suppression doit marcher quand même.
+  if (await tableExiste(env, 'activite')) lots.push(env.DB.prepare('DELETE FROM activite WHERE utilisateur = ?').bind(id));
+  lots.push(env.DB.prepare('DELETE FROM utilisateurs WHERE id = ?').bind(id));
+  await env.DB.batch(lots);
+  return cles.length;
+}
+
+async function tableExiste(env, nom) {
+  const r = await env.DB.prepare("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = ?").bind(nom).first();
+  return !!r;
 }
 
 // ------------------------------------------------------- diagnostic /sante --
@@ -616,7 +654,7 @@ async function routeSupprimer(env, u) {
    une valeur secrète. `origine` est publique (c'est l'adresse de l'app, déjà
    présente dans l'en-tête CORS de chaque réponse) : l'afficher montre d'un coup
    d'œil la faute la plus courante, le « / » final. */
-const TABLES = ['codes', 'garages', 'identites', 'jetons_consommes', 'limites', 'sessions', 'usages', 'utilisateurs'];
+const TABLES = ['activite', 'codes', 'garages', 'identites', 'jetons_consommes', 'limites', 'sessions', 'usages', 'utilisateurs'];
 const REGLAGES = ['APP_ORIGIN', 'MAIL_FROM', 'CODE_SECRET', 'RESEND_API_KEY'];
 const reglagesManquants = (env) => [...(env.DB ? [] : ['DB']), ...REGLAGES.filter(k => !env[k])];
 const origineValide = (o) => typeof o === 'string' && /^https?:\/\/[a-z0-9.-]+(:\d+)?$/i.test(o);
@@ -658,7 +696,47 @@ async function purger(env, maintenant = Date.now()) {
     env.DB.prepare('DELETE FROM jetons_consommes WHERE expire < ?').bind(maintenant),
   ]);
   const n = r.map(x => (x && x.meta && x.meta.changes) || 0);
-  return { codes: n[0], sessions: n[1], limites: n[2], jetons: n[3] };
+  return { codes: n[0], sessions: n[1], limites: n[2], jetons: n[3], ...(await purgerInactifs(env, maintenant)) };
+}
+
+/* Comptes inactifs (01/12). Dernière activité = la plus récente de : création,
+   activité notée, dernière sauvegarde, dernière session ouverte. Deux temps :
+   1. à 2 ans moins 30 jours sans activité, un e-mail de préavis ; `averti` n'est posé
+      que si l'envoi a RÉUSSI (sinon nouvel essai la nuit suivante) ;
+   2. 30 jours après un préavis, toujours sans activité (revenir remet `averti` à NULL),
+      le compte est effacé exactement comme « Supprimer mon compte ».
+   Table `activite` absente (schéma pas encore rejoué) : rien ne se passe. */
+async function purgerInactifs(env, maintenant = Date.now()) {
+  if (!(await tableExiste(env, 'activite'))) return { avertis: 0, inactifsSupprimes: 0 };
+  const derniere = `MAX(u.cree, COALESCE(a.vu, 0), COALESCE(g.maj, 0),
+    COALESCE((SELECT MAX(s.cree) FROM sessions s WHERE s.utilisateur = u.id), 0))`;
+  const depuis = `FROM utilisateurs u LEFT JOIN activite a ON a.utilisateur = u.id LEFT JOIN garages g ON g.utilisateur = u.id`;
+  const seuil = maintenant - (INACTIF_MS - PREAVIS_MS);
+  let avertis = 0, inactifsSupprimes = 0;
+  const aAvertir = (await env.DB.prepare(`SELECT u.id AS id, u.email AS email ${depuis}
+      WHERE a.averti IS NULL AND ${derniere} < ? LIMIT ?`).bind(seuil, INACTIFS_PAR_NUIT).all()).results || [];
+  for (const c of aAvertir) {
+    try { await envoyerPreavis(env, c.email); }
+    catch (e) { console.error('[compte-worker] préavis non envoyé', e && e.message); continue; }
+    await env.DB.prepare(`INSERT INTO activite (utilisateur, vu, averti) VALUES (?1, 0, ?2)
+      ON CONFLICT (utilisateur) DO UPDATE SET averti = ?2`).bind(c.id, maintenant).run();
+    avertis++;
+  }
+  const aSupprimer = (await env.DB.prepare(`SELECT u.id AS id ${depuis}
+      WHERE a.averti IS NOT NULL AND a.averti < ? AND ${derniere} < ? LIMIT ?`)
+    .bind(maintenant - PREAVIS_MS, seuil, INACTIFS_PAR_NUIT).all()).results || [];
+  for (const c of aSupprimer) { await supprimerCompte(env, c.id); inactifsSupprimes++; }
+  return { avertis, inactifsSupprimes };
+}
+
+async function envoyerPreavis(env, email) {
+  const texte = `Bonjour,\n\nTon compte Garage Manifest n'a pas servi depuis bientôt deux ans. Sans activité de ta part, il sera supprimé dans 30 jours, avec la sauvegarde de ton garage et de tes photos.\n\nPour le garder, il suffit d'ouvrir l'app et de te connecter.\n\nLa collection présente sur ton téléphone, elle, n'est pas touchée.\n`;
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: env.MAIL_FROM, to: [email], subject: 'Ton compte Garage Manifest va être supprimé dans 30 jours', text: texte }),
+  });
+  if (!r.ok) throw new Error(`envoi-preavis-${r.status}`);
 }
 
 export default {
