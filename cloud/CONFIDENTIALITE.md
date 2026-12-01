@@ -67,8 +67,10 @@ modèle proposés.
   du relais lui-même (il ne dépend pas du serveur de comptes pour cela).
 - Une photo ajoutée **depuis la fiche d'une voiture** (« Ajouter une photo »)
   n'est jamais envoyée : la voiture est déjà connue, il n'y a rien à
-  identifier. **[À DÉCIDER — un réglage pour couper complètement la
-  reconnaissance automatique n'existe pas encore.]**
+  identifier.
+- Tu peux **couper la reconnaissance automatique** : Réglages › Application ›
+  « Reconnaissance automatique ». Tu choisis alors la voiture toi-même, et aucune
+  photo n'est envoyée. Ce choix reste sur ton téléphone.
 - Le fournisseur du modèle d'IA est aujourd'hui **Google** (modèle Gemini). Ses
   conditions d'utilisation de l'API Gemini prévoient que, l'éditeur de l'app étant
   établi dans l'Union européenne, Google **ne se sert pas** des photos reçues pour
@@ -87,6 +89,7 @@ modèle proposés.
 | **Tes photos**, désignées dans ta collection par leur empreinte SHA-256 | Idem | Tant que le compte existe. **Mode essai** (serveur sans stockage photo) : aucune photo ne quitte ton téléphone ; seules leurs empreintes figurent dans la collection sauvée |
 | **Volume stocké** (nombre de photos, octets) | Appliquer le quota de stockage du compte | Tant que le compte existe |
 | **Voitures retirées** (identifiant de la voiture, date du retrait) | Faire disparaître la voiture de tes autres appareils | Tant que le compte existe |
+| **Date de ta dernière activité** (au plus une mise à jour par jour) et, le cas échéant, date de l'e-mail de préavis | Supprimer les comptes inactifs (voir plus bas) | Tant que le compte existe |
 | **Photos supprimées ou remises** (identifiant de la voiture, empreinte SHA-256 de la photo, date de la suppression ou de la remise — jamais la photo elle-même) | Faire disparaître la photo de tes autres appareils, sans la retirer d'une autre voiture, et ne pas la refaire disparaître si tu la reprends | Tant que le compte existe (5 000 plus récentes au plus) |
 | **Si tu te connectes avec Google** : l'adresse e-mail de ton compte Google (vérifiée par Google), une **empreinte** SHA-256 de ton identifiant Google (jamais l'identifiant lui-même), la date de la liaison. Rien d'autre : ni nom, ni photo de profil, ni contacts | Te reconnaître à la connexion suivante, même si ton adresse Google change | Tant que le compte existe |
 
@@ -200,16 +203,21 @@ la certification se renouvelle chaque année.]**
 
 ## Comptes inactifs
 
-**[À DÉCIDER]** Aujourd'hui, un compte jamais rouvert est conservé sans limite.
-Le RGPD demande une durée définie : par exemple, suppression après **3 ans**
-sans connexion, précédée d'un e-mail d'avertissement. Le code ne l'implémente
-pas encore — à décider avant l'ouverture au public.
+Un compte sans **aucune activité pendant 2 ans** (ni connexion, ni sauvegarde, ni
+récupération) est **supprimé**, comme si tu avais toi-même touché « Supprimer mon
+compte » : adresse, collection sauvegardée et photos. **Un mois avant**, tu reçois un
+e-mail de préavis ; il suffit d'ouvrir l'app et de te connecter pour garder ton compte.
+Sans préavis réellement envoyé, rien n'est supprimé. La collection présente sur ton
+téléphone n'est jamais touchée. (Deux ans : la durée que la CNIL juge proportionnée pour
+des comptes en ligne inactifs.)
 
 ## Mineurs
 
-**[À DÉCIDER]** En France, un mineur de moins de 15 ans ne peut consentir seul à
-un service de ce type lorsqu'il repose sur le consentement. Le compte reposant
-ici sur l'exécution du service, précise l'âge minimum visé et la conduite à
-tenir.
+L'app s'utilise **à tout âge** : sans compte, rien ne quitte ton téléphone (sauf la
+photo envoyée à la reconnaissance, que tu peux couper). Le **compte** est ouvert **dès
+15 ans** — l'âge auquel la loi française permet à un mineur d'accepter seul le
+traitement de ses données en ligne (loi Informatique et Libertés, art. 45) — et **avant
+15 ans avec l'accord d'un parent**. Un parent qui découvre un compte ouvert sans son
+accord peut en demander la suppression à l'adresse de contact.
 
 *Dernière mise à jour : [À COMPLÉTER — date de publication].*

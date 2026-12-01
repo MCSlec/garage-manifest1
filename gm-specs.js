@@ -19,7 +19,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION_MODULE = '20.212.1';
+  const VERSION_MODULE = '20.213.0';
 
   /* ======================================================================
      1. DICTIONNAIRE DES CHAMPS

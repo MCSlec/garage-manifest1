@@ -162,7 +162,7 @@ obligation dès qu'on collecte une adresse e-mail.
    | Champ | Sens |
    |---|---|
    | `version` | Date du code déployé (`VERSION_SERVEUR`) : permet de savoir, sans ouvrir le tableau de bord, si le Worker en ligne est bien celui du dépôt |
-   | `base`, `tablesManquantes` | Liaison D1 `DB` présente, et les 8 tables de `schema.sql` y sont |
+   | `base`, `tablesManquantes` | Liaison D1 `DB` présente, et les 9 tables de `schema.sql` y sont (dont `activite`, 01/12) |
    | `reglages`, `manquants` | `APP_ORIGIN`, `MAIL_FROM`, `CODE_SECRET`, `RESEND_API_KEY` : le nom de ceux qui manquent |
    | `origine`, `origineValide` | `APP_ORIGIN` telle que le Worker la lit ; une origine avec un `/` final ou un espace refuserait toutes les requêtes de l'app |
    | `photos`, `google` | Liaison R2 et `GOOGLE_CLIENT_ID` présents (facultatifs) |

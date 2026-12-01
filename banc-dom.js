@@ -398,7 +398,35 @@ const verifier = (intitule, ok, detail) => { resultats.push({ intitule, ok, deta
     return m;
   };
   const barreTel = await barre(true), barreSouris = await barre(false);
+  /* Onglets alignés (01/12, capture du propriétaire : « Ma prise » décalée de 16 px). L'onglet
+     Fiche, long, fait apparaître la barre de défilement ; Photos et Ma prise, plus courts, la
+     font disparaître : la fiche changeait de largeur sous un défilement horizontal calculé
+     avec l'ancienne → 8 px de décalage par onglet. Mesuré avec de vraies barres. */
+  const alignement = async (tactile) => {
+    const c = await navBarres.newContext({ viewport: { width: 390, height: 844 }, isMobile: tactile, hasTouch: tactile });
+    const pb = await c.newPage();
+    pb.on('pageerror', e => erreursJS.push(String(e)));
+    await pb.goto('http://localhost:8099/index.html', { waitUntil: 'networkidle' });
+    await pb.waitForFunction(() => window.GMGarage && window.GMGarage.pret && window.GMGarage.pret() && window.GMSpecs, { timeout: 15000 });
+    await pb.evaluate(() => window.GMGarage.importer({ app: 'garage-manifest', version: 1, meta: {}, custom: { list: [] },
+      spots: [{ carId: 'alfa-giulia', at: '2026-09-12T10:00:00.000Z', coords: { lat: 45.7, lng: 4.8 }, loc: '', note: '', cover: 0, variants: [], favorite: false,
+        photos: ['data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'] }] }, { fusion: true }));
+    await pb.evaluate(() => { const b = document.createElement('button'); b.setAttribute('data-car', 'alfa-giulia'); document.body.appendChild(b); b.click(); b.remove(); });
+    await pb.waitForTimeout(1200);
+    const decalages = [];
+    for (const i of [1, 2, 0, 2]) {
+      await pb.evaluate(k => document.querySelectorAll('#overlay #dots .dot')[k]?.click(), i);
+      await pb.waitForTimeout(800);
+      decalages.push(await pb.evaluate(() => { const p = document.querySelector('#overlay #pager'), d = [...document.querySelectorAll('#overlay #dots .dot')].findIndex(x => x.classList.contains('on'));
+        const pg = p.querySelectorAll(':scope > .page')[d]; return pg ? Math.round(pg.getBoundingClientRect().left - p.getBoundingClientRect().left) : null; }));
+    }
+    await c.close();
+    return decalages;
+  };
+  const alignTel = await alignement(true), alignSouris = await alignement(false);
   await navBarres.close();
+  verifier('onglets de la fiche alignés (Fiche ↔ Photos ↔ Ma prise), téléphone et souris : aucun décalage',
+    [...alignTel, ...alignSouris].every(x => x === 0), JSON.stringify({ alignTel, alignSouris }));
   verifier('téléphone : aucune barre de défilement sur la fiche (rien de réservé à droite)',
     barreTel.tactile && barreTel.defile && barreTel.fiche === 0, JSON.stringify(barreTel));
   verifier('souris : la barre de défilement reste (8 px)',

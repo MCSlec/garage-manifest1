@@ -385,7 +385,13 @@
      Tout est scopé `.fiche` : les autres feuilles (capture, réglages) ne changent pas. */
   .scrim.fiche{ align-items:stretch; background:var(--bg); backdrop-filter:none; }
   .sheet.fiche{ max-width:560px; max-height:none; height:100%; border:0; border-radius:0; background:var(--bg); }
-  .sheet.fiche .sh-body{ padding:0; padding-bottom:calc(28px + var(--sb)); }
+  .sheet.fiche .sh-body{ padding:0; padding-bottom:calc(28px + var(--sb)); scrollbar-gutter:stable; }
+  /* `scrollbar-gutter:stable` (01/12, capture du propriétaire : « Ma prise » décalée de 16 px).
+     L'onglet Fiche, long, fait apparaître la barre de défilement ; Photos et Ma prise, plus
+     courts, la font disparaître : la fiche s'élargissait de 8 px sous un défilement horizontal
+     calculé avec l'ancienne largeur → 8 px de décalage par onglet. La place de la barre est
+     désormais réservée en permanence : la largeur ne bouge plus (sur téléphone, il n'y a pas
+     de barre, donc rien de réservé). Mesuré au banc (banc-dom.js, vraies barres). */
   .fx-hero{ position:relative; height:min(44vh,330px); background:#0e0e10; overflow:hidden; }
   .fx-hero > img{ display:block; width:100%; height:100%; object-fit:cover; }
   .fx-hero::after{ content:""; position:absolute; inset:0; pointer-events:none;
@@ -3334,6 +3340,7 @@ const VARIANTS = {
         <div class="h2" style="margin-bottom:6px">Application</div>
         <div class="rows">
           ${installRow}
+          <div class="srow"><div class="l"><b>Reconnaissance automatique</b><span id="recoInfo">${recoActive() ? "Activée : ta photo part à l'IA, le temps de reconnaître la voiture" : "Désactivée : tu choisis la voiture toi-même, aucune photo n'est envoyée"}</span></div><button class="btn" data-act="reco" aria-pressed="${recoActive()}">${recoActive() ? "Désactiver" : "Activer"}</button></div>
           <div class="srow"><div class="l"><b>Envoyer un retour</b><span>Bug, idée, ressenti — inclut la version pour que je m'y retrouve</span></div><button class="btn" data-act="feedback" aria-label="Envoyer un retour">${icon("mail","icon")}</button></div>
           <div class="srow"><div class="l"><b>Confidentialité</b><span>Ce que l'app collecte, pourquoi, combien de temps</span></div><a class="btn" data-lien-legal="1" href="pages/confidentialite.html" target="_blank" rel="noopener" aria-label="Lire la politique de confidentialité">${icon("chevronright","icon")}</a></div>
           <div class="srow"><div class="l"><b>Aide</b><span>Questions fréquentes, contact, suppression de compte</span></div><a class="btn" data-lien-legal="1" href="pages/support.html" target="_blank" rel="noopener" aria-label="Ouvrir l'aide">${icon("chevronright","icon")}</a></div>
@@ -3561,6 +3568,13 @@ const VARIANTS = {
      joueur a choisi à la main, repris une photo, fermé la feuille ou ouvert une
      autre capture est ignoré — il n'écrase jamais un choix (SPEC-P0-ARBITRAGES P1). */
   let p0Jeton = 0;
+  /* Reconnaissance automatique : ACTIVÉE par défaut (décision du 26/11 : elle reste, c'est ce
+     qui démarque l'app). L'interrupteur des Réglages (01/12) sert au joueur qui ne veut pas
+     que ses photos partent à l'IA. Préférence de l'appareil (comme le thème) : jamais
+     synchronisée, et lue prudemment (stockage bloqué → activée). */
+  const CLE_RECO = "gm-reco";
+  const recoActive = () => { try { return localStorage.getItem(CLE_RECO) !== "off"; } catch { return true; } };
+  const regleReco = (oui) => { try { if (oui) localStorage.removeItem(CLE_RECO); else localStorage.setItem(CLE_RECO, "off"); } catch {} };
   const palierRarete = (r) => { const k = (RARITY[r] || RARITY.courant).rank; return k >= RARITY.epique.rank ? 3 : k >= RARITY.peucommun.rank ? 2 : 1; };
   const nomVoiture = (c) => `${c.c} ${escapeHtml(c.brand)} ${escapeHtml(c.model)}`;
   const lotHTML = () => draft && draft.lot ? `<p class="p0-lot">Photo ${draft.lot.index} / ${draft.lot.total}</p>` : "";
@@ -3802,6 +3816,8 @@ const VARIANTS = {
     draft.candidates = []; draft.resultat = null;
     // Photo ajoutée depuis une fiche, ou modèle déjà choisi (photo reprise) : rien à identifier.
     if (draft.lockCar || draft.carId) { draft.step = "form"; renderCaptureBody(); return; }
+    // Reconnaissance coupée par le joueur (Réglages) : choix manuel, la photo ne quitte pas le téléphone.
+    if (!recoActive()) { draft.step = "form"; renderCaptureBody(); return; }
     const jeton = draft.jeton = ++p0Jeton;
     draft.step = "analyse"; renderCaptureBody();
     let cands = [];
@@ -5519,6 +5535,7 @@ const VARIANTS = {
     if (act==="install") return doInstall();
     if (act==="shareprofile") return shareProfile();
     if (act==="feedback") return sendFeedback();
+    if (act==="reco") { regleReco(!recoActive()); render(); return; }
     if (act==="importprofile") return importProfile();
     if (act==="sharecard") { if (activeDetail) makeShareCard(activeDetail); return; }
     if (act==="notif") { if ("Notification" in window) Notification.requestPermission().then(() => render()); return; }

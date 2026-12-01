@@ -562,6 +562,69 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
   v('purge : compteur de débit hors fenêtre effacé, les autres gardés',
     purge.limites >= 1 && sqlite.prepare('SELECT COUNT(*) AS n FROM limites').get().n === avantPurge - purge.limites && avantPurge - purge.limites > 0, JSON.stringify(purge));
 
+  /* Comptes inactifs (01/12, décision du propriétaire, durée jugée proportionnée par la CNIL) :
+     2 ans sans activité → e-mail de préavis, puis suppression 30 jours après. Jamais de
+     suppression sans préavis réellement ENVOYÉ ; revenir annule le préavis. Les dates sont
+     reculées en base (le Worker lit l'heure réelle). */
+  {
+    const JOUR = 24 * 3600 * 1000, t0 = Date.now();
+    ip = 400;
+    const idDe = (e) => sqlite.prepare('SELECT id FROM utilisateurs WHERE email = ?').get(e)?.id || null;
+    const vieillir = (e, jours) => { const t = t0 - jours * JOUR, u = idDe(e);
+      sqlite.prepare('UPDATE utilisateurs SET cree = ? WHERE id = ?').run(t, u);
+      sqlite.prepare('UPDATE sessions SET cree = ?, expire = ? WHERE utilisateur = ?').run(t, t + 90 * JOUR, u);
+      sqlite.prepare('UPDATE activite SET vu = ? WHERE utilisateur = ?').run(t, u);
+      sqlite.prepare('UPDATE garages SET maj = ? WHERE utilisateur = ?').run(t, u); };
+    const preavis = (e) => mails.filter(m => m.to[0] === e && /supprimé dans 30 jours/.test(m.subject)).length;
+    const nuit = () => worker.scheduled({ cron: '17 3 * * *' }, env, { waitUntil() {} });
+    for (const e of ['inactif@exemple.fr', 'revenant@exemple.fr', 'actif@exemple.fr', 'sans-mail@exemple.fr']) await connecter(e);
+    v('activité notée à la connexion (table activite)', ['inactif@exemple.fr', 'actif@exemple.fr'].every(e => sqlite.prepare('SELECT vu FROM activite WHERE utilisateur = ?').get(idDe(e))?.vu > t0 - 60000));
+    await env.PHOTOS.put(`u/${idDe('inactif@exemple.fr')}/${'a'.repeat(64)}`, new Uint8Array([1, 2, 3]));
+
+    // Préavis impossible à envoyer (Resend refuse) : rien n'est marqué, donc rien ne sera supprimé.
+    vieillir('sans-mail@exemple.fr', 720);
+    mailEnPanne = 403; const nPanne = await nuit(); mailEnPanne = 0;
+    v('inactif dont le préavis échoue : ni marqué averti, ni supprimé (nouvel essai la nuit suivante)',
+      nPanne.avertis === 0 && !!idDe('sans-mail@exemple.fr') && sqlite.prepare('SELECT averti FROM activite WHERE utilisateur = ?').get(idDe('sans-mail@exemple.fr')).averti === null, JSON.stringify(nPanne));
+    sqlite.prepare('UPDATE activite SET vu = ? WHERE utilisateur = ?').run(t0, idDe('sans-mail@exemple.fr'));   // hors de la suite
+
+    // 2 ans moins 30 jours sans activité → un préavis, un seul, même si la purge repasse.
+    vieillir('inactif@exemple.fr', 720); vieillir('revenant@exemple.fr', 720);
+    await nuit(); await nuit();
+    v('inactif depuis 23 mois et demi : UN e-mail de préavis, compte encore là',
+      preavis('inactif@exemple.fr') === 1 && preavis('revenant@exemple.fr') === 1 && preavis('actif@exemple.fr') === 0
+      && !!idDe('inactif@exemple.fr') && !!idDe('revenant@exemple.fr'), JSON.stringify({ inactif: preavis('inactif@exemple.fr'), revenant: preavis('revenant@exemple.fr') }));
+
+    // Le revenant se reconnecte : son préavis est annulé.
+    await connecter('revenant@exemple.fr');
+    v('se reconnecter annule le préavis', sqlite.prepare('SELECT averti FROM activite WHERE utilisateur = ?').get(idDe('revenant@exemple.fr')).averti === null);
+
+    // 31 jours après le préavis, toujours sans activité → suppression complète (photos comprises).
+    sqlite.prepare('UPDATE activite SET averti = ? WHERE averti IS NOT NULL').run(t0 - 31 * JOUR);
+    const idInactif = idDe('inactif@exemple.fr');
+    const n = await nuit();
+    v('31 jours après le préavis, sans activité : compte et photos effacés ; le revenant et l\'actif restent',
+      n.inactifsSupprimes === 1 && !idDe('inactif@exemple.fr') && !sqlite.prepare('SELECT 1 FROM activite WHERE utilisateur = ?').get(idInactif)
+      && ![...env.PHOTOS._m.keys()].some(k => k.startsWith(`u/${idInactif}/`)) && !!idDe('revenant@exemple.fr') && !!idDe('actif@exemple.fr'), JSON.stringify(n));
+
+    // Base dont le schéma n'a pas été rejoué (sans `activite`) : le service et la purge marchent quand même.
+    const ancienne = new DatabaseSync(':memory:');
+    ancienne.exec('PRAGMA foreign_keys = ON');
+    ancienne.exec(fs.readFileSync(path.join(__dirname, 'cloud', 'schema.sql'), 'utf8').replace(/CREATE TABLE IF NOT EXISTS activite \([\s\S]*?\);/, ''));
+    const envAncien = { ...env, DB: d1(ancienne) };
+    const viaAncien = (chemin, corps, session) => worker.fetch(new Request('https://api.test' + chemin, { method: corps ? 'POST' : 'GET',
+      headers: { Origin: 'https://app.test', 'CF-Connecting-IP': '10.9.9.9', ...(corps ? { 'Content-Type': 'application/json' } : {}), ...(session ? { Authorization: `Bearer ${session}` } : {}) },
+      body: corps ? JSON.stringify(corps) : undefined }), envAncien);
+    await viaAncien('/auth/code', { email: 'ancien@exemple.fr' });
+    const rA = await viaAncien('/auth/session', { email: 'ancien@exemple.fr', code: codeDuMail() });
+    const sAnc = rA.status === 200 ? (await rA.json()).session : null;
+    const gA = sAnc ? (await viaAncien('/garage', undefined, sAnc)).status : 0;
+    let purgeAncienne = null; try { purgeAncienne = await worker.scheduled({ cron: '17 3 * * *' }, envAncien, { waitUntil() {} }); } catch (e) { purgeAncienne = String(e); }
+    const supA = sAnc ? (await worker.fetch(new Request('https://api.test/compte', { method: 'DELETE', headers: { Origin: 'https://app.test', Authorization: `Bearer ${sAnc}` } }), envAncien)).status : 0;
+    v('schéma pas encore rejoué (sans table activite) : connexion, garage, purge et suppression de compte marchent',
+      !!sAnc && gA === 404 && purgeAncienne && purgeAncienne.inactifsSupprimes === 0 && supA === 200, JSON.stringify({ gA, purgeAncienne, supA }));
+  }
+
   /* ======================================================================
      Seconde relecture (10/11) — chaque test ci-dessous échouait sur le code
      d'avant, et les compteurs de débit sont remis à zéro pour ne dépendre de

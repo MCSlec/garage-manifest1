@@ -66,6 +66,18 @@ CREATE TABLE IF NOT EXISTS identites (
 );
 CREATE INDEX IF NOT EXISTS identites_utilisateur ON identites (utilisateur);
 
+-- Dernière activité d'un compte (01/12, décision du propriétaire : suppression
+-- après 2 ans sans activité, précédée d'un e-mail un mois avant). `vu` est mis à
+-- jour au plus une fois par jour (connexion, sauvegarde, récupération) ; `averti`
+-- = date de l'e-mail de préavis, remis à NULL dès que le joueur revient.
+-- Ajout sans migration : un compte sans ligne ici se mesure par sa création et sa
+-- dernière sauvegarde (le plus récent l'emporte).
+CREATE TABLE IF NOT EXISTS activite (
+  utilisateur  TEXT PRIMARY KEY REFERENCES utilisateurs (id),
+  vu           INTEGER NOT NULL,      -- ms
+  averti       INTEGER                -- ms, ou NULL
+);
+
 -- Jetons de connexion déjà présentés (usage unique) : empreinte de leur
 -- signature, gardée jusqu'à leur expiration (≈ 1 h), puis purgée la nuit.
 CREATE TABLE IF NOT EXISTS jetons_consommes (

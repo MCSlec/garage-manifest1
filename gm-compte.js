@@ -46,7 +46,12 @@
 (function (global) {
   'use strict';
 
-  const VERSION_COMPTE = '2.7.1';
+  const VERSION_COMPTE = '2.8.0';
+  /* Âge (01/12, décision du propriétaire) : le compte est ouvert dès 15 ans (seuil français,
+     loi Informatique et Libertés, art. 45), ou plus tôt avec l'accord d'un parent. Une
+     mention plutôt qu'une case à cocher : même valeur (une déclaration), un geste de moins.
+     L'app elle-même n'a pas d'âge minimum : sans compte, rien ne quitte le téléphone. */
+  const MENTION_AGE = 'En créant un compte, tu confirmes avoir 15 ans ou plus, ou l’accord d’un parent.';
 
   /* Adresse du Worker de comptes, SANS « / » final. Vide = en sommeil.
      Renseignée le 18/11 : serveur déployé et vérifié (TUTO-GRATUIT.md, séance 2).
@@ -592,7 +597,8 @@
           <div class="srow"><input id="gcp-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="7" placeholder="123456" aria-label="Code reçu par e-mail" style="${CHAMP};letter-spacing:.3em"><button class="btn red" data-gcp="valider">Valider</button></div>` : `
           <div class="srow"><div class="l"><b>Retrouver ton garage partout</b><span>${e.google ? 'Avec ton compte Google, ou un code reçu par e-mail' : 'Reçois un code par e-mail'} — pas de mot de passe</span></div></div>${e.google ? `
           <div class="srow"><div id="gcp-google" style="flex:1;min-width:0;min-height:44px;display:flex;justify-content:center;align-items:center"></div></div>` : ''}
-          <div class="srow"><input id="gcp-email" type="email" inputmode="email" autocomplete="email" placeholder="ton@email.fr" aria-label="Adresse e-mail" style="${CHAMP}"><button class="btn red" data-gcp="code">Recevoir un code</button></div>`;
+          <div class="srow"><input id="gcp-email" type="email" inputmode="email" autocomplete="email" placeholder="ton@email.fr" aria-label="Adresse e-mail" style="${CHAMP}"><button class="btn red" data-gcp="code">Recevoir un code</button></div>
+          <p class="dim" id="gcp-age" style="font:400 11.5px/1.45 var(--sans);margin:8px 0 0">${esc(MENTION_AGE)}</p>`;
     return `
       <div class="section panel" id="gcp-compte">
         <div class="h2" style="margin-bottom:6px">Compte</div>

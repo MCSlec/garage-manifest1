@@ -148,6 +148,13 @@ personnalisé. La comparaison ignore les « / » finaux et **rien d'autre** (F-7
 l'adresse officielle saisie avec « / » consommait le quota anonyme) ; un hôte qui
 *commence* comme le relais officiel reste un autre serveur (banc). `/notify` n'existe plus.
 
+**Interrupteur « Reconnaissance automatique »** (01/12, décision du propriétaire : la
+reconnaissance reste, activée par défaut) : Réglages › Application. Coupée, `afterPhoto()`
+passe **directement** au choix manuel : **aucune requête** vers le relais, quel qu'il soit
+(`banc-p0.js` compte les appels, mutations détectées). C'est une préférence d'appareil
+(`localStorage` `gm-reco`, valeur `off` seulement — absente = activée), comme le jeton de
+session (§1.4). Toute nouvelle voie d'envoi d'une photo à l'IA doit la respecter.
+
 **Fournisseur au choix** (30/09) : `IA_FOURNISSEUR` = `anthropic` (défaut) ou
 `gemini` ; `IA_SECOURS` facultatif, appelé **seulement** si le premier échoue —
 jamais de secours implicite (dépense surprise). Même prompt, mêmes quotas, même
@@ -328,6 +335,13 @@ Règles à ne jamais enfreindre :
   - **Séries spéciales** : la Fiche liste les séries d'une base, ou renvoie à sa base, d'après
     `GMSpecs.seriesSpeciales()` / `baseDeSerie()` (table `SERIES_SPECIALES`, écrite à la main,
     contrôlée par `banc-audit.js`).
+  - **Onglets alignés** (01/12, capture du propriétaire : « Ma prise » décalée de 16 px) :
+    `.sheet.fiche .sh-body` porte `scrollbar-gutter:stable`. La Fiche, longue, a une barre de
+    défilement verticale que les onglets courts n'ont pas : la largeur du carrousel changeait
+    (385 ↔ 393 px) et le `scrollLeft`, calculé sur l'ancienne largeur, laissait 8 px de décalage
+    **par rang d'onglet**. La place de la barre est désormais réservée en permanence. Ne pas
+    retirer : `banc-dom.js` mesure l'écart de chaque onglet (souris **et** tactile, navigateur
+    lancé avec ses barres) et le détecte (mutation : 8 / 16 px).
 - **Accueil du Garage, pages marque, liste des marques** (21/11, maquette v2, lot 2,
   `banc-dom.js`) :
   - l'accueil (« Dernière prise », « Mes marques », « Mon garage ») n'existe **qu'avec au moins
@@ -566,7 +580,7 @@ incrémenter conjointement :**
 2. `VERSION` (`"garage-v…"`) dans `sw.js` (ligne ~12).
 
 Ces deux numéros sont **tenus synchronisés** (au 01/12/2026 : `gm-specs.js` →
-`20.212.1`, `sw.js` → `garage-v20.212.1`). `VERSION_MODULE` s'affiche en outre
+`20.213.0`, `sw.js` → `garage-v20.213.0`). `VERSION_MODULE` s'affiche en outre
 dans l'UI via `grefferVersion()`, ce qui permet de vérifier de visu quelle version
 tourne réellement sur l'appareil.
 
@@ -918,10 +932,12 @@ GMGarage.deplacerPrise(deId, versId)  → { ok }                          (10/11
 | Google ne **crée ni ne relie** un compte que s'il **fait autorité** sur l'adresse (Gmail, ou domaine géré `hd`) ; sinon **409 `{lier:true}`**, et le joueur passe par le code e-mail. La règle vaut **dans les deux ordres** | Une adresse d'ailleurs, vérifiée un jour chez Google mais plus détenue, ne doit ni ouvrir le compte de quelqu'un d'autre, ni le **créer avant lui** pour y revenir une fois le garage sauvegardé (compte « piégé d'avance », revue de sécurité du 14/10 : la première version ne bloquait que le premier ordre) |
 | D1 applique les **clés étrangères** (`PRAGMA foreign_keys = 1`, constaté le 14/10) : toute suppression efface les tables filles **avant** `utilisateurs` ; le banc active le même réglage | Sinon la suppression de compte (RGPD) échoue en production alors qu'elle passe au banc |
 | Sans `GOOGLE_CLIENT_ID` : **501** `{google:false}`, comme R2 absent | État de configuration stable, pas une panne |
-| **`GET /sante`** (10/11) : état de la configuration en « présent / absent » (base et 8 tables, 4 réglages obligatoires, origine bien formée, R2, Google) et `VERSION_SERVEUR` ; **jamais une valeur**. Un réglage obligatoire absent → **503 « Service non configuré »** partout ailleurs | La vérification du tuto (`/garage` → « Session absente ») passait **sans base reliée** : elle ne prouvait rien. `VERSION_SERVEUR` dit si le Worker en ligne est celui du dépôt, sans ouvrir le tableau de bord. **À changer à chaque modification du fichier** |
+| **`GET /sante`** (10/11) : état de la configuration en « présent / absent » (base et 9 tables, 4 réglages obligatoires, origine bien formée, R2, Google) et `VERSION_SERVEUR` ; **jamais une valeur**. Un réglage obligatoire absent → **503 « Service non configuré »** partout ailleurs | La vérification du tuto (`/garage` → « Session absente ») passait **sans base reliée** : elle ne prouvait rien. `VERSION_SERVEUR` dit si le Worker en ligne est celui du dépôt, sans ouvrir le tableau de bord. **À changer à chaque modification du fichier** |
 | Corps de requête lu avec une **borne** (flux arrêté au-delà, `Content-Length` vérifié avant) ; JSON qui n'est pas un objet → 400 | Un corps énorme était lu en entier avant le contrôle de taille ; `null` faisait une 500 |
 | Limiteur par réseau : **IPv6 regroupée en /64** (un abonné reçoit un /64 entier) ; plafond **global** de codes par jour (`QUOTA_CODES_JOUR`, 80) | Sinon une seule box contournait le limiteur en changeant d'adresse, et des adresses e-mail jetables épuisaient le quota Resend gratuit (100/jour) de tout le service |
 | Création de compte par `INSERT … ON CONFLICT (email) DO NOTHING` puis relecture | Code e-mail et Google simultanés sur une même adresse : 500 sur l'un des deux (reproduit au banc par entrelacement forcé) |
+| **Comptes inactifs** (01/12, décision du propriétaire : 2 ans) : table `activite` (dernière venue, date du préavis), écrite **au plus une fois par jour** par session ; la purge nocturne avertit par e-mail à 2 ans − 30 jours, supprime 30 jours **après un préavis réellement envoyé** (jamais sans), 10 comptes par nuit au plus ; revenir annule le préavis. Dernière activité = la plus récente de la création, de la venue, de la dernière sauvegarde et de la dernière session | Conservation proportionnée (CNIL : 2 ans sans activité pour un compte en ligne). Un envoi Resend raté ne marque pas le préavis : il sera retenté, personne n'est supprimé sans avoir été prévenu. La lecture tolère une base **sans** la table (Worker recollé avant le schéma) : le service continue, seule la purge attend. Suppression par le joueur ou par la purge : **une seule** fonction (`supprimerCompte`), tables filles avant `utilisateurs` (clés étrangères) |
+| **Âge** (01/12) : compte dès 15 ans, ou avant avec l'accord d'un parent ; mention sous le formulaire déconnecté (`MENTION_AGE`, `gm-compte.js`), absente une fois connecté. L'app elle-même n'a **pas** d'âge minimum (aucun compte requis) | Seuil français du consentement (loi Informatique et Libertés, art. 45). Décision du propriétaire : ne pas exclure, autoriser avec accord parental |
 
 **Côté client :**
 - **« Continuer avec Google »** : `GOOGLE_CLIENT_ID` (dans `gm-compte.js`) est

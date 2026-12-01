@@ -5,23 +5,23 @@
 > Il dit **où on en est, ce qui est prouvé, ce qui reste, et les pièges déjà payés**.
 > Le détail vit ailleurs ; ici, on pointe vers lui.
 >
-> **Dernière mise à jour : 24/11/2026** (branche
-> `claude/create-claude-documentation-8eo2t7`, version `20.212.1`). **En ligne : v20.210.0**
-> (PR #8, 21/11) : **fiche plein écran** (maquette v2). **Sur la branche, en attente de
-> « merge » (v20.212.1)** : le reste de la maquette v2, **entièrement mise en œuvre** —
-> accueil du Garage, pages marque, liste des marques, révélation (21/11), **identification
-> plein écran et bouton central appareil photo** (24/11) — plus : thème clair réparé, barre
-> de défilement retirée sur téléphone, liens « Confidentialité » / « Aide » dans Réglages,
-> style sombre natif pour notre carte (en sommeil), politique de confidentialité complétée
-> sur source (Gemini, DPF, Time Travel). `CLAUDE.md` §3, `DESIGN.md` §3.
-> ⚠️ **Trouvé le 24/11** : les conditions de l'API Gemini interdisent le quota **gratuit**
-> pour une app ouverte au public en Europe (`RESTE-A-FAIRE.md` §0, ligne 🔴⚖️) : décision
-> du propriétaire, rien de lancé. **Prochaine étape** : ce que le propriétaire choisit après
-> le « merge » ; tout ce que l'agent pouvait faire seul dans `RESTE-A-FAIRE.md` l'est (le
-> reste attend une décision, un paiement ou un geste dans ses comptes). Comptes, Google et
-> relais IA **en service** (§2) : lire le §2 avant toute instruction au propriétaire.
-> Le propriétaire suit la **feuille de route** en tête de `TUTO-GRATUIT.md` (étapes
-> 1 à 19, uniquement ce qui reste) : c'est elle qu'on cite, par son numéro.
+> **Dernière mise à jour : 01/12/2026** (branche
+> `claude/create-claude-documentation-8eo2t7`, version `20.213.0`). **En ligne : v20.212.1**
+> (PR #9 fusionnée le 01/12 sur « merge », déploiement Pages `c7e3cc4` réussi, `main` relu :
+> `garage-v20.212.1`) : toute la **maquette v2** (Garage, marques, identification plein écran,
+> révélation), thème clair, liens légaux, politique sourcée. **Sur la branche, PAS en ligne
+> (v20.213.0)** — les décisions du propriétaire du 01/12 : interrupteur **« Reconnaissance
+> automatique »** (Réglages, activé par défaut), **âge** (compte dès 15 ans ou avec l'accord
+> d'un parent, mention sous le formulaire), **comptes inactifs supprimés après 2 ans** avec
+> préavis d'un mois (serveur `2026-12-01`, table `activite`), politique mise à jour ; et les
+> **onglets de la fiche alignés** (« Ma prise » décalée de 16 px, capture du propriétaire).
+> **Prochaine étape** : **étape 21** de `TUTO-GRATUIT.md` (recoller `cloud/compte-worker.js`
+> sur `garage-comptes`, `/sante` → `2026-12-01`), sans urgence — l'étape 20 (table
+> `activite`) est faite par le connecteur le 01/12, et tout marche sans l'étape 21. ⚠️ Toujours ouvert : quota
+> **gratuit** Gemini interdit pour une app publique en Europe (`RESTE-A-FAIRE.md` §0, 🔴⚖️).
+> Comptes, Google et relais IA **en service** (§2) : lire le §2 avant toute instruction au
+> propriétaire. Le propriétaire suit la **feuille de route** en tête de `TUTO-GRATUIT.md`
+> (étapes 1 à 21, uniquement ce qui reste) : c'est elle qu'on cite, par son numéro.
 > **À mettre à jour à chaque fin de session** : remplacer, ne pas empiler (l'historique
 > est dans `CONTEXT.md` et `git log`).
 
@@ -71,7 +71,7 @@ faux. Seul le tableau de bord Cloudflare fait foi.
 
 | Élément | État | Source |
 |---|---|---|
-| **App en ligne** (GitHub Pages, construite depuis `main`) | Version du **21/09**. Aucun travail fait depuis le 22/09 n'est en ligne | `git log origin/main` |
+| **App en ligne** (GitHub Pages, construite depuis `main`) | **v20.212.1** (PR #9, 01/12). Le conteneur ne joint pas `github.io` : la preuve est `main` relu par l'API (`sw.js` → `garage-v20.212.1`) et l'exécution « pages build and deployment » `c7e3cc4` en succès | API GitHub, 01/12 |
 | **Base D1 `garage-comptes`** | **Existe**, juridiction **`eu`**, 6 tables + 2 index **identiques** à `cloud/schema.sql` (comparaison automatique). Id `e8f5ab27-78b9-40af-ae61-508a25afff13` | Connecteur, 04/10 (`d1_databases_list`, `sqlite_master`) |
 | **Relais IA** `silent-firefly-2620` — **code** | **Nouveau code** collé le 18/11 (version `ff85a8c8`) : celui du dépôt au 11/11 (lecture bornée, IPv6 /64, confiance 0, quotas, purge, route unique, plus de `/notify`) | Connecteur, 18/11 (`workers_get_worker_code`, recoupé ligne à ligne avec le dépôt) |
 | Relais — **réglages** | `GEMINI_API_KEY` = **Secret** = clé `…4KOg` « garage-manifest-relais » (**prouvé** le 18/11 : la reconnaissance marche encore après la suppression de CARDEX) · `IA_FOURNISSEUR=gemini` · `APP_ORIGIN=https://mcslec.github.io` · liaison **`DB` → `garage-comptes`** · `RESEND_API_KEY` **supprimée** · cron « 17 3 * * * » enregistré (capture du 18/11) | Captures du propriétaire, 18/11 |
@@ -82,7 +82,7 @@ faux. Seul le tableau de bord Cloudflare fait foi.
 | R2 | Non activé (normal : mode essai, R2 exige une carte) | Connecteur, 02/10 |
 | Serveur de comptes | **En ligne** depuis le 18/11 : Worker `garage-comptes`, code identique au dépôt (`VERSION_SERVEUR` 2026-11-10, relu par le connecteur), liaison `DB`, `APP_ORIGIN`, `MAIL_FROM` (onboarding@resend.dev), secrets `CODE_SECRET` et `RESEND_API_KEY`, cron « 17 3 * * * » enregistré. `/sante` : base et origine OK (capture) ; envoi d'un code **réussi** (`{"ok":true}` depuis l'app). ⚠️ Le connecteur Resend voit une **autre équipe** (aucune clé) que celle qui porte la clé du serveur : ne pas en conclure que la clé manque | Connecteur + captures du propriétaire, 18/11 |
 | Code à coller (étapes 3 et 8) | Le dépôt a changé depuis le tuto du 27/10 (relais : lecture bornée, IPv6 /64, confiance 0 ; comptes : `/sante`, plafond global de codes…). **Aucune incidence** : les étapes collent le fichier brut de la branche, donc toujours la dernière version. Vérification de l'étape 15 = **`/sante`** → `"ok":true` (l'ancienne, `/garage`, passait sans base reliée) | Dépôt |
-| Schéma de la base | **À jour** : 8 tables + 3 index, identiques au dépôt (C0 fait par le connecteur le 14/10, sur « go ») | Connecteur, `sqlite_master` comparé au dépôt |
+| Schéma de la base | **À jour : 9 tables + 3 index, identiques au dépôt** (C0 le 14/10 ; `activite` ajoutée le 01/12 par le connecteur sur « go schéma », étape 20). Le serveur en ligne (`2026-11-10`) n'écrit pas dans `activite` : sans incidence tant que l'étape 21 n'est pas faite | Connecteur, `sqlite_master` comparé automatiquement au dépôt, 01/12 |
 | Connexion Google | Projet Google Cloud **« Garage Manifest »** (compte dédié ou perso du propriétaire), écran de consentement créé (Externe, **mode Test** au 18/11), client **Web** « Garage Manifest web », origine `https://mcslec.github.io`. ID client (public) inscrit dans `gm-compte.js` le 18/11 (v20.201.0). *Code secret du client* apparu sur une capture : **remplacé le 20/11** (l'ancien supprimé, dit par le propriétaire). Reste : sa confirmation de F8. **F5 faite le 19/11** : mode Test, le propriétaire inscrit comme utilisateur test (1/100 ; « Publier » reste grisé tant qu'il manque une page de confidentialité publiée). Variable `GOOGLE_CLIENT_ID` (Texte) **déployée** sur `garage-comptes` le 18/11 (F6, capture du tableau de bord) ; **`/sante` → `"google":true` constaté le 18/11** (capture : `ok`, `base`, `reglages` vrais, `manquants` vide, `photos:false` attendu sans R2). `/sante` dit « présent », pas « identique à l'app » : la concordance des deux valeurs ne se prouve qu'à l'essai F8. Futurs clients Android / iOS : à **ajouter** dans le même projet ; iOS demandera que le serveur accepte plusieurs identifiants | Captures du propriétaire, 18/11 |
 | Comptes dans l'app | `COMPTE_URL` = `https://garage-comptes.cyril-lapopin.workers.dev` (18/11, v20.200.0), **en ligne** depuis la PR #1. Hors connexion : aucune requête (banc). **Connecté, à partir de v20.205.0 (branche, pas encore en ligne)** : synchronisation automatique — récupération à l'ouverture si le cloud a changé, envoi quelques secondes après chaque geste. Au premier lancement de cette version, un téléphone déjà connecté fait **une** récupération complète (signature du cloud encore inconnue), puis plus rien tant que rien ne change | Dépôt |
 
@@ -165,6 +165,14 @@ relais se font depuis le navigateur du propriétaire (`TUTO-GRATUIT.md` B5).
 > compte) : « ça synchronise bien et c'est rapide ». Proposée et **non demandée** : vérification
 > toutes les minutes d'un appareil resté ouvert (posée une fois, ne pas reposer).
 > Photos : toujours hors du cloud (R2 exige une carte, refusée : `RESTE-A-FAIRE.md` §0).
+>
+> **22-24/11 — maquette v2 terminée** sur la branche (v20.212.1), relue (`/code-review`,
+> 3 défauts corrigés). **01/12 — PR #9 fusionnée** sur « merge » : v20.212.1 **en ligne**
+> (22 bancs sur 22 verts sur le commit exact fusionné). La branche reprend `main`.
+> Puis, **sur la branche** (v20.213.0, `gm-compte.js` 2.8.0, serveur `2026-12-01`) : les
+> quatre « ok » du propriétaire (interrupteur de reconnaissance, âge, comptes inactifs,
+> politique) et l'alignement des onglets de la fiche — contrats dans `CLAUDE.md` §1.5, §3,
+> §8 quinquies. Le serveur ne sera en service qu'après la **séance 5** du tuto (étapes 20-21).
 
 **État au 27/10 : A faite, B à moitié.** Le propriétaire suit la feuille de route de
 `TUTO-GRATUIT.md` (étapes 1 à 19) ; le tableau ci-dessous en est la version session.
