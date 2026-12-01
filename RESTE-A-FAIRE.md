@@ -249,8 +249,9 @@ Tout est dans `cloud/CONFIDENTIALITE.md` :
   « Confidentialité » et « Aide »), en ligne au prochain « merge ».
 - [ ] 🟡 **Comptes inactifs** : ✅ **décidé le 01/12 (ton « ok ») : 2 ans**, préavis un mois
   avant ; **codé sur la branche** (serveur `2026-12-01`, banc 128/128, 6 mutations détectées),
-  écrit dans la politique. **Reste à toi** : la **séance 5** de `TUTO-GRATUIT.md` (ajouter la
-  table, recoller le code du serveur, ≈ 5 min, sans urgence). Rappel de la recommandation :
+  écrit dans la politique. Table ajoutée en production le 01/12 (« go schéma », connecteur,
+  étape 20). **Reste à toi** : l'**étape 21** de `TUTO-GRATUIT.md` (recoller le code du
+  serveur, ≈ 3 min, sans urgence). Rappel de la recommandation :
   2 ans sans aucune activité** (ni connexion, ni sauvegarde), puis suppression, précédée
   d'un e-mail d'avertissement un mois avant. C'est la durée que la **CNIL** juge
   proportionnée pour les comptes en ligne inactifs (page CNIL du 18/09/2025, « Achat de

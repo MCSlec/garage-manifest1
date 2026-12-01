@@ -191,7 +191,7 @@ prévient puis supprime les comptes restés **2 ans** sans activité (ta décisi
 Rien ne change pour les joueurs actifs. Fais-la **après** le « merge » qui l'apporte,
 **dans cet ordre** (la table d'abord, le code ensuite) :
 
-- [ ] **20. Ajouter la table** *(fiche C0, 2 min)* : rejoue `cloud/schema.sql` dans la
+- [x] **20. Ajouter la table** — ✅ **fait le 01/12 par le connecteur, sur ton « go schéma »** (9 tables + 3 index, comparés au dépôt : identiques). *(fiche C0, 2 min)* : rejoue `cloud/schema.sql` dans la
   Console D1 de `garage-comptes` → **Execute** — ou dis-moi « go schéma », je le fais par
   le connecteur. Rien n'est effacé (`CREATE TABLE IF NOT EXISTS`).
   ✅ La requête de A5 montre **9 tables** : les 8 d'avant **+ `activite`**.
