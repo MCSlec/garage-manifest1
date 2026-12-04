@@ -120,8 +120,29 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
         version ne peut pas s'activer (un onglet utilise encore l'ancienne). L'invitation
         doit revenir, et son bouton fonctionner. Déterministe : c'est le cas qui, sinon,
         ne se produit que sous charge (réouverture plus rapide que la fermeture). */
-  const attendreUnSeul = async (p, nom) => { for (let i = 0; i < 40; i++) { const k = await p.evaluate(() => caches.keys()); if (k.length === 1 && k[0] === nom) return k; await new Promise(r => setTimeout(r, 200)); } return p.evaluate(() => caches.keys()); };
-  const ouvrir = async () => { const p = await ctx.newPage(); p.on('pageerror', e => erreurs.push(String(e))); await p.goto(URL_APP, { waitUntil: 'networkidle' }).catch(() => null); await p.waitForFunction(() => window.GMSpecs && window.GMGarage, { timeout: 20000 }).catch(() => null); return p; };
+  /* Réouverture d'un onglet (04/12). Chromium PERD parfois la navigation d'un onglet ouvert à
+     l'instant précis où il arrête le processus de l'ancienne version du service worker (environ
+     1 passage sur 30, constaté 4 fois) : l'onglet reste sur about:blank et la requête n'atteint
+     JAMAIS le serveur, alors qu'un autre onglet ouvert au même moment navigue en 28 ms (état
+     relevé par le protocole de débogage : ancienne version « arrêtée → démarrage », nouvelle
+     « installée »). Aucune ligne de sw.js ne s'exécute avant que la requête existe : c'est une
+     course du navigateur, pas de l'app. On fait ce que fait le joueur — rouvrir — et on le compte.
+     Avant, `page.evaluate` attendait sans fin un contexte qui ne venait pas : banc figé 15 min. */
+  let relances = 0;
+  const borne = (pr, ms, quoi) => Promise.race([pr, new Promise((_, ko) => setTimeout(() => ko(new Error(`${quoi} : aucune réponse en ${ms} ms`)), ms))]);
+  const attendreUnSeul = async (p, nom) => { for (let i = 0; i < 40; i++) { const k = await borne(p.evaluate(() => caches.keys()), 10000, 'caches.keys()'); if (k.length === 1 && k[0] === nom) return k; await new Promise(r => setTimeout(r, 200)); } return borne(p.evaluate(() => caches.keys()), 10000, 'caches.keys()'); };
+  const ouvrir = async () => {
+    for (let essai = 0; essai < 3; essai++) {
+      const p = await ctx.newPage(); p.on('pageerror', e => erreurs.push(String(e)));
+      if (await p.goto(URL_APP, { waitUntil: 'commit', timeout: 8000 }).then(() => true, () => false)) {
+        await p.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => null);
+        await p.waitForFunction(() => window.GMSpecs && window.GMGarage, { timeout: 20000 }).catch(() => null);
+        return p;
+      }
+      relances++; await p.close().catch(() => null);
+    }
+    throw new Error('onglet impossible à ouvrir en 3 essais');
+  };
   deploiement = 3;
   await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
   const invite3 = await page.waitForSelector('#swUpdate [data-swu="later"]', { timeout: 15000 }).catch(() => null);
@@ -158,6 +179,7 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
     } else issue = 'aucune issue';
   }
   if (process.env.TRACE) console.log('    issue après réouverture :', issue);
+  if (relances) console.log(`    (navigation perdue par Chromium à la réouverture, onglet rouvert : ${relances} fois)`);
   v('« Plus tard », app entièrement fermée puis rouverte : la nouvelle version est en place — jamais bloquée sur l\'ancienne',
     !!invite5 && JSON.stringify(finale) === '["garage-banc-4"]', `${issue} : ${JSON.stringify(finale)}`);
 
