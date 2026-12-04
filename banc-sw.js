@@ -29,13 +29,14 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const RACINE = __dirname, PORT = 8133;
 const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 let deploiement = 1;                                  // numéro du déploiement en ligne
+let retouche = 0;                                     // index.html modifié SANS nouvelle version de sw.js (§1 bis)
 const serveur = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]); if (p === '/') p = '/index.html';
   const f = path.join(RACINE, p);
   if (!f.startsWith(RACINE) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
   let corps = fs.readFileSync(f);
   // Chaque déploiement change index.html (marqueur lisible par la page) et la version du service worker.
-  if (p === '/index.html') corps = Buffer.from(corps.toString('utf8') + `\n<script>window.__deploiement = ${deploiement};</script>\n`);
+  if (p === '/index.html') corps = Buffer.from(corps.toString('utf8') + `\n<script>window.__deploiement = ${deploiement}; window.__retouche = ${retouche};</script>\n`);
   if (p === '/sw.js') corps = Buffer.from(corps.toString('utf8').replace(/const VERSION = "[^"]+";/, `const VERSION = "garage-banc-${deploiement}";`));
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'text/plain', 'Cache-Control': 'max-age=600' });   // comme GitHub Pages
   res.end(corps);
@@ -72,6 +73,21 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
   const modules = await page.evaluate(async () => { const c = await caches.open('garage-banc-1'); return (await c.keys()).map(r => new URL(r.url).pathname); });
   v('… avec les modules et la carte (hors-ligne complet), et AUCUN banc', ['/gm-specs.js', '/gm-matcher.js', '/gm-compte.js', '/vendor/leaflet/leaflet.js'].every(m => modules.includes(m)) && !modules.some(m => /\/banc[-.]/.test(m)), modules.length);
   v('première visite : pas d\'invitation à mettre à jour (rien à mettre à jour)', !(await page.$('#swUpdate')));
+
+  /* 1 bis. Navigation « RÉSEAU D'ABORD » (04/12). Une livraison qui modifie index.html sans
+        monter VERSION (l'oubli que CLAUDE.md §5 redoute) doit quand même atteindre le joueur
+        au rechargement, en ligne : c'est le filet de sécurité de la stratégie « réseau d'abord »
+        de sw.js. Trou de couverture trouvé par mutation le 04/12 : des navigations servies
+        DEPUIS LE CACHE passaient les 15 tests, alors que la retouche serait restée invisible
+        jusqu'à la version suivante. sw.js est identique octet pour octet : aucune mise à jour
+        ne doit être proposée. */
+  retouche = 1;
+  await page.reload({ waitUntil: 'networkidle' }); await pret();
+  const rechargee = await page.evaluate(() => ({ retouche: window.__retouche, deploiement: window.__deploiement, controle: !!navigator.serviceWorker.controller }));
+  v('en ligne, un rechargement sert l\'index.html du SERVEUR même sans nouvelle version du service worker (navigation « réseau d\'abord »)',
+    rechargee.retouche === 1 && rechargee.deploiement === 1 && rechargee.controle, JSON.stringify(rechargee));
+  await page.waitForTimeout(800);
+  v('… sans fausse invitation à mettre à jour (le service worker n\'a pas changé)', !(await page.$('#swUpdate')));
 
   /* 2. Nouveau déploiement, moins de dix minutes après la visite : le cache HTTP du
         navigateur tient encore l'ANCIEN index.html pour frais. */

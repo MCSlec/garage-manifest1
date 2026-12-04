@@ -18,9 +18,9 @@
 > Et `banc-sw.js` fiabilisé : blocage intermittent (≈ 1/30) diagnostiqué — course de Chromium,
 > pas de l'app (`CLAUDE.md` §7) : 40 passages verts sur 40, 3 courses rattrapées. Suite complète
 > **22/22 verte** le 04/12, puis commit (le propriétaire veut tous les bancs verts avant de
-> commiter) ; la mise en ligne attend son « merge ». ⚠️ **Trou de couverture connu** (mutation non
-> détectée le 04/12) : `banc-sw.js` ne vérifie pas que la navigation reste **réseau d'abord** —
-> servie depuis le cache, une livraison sans hausse de `VERSION` resterait invisible. À couvrir.
+> commiter) ; la mise en ligne attend son « merge ». Trou de couverture trouvé par mutation le
+> 04/12 et **couvert** le jour même (« fais des tests et résous ça ») : `banc-sw.js` vérifie
+> désormais que la navigation reste **réseau d'abord** (17 tests, 3 mutations détectées sur 3).
 > **Prochaine étape** : **étape 21** de `TUTO-GRATUIT.md` (recoller `cloud/compte-worker.js`
 > sur `garage-comptes`, `/sante` → `2026-12-01`), sans urgence — l'étape 20 (table
 > `activite`) est faite par le connecteur le 01/12, et tout marche sans l'étape 21. ⚠️ Toujours ouvert : quota
