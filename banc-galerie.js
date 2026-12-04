@@ -57,7 +57,7 @@ const fauxPartage = (mode) => {
   const erreurs = [];
 
   async function ouvrir(ua, partage) {
-    const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', userAgent: ua, acceptDownloads: true });
+    const ctx = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, serviceWorkers: 'block', userAgent: ua, acceptDownloads: true });
     await ctx.route(u => !u.href.startsWith(`http://localhost:${PORT}`), r => r.abort());   // aucun service tiers (Google, relais, tuiles)
     if (partage) await ctx.addInitScript(fauxPartage, partage);
     const page = await ctx.newPage();

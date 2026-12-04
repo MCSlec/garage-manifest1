@@ -118,7 +118,7 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
 
   async function ouvrirCarte(urlCarte, { moteurCasse = false } = {}) {
-    const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const ctx = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     if (urlCarte !== undefined) await ctx.addInitScript(u => { window.GM_CARTE_URL = u; }, urlCarte);
     const externes = [];
     // Tout ce qui ne vise ni l'app ni NOTRE serveur de carte est noté puis coupé : le banc ne sort jamais.

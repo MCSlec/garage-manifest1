@@ -127,7 +127,7 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
   /* auto : synchronisation automatique (20/11). ÉTEINTE par défaut au banc : les tests d'avant
      comptent les requêtes et pilotent chaque sauvegarde au bouton. synchroMs : calme attendu. */
   async function telephone(configure = true, { google = false, bloquerGoogle = false, delai = 0, auto = false, synchroMs = 0 } = {}) {
-    const ctx = await nav.newContext({ viewport: { width: 390, height: 844 } });
+    const ctx = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } });
     if (configure !== 'production') await ctx.addInitScript(a => { window.GM_COMPTE_SYNCHRO_AUTO = a; }, auto);
     if (synchroMs) await ctx.addInitScript(m => { window.GM_COMPTE_SYNCHRO_MS = m; }, synchroMs);
     if (configure === true) await ctx.addInitScript(u => { window.GM_COMPTE_URL = u; }, URL_API);

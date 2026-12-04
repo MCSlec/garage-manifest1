@@ -26,7 +26,7 @@ const verifier = (intitule, ok, detail) => { resultats.push({ intitule, ok, deta
   await new Promise(r => serveur.listen(8099, r));
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium',
                                       args: ['--no-sandbox'] });
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 } });  // iPhone vertical
+  const ctx = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } });  // iPhone vertical
   const page = await ctx.newPage();
   const erreursJS = [];
   page.on('pageerror', e => erreursJS.push(String(e)));
@@ -497,7 +497,7 @@ const verifier = (intitule, ok, detail) => { resultats.push({ intitule, ok, deta
                                            args: ['--no-sandbox'], ignoreDefaultArgs: ['--hide-scrollbars'] });
   const barre = async (tactile) => {
     // Écran court : même une fiche non capturée y défile (sinon il n'y aurait rien à mesurer).
-    const c = await navBarres.newContext({ viewport: { width: 390, height: 420 }, isMobile: tactile, hasTouch: tactile });
+    const c = await navBarres.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 420 }, isMobile: tactile, hasTouch: tactile });
     const pb = await c.newPage();
     pb.on('pageerror', e => erreursJS.push(String(e)));
     await pb.goto('http://localhost:8099/index.html', { waitUntil: 'networkidle' });
@@ -516,7 +516,7 @@ const verifier = (intitule, ok, detail) => { resultats.push({ intitule, ok, deta
      font disparaître : la fiche changeait de largeur sous un défilement horizontal calculé
      avec l'ancienne → 8 px de décalage par onglet. Mesuré avec de vraies barres. */
   const alignement = async (tactile) => {
-    const c = await navBarres.newContext({ viewport: { width: 390, height: 844 }, isMobile: tactile, hasTouch: tactile });
+    const c = await navBarres.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, isMobile: tactile, hasTouch: tactile });
     const pb = await c.newPage();
     pb.on('pageerror', e => erreursJS.push(String(e)));
     await pb.goto('http://localhost:8099/index.html', { waitUntil: 'networkidle' });

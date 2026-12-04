@@ -1,41 +1,95 @@
 #!/usr/bin/env node
 /* ==========================================================================
-   RECENSEMENT DES TEXTES D'INTERFACE — préparation i18n (chantier B, option a)
+   BANC DES TRADUCTIONS — français / anglais (04/12)
    --------------------------------------------------------------------------
-   But : savoir EXACTEMENT ce qu'il faudrait traduire, avant de décider s'il
-   faut une abstraction `t("clé")`. Aucune ligne de l'app n'est modifiée.
+   Jusqu'au 04/12, ce script ne faisait que RECENSER les textes à traduire
+   (préparation, chantier B). L'app est désormais bilingue : il CONTRÔLE.
+
+     node banc-i18n.js            → contrôles ; code de sortie non nul sur ERREUR
+     node banc-i18n.js --restants → liste des textes d'interface encore écrits en dur
+     node banc-i18n.js --md       → réécrit I18N.md (état des traductions)
+
+   Ce qu'il refuse, et que ni l'œil ni `node --check` ne voient :
+     1. une clé sans anglais (ou sans français), ou vide ;
+     2. des paramètres différents d'une langue à l'autre (« {n} voitures » / « cars ») :
+        le nombre disparaîtrait en silence de la phrase traduite ;
+     3. un pluriel d'un côté seulement, ou sans forme `other` ;
+     4. une clé appelée (`tr("…")`) absente du dictionnaire du fichier — l'écran
+        afficherait la clé brute ; un module ne s'appuie QUE sur son propre
+        dictionnaire (un index.html ancien en cache n'a pas ses clés) ;
+     5. une clé de module hors de son préfixe (deux fichiers qui définissent la même
+        clé s'écraseraient sans bruit) ;
+     6. une anecdote (INFO) ou une collection (COLLECS) sans sa version anglaise, ou une
+        version anglaise orpheline ; un champ présent d'un côté seulement ;
+     7. un texte d'interface resté en dur : le tokeniseur ci-dessous repère toute
+        phrase hors des données automobiles et des dictionnaires. Les exceptions sont
+        NOMMÉES et justifiées (EXCEPTIONS), jamais un seuil relâché (CLAUDE.md §5 bis).
 
    Règle structurante (CONTEXT.md §11 bis-B) : les DONNÉES automobiles ne se
-   mélangent jamais aux textes d'interface. Un nom de modèle, une note de
-   fiche, un libellé de motorisation ne sont pas des chaînes d'UI. Le
-   recenseur l'applique mécaniquement : les littéraux de données (CARS, INFO,
-   VARIANTS, SPECS, GENS, MOTOR_SPECS…) sont repérés par équilibrage de
-   crochets et EXCLUS, puis comptés à part pour mesurer ce qu'on a écarté.
+   traduisent pas (CARS, VARIANTS, SPECS, GENS, MOTOR_SPECS…) : ce sont des noms de
+   modèles, de moteurs, de générations. Elles sont repérées par équilibrage de
+   crochets et EXCLUES. Les anecdotes (INFO) et les collections (COLLECS) sont de la
+   prose : elles se traduisent, dans des tables à part (INFO_EN, COLLECS_EN).
 
    Méthode : un tokeniseur JavaScript minimal (chaînes, gabarits `…${}…`,
    commentaires, expressions régulières) plutôt que des grep. Un grep compte
    un sélecteur CSS comme une phrase, et rate le texte d'un gabarit HTML.
-
-     node banc-i18n.js          → résumé par fichier et par zone
-     node banc-i18n.js --md     → réécrit I18N.md (inventaire complet)
 
    Préfixé `banc-` : hors cache (sw.js, HORS_CACHE).
    ========================================================================== */
 'use strict';
 const fs = require('fs'), path = require('path');
 const RACINE = __dirname;
+const FICHIERS = ['index.html', 'gm-specs.js', 'gm-matcher.js', 'gm-compte.js'];
 
-/* Littéraux de DONNÉES : jamais traduits. Le reste est de l'interface. */
+/* Littéraux de DONNÉES : jamais traduits, jamais comptés comme texte d'interface.
+   TEXTES (les dictionnaires) et les tables anglaises sont exclus du recensement : ils
+   sont contrôlés par les règles 1 à 6. */
 const DONNEES = {
-  'index.html': ['CARS', 'INFO', 'VARIANTS', 'G'],   // G : marques par groupe industriel
+  'index.html': ['CARS', 'INFO', 'VARIANTS', 'G', 'TEXTES', 'INFO_EN'],   // G : marques par groupe industriel
   'gm-specs.js': ['SPECS', 'GENS', 'MAP', 'MOTOR_SPECS', 'CATALOGUE_PLUS', 'ARCHI', 'FUSIONS',
-                  'DOUBLONS_A_RETIRER', 'MOTEURS', 'MARQUES_PREMIUM', 'CAT_COURANTES', 'tests'],
-  'gm-matcher.js': ['ALIAS_MARQUE'],
+                  'DOUBLONS_A_RETIRER', 'MOTEURS', 'MARQUES_PREMIUM', 'CAT_COURANTES', 'tests',
+                  'TEXTES', 'COLLECS_EN', 'MOTEURS_EN', 'MOTEURS_NOM_EN', 'SERIES_SPECIALES',
+                  'TECH_EN',            // glossaire technique : ses mots français sont la SOURCE à reconnaître
+                  'ANCIENNES_CASES'],   // libellés des parties de mystère enregistrées avant le 04/12 (relecture)
+  'gm-matcher.js': ['ALIAS_MARQUE', 'TEXTES'],
+  'gm-compte.js': ['TEXTES', 'ERREURS_SERVEUR'],   // ERREURS_SERVEUR : messages EXACTS du Worker, à reconnaître (pas à afficher)
 };
-/* Contenu ÉDITORIAL : prose automobile montrée au joueur. Il se traduit, mais
-   comme les notes de fiche — par fichiers de contenu, pas par clés d'UI.
-   Recensé à part pour ne pas gonfler l'estimation du chantier `t()`. */
+/* Contenu ÉDITORIAL : prose montrée au joueur, traduite dans une table à part. */
 const EDITORIAL = { 'gm-specs.js': ['COLLECS'] };
+/* Diagnostics de développeur : textes lus par les bancs et la console, JAMAIS affichés. Le
+   matcher explique son statut dans `raison` (« marge 0.04 sous le seuil 0.08 ») : index.html ne
+   l'affiche nulle part (vérifié le 04/12) ; s'il venait à l'afficher, il faudrait le traduire. */
+const DIAGNOSTICS = { 'gm-matcher.js': /\braison:[^;]*$/ };
+/* Préfixe imposé aux clés de chaque module (règle 5). index.html : libre. */
+/* Zones entières sans texte d'interface : outils de contrôle des données (messages lus au banc
+   et dans la console), feuille de style (ses commentaires ne s'affichent pas). */
+const ZONES_DIAGNOSTIC = { 'gm-specs.js': new Set(['valider', 'audit', 'auditFiches', 'diagPhoto', 'CSS',
+  'appliquerRattachements',
+  'L', 'techEn']) };   // machinerie du glossaire technique : ses chaînes SONT la traduction (motifs, remplacements)   // son journal part dans la console (et dans la valeur rendue, que personne n'affiche)
+const SANS_TEXTES = new Set(['gm-matcher.js']);   // aucun texte affiché : pas de dictionnaire à tenir
+const PREFIXE = { 'gm-specs.js': 'specs.', 'gm-matcher.js': 'matcher.', 'gm-compte.js': 'compte.' };
+
+/* Textes qui restent identiques dans toutes les langues, chacun avec sa raison.
+   Une entrée sans raison serait un tapis sous lequel glisser un oubli. */
+const EXCEPTIONS = new Map([
+  ['Garage Manifest', "nom de l'application (marque) : ne se traduit pas"],
+  ['Garage', "nom court de l'application (manifest, titre) : ne se traduit pas"],
+  ['OpenStreetMap', "nom propre (licence des données de la carte)"],
+  ['© OpenStreetMap', "mention de licence ODbL, imposée telle quelle"],
+  ['Leaflet', 'nom propre (bibliothèque de la carte)'],
+  ['Google', 'nom propre'],
+  ['Android', 'nom propre'],
+  ['iPhone', 'nom propre'],
+  ['JSON', 'format de fichier'],
+  ['Nm', 'unité (newton-mètre)'],
+  ['MacIntel', "valeur de navigator.platform (détection d'iPad), pas un texte affiché"],
+  ['section panel gvr', 'liste de classes CSS'],
+  ['Notification', "nom d'une interface du navigateur (`\"Notification\" in window`), pas un texte affiché"],
+  ['0–100 km/h', 'notation de mesure identique en anglais'],
+  ['Français', "nom d'une langue écrit dans cette langue (sélecteur Réglages › Langue) : lisible par qui ne lit pas la langue affichée"],
+  ['English', "nom d'une langue écrit dans cette langue (sélecteur Réglages › Langue)"],
+]);
 
 /* ---------- Tokeniseur JavaScript minimal ---------------------------------- */
 function litteraux(src) {
@@ -97,7 +151,7 @@ function litteraux(src) {
   return out;
 }
 
-/* Plages [début, fin[ des littéraux de données `const NOM = [ … ]` / `{ … }`. */
+/* Plages [début, fin[ des littéraux `const NOM = [ … ]` / `{ … }`. */
 function plagesDonnees(src, noms) {
   const plages = [];
   for (const nom of noms) {
@@ -114,17 +168,34 @@ function plagesDonnees(src, noms) {
         if (c === '/' && src[j + 1] === '*') { j = src.indexOf('*/', j) + 1; continue; }
         if (c === m[1]) prof++; else if (c === ferme && --prof === 0) break;
       }
-      plages.push({ nom, debut: m.index, fin: j + 1 });
+      plages.push({ nom, debut: m.index, fin: j + 1, ouvre });
     }
   }
   return plages;
 }
+/* Évalue un littéral de données (objet ou tableau). Les tables lues ici sont des données
+   pures ; COLLECS porte des fonctions (`t: id => …`) : on les neutralise, seuls id/n/d
+   comptent. */
+function evaluer(src, nom) {
+  const p = plagesDonnees(src, [nom])[0];
+  if (!p) return null;
+  const aFamille = () => false, CARS = [];   // noms libres que COLLECS référence dans ses fonctions
+  return Function('aFamille', 'CARS', 'return (' + src.slice(p.ouvre, p.fin) + ')')(aFamille, CARS);
+}
 
-/* Un nom de marque du catalogue est une DONNÉE, où qu'il apparaisse (tests de
-   collections, groupes industriels…) : il ne se traduit jamais. */
+/* Un nom de marque du catalogue est une DONNÉE, où qu'il apparaisse. */
+const SOURCES = Object.fromEntries(FICHIERS.map(f => [f, fs.readFileSync(path.join(RACINE, f), 'utf8')]));
 const MARQUES = new Set([
-  ...[...fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8').matchAll(/brand:\s*"([^"]+)"/g)].map(m => m[1]),
-  ...[...fs.readFileSync(path.join(RACINE, 'gm-specs.js'), 'utf8').matchAll(/brand:\s*'([^']+)'/g)].map(m => m[1]),
+  ...[...SOURCES['index.html'].matchAll(/brand:\s*"([^"]+)"/g)].map(m => m[1]),
+  ...[...SOURCES['gm-specs.js'].matchAll(/brand:\s*'([^']+)'/g)].map(m => m[1]),
+]);
+/* Les CATÉGORIES du catalogue (« Course », « Hypercar »…) sont aussi des données : le code les
+   compare telles quelles (`c.cat === "Course"`). L'écran n'affiche jamais ces valeurs brutes :
+   il passe par `libelleCat()` (clé neutre `cat.<slug>`, traduite). */
+const CATEGORIES = new Set([
+  ...[...SOURCES['index.html'].matchAll(/\bcat:\s*"([^"]+)"/g)].map(m => m[1]),
+  ...[...SOURCES['gm-specs.js'].matchAll(/\bcat:\s*'([^']+)'/g)].map(m => m[1]),
+  'Non classé',
 ]);
 
 /* ---------- Tri : texte d'interface ou bruit technique ? ------------------ */
@@ -135,8 +206,7 @@ function textesDe(fragment) {
   while ((m = ATTRS.exec(fragment))) sorties.push(m[2]);
   /* Le gabarit arrive ENTIER, chaque `${…}` remplacé par \u0001 : une balise
      coupée par une expression (`<img src="${x}">`) reste donc une balise, et
-     s'efface d'un bloc. Dans le texte, le marqueur devient « {…} » : la phrase
-     paramétrée reste lisible entière, ce qu'une traduction devra savoir. */
+     s'efface d'un bloc. Dans le texte, le marqueur devient « {…} ». */
   const sansBalises = fragment.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]*>/g, '\n')
     .replace(/\u0001/g, '{…}')
     .replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&[a-z]+;/g, ' ');
@@ -146,13 +216,24 @@ function textesDe(fragment) {
 }
 function estInterface(t) {
   if (t.length < 2 || !/\p{L}/u.test(t)) return false;
-  if (t === 'use strict' || MARQUES.has(t)) return false;
+  if (t === 'use strict' || MARQUES.has(t) || CATEGORIES.has(t)) return false;
+  if (/^[A-Z][a-z]+(-[A-Z][a-z]+)+$/.test(t) || /^[A-Z][A-Za-z]+Error$/.test(t) || /^DOMContentLoaded$/.test(t)) return false;
+  if (/^Bearer \{…\}$/.test(t)) return false;                                            // en-tête d'autorisation   // en-tête HTTP, nom d'erreur JS
+  if (/^[a-z]+:[a-z-]*$/.test(t)) return false;
+  if (/^T\d\d:\d\d(:\d\d)?$/.test(t)) return false;
+  if (/^center \{…\}%$/.test(t)) return false;                                             // position CSS
+  if (/^[A-Z]+-\d+$/.test(t)) return false;
+  if (/^\d{3} \d+px [\w -]+$/.test(t)) return false;                                     // police de canevas (« 700 34px monospace »)                                               // algorithme (SHA-256)
+  if (/^[\w{}…-]+\.(json|png|jpe?g|webp|html|js|\{…\})$/.test(t)) return false;         // nom de fichier
+  if (/^(\{…\}n)+$/.test(t)) return false;                                                 // assemblage de lignes (« \n »)                                   // heure ISO (« T12:00:00 »)                                         // événement, préfixe d'id (gm:collection, custom:)
+  if (/^\([a-z-]+:\s*[a-z-]+\)$/.test(t)) return false;                                  // requête média
   if (/["=<>]/.test(t.replace(/\{…\}/g, ''))) return false;                           // reste d'attribut
   if (/^(Escape|Enter|Tab|Backspace|Arrow(Left|Right|Up|Down)|Space)$/.test(t)) return false;   // touches clavier
   if (/^[#.\[@:]|^--|^(https?:|data:|mailto:|\.\/|\/)/.test(t)) return false;         // sélecteur, URL
   if (/^[a-z][a-zA-Z0-9_]*(-[a-zA-Z0-9_]+)*$/.test(t)) return false;                   // identifiant, classe, clé
+  if (/^[a-z][\w-]*(\.[\w-]+)+$/.test(t)) return false;                                // clé de traduction
   if (/^[\w-]+\/[\w.+-]+$/.test(t)) return false;                                       // type MIME
-  if (/[{};]/.test(t) && /:/.test(t)) return false;                                     // CSS
+  if (/[{};]/.test(t.replace(/\{…\}/g, '')) && /:/.test(t)) return false;               // CSS (les « {…} » sont des paramètres, pas des accolades)
   if (/^[A-Z_][A-Z0-9_]+$/.test(t)) return false;                                       // CONSTANTE
   if (/^(var|calc|rgba?|hsla?|linear-gradient|translate|cubic-bezier)\(/.test(t)) return false;
   if (/^[\d\s.,%×x:/+-]+(px|ms|s|deg|em|rem|vh|vw|fr)?$/.test(t)) return false;
@@ -170,10 +251,8 @@ function sectionDe(lignes, n) {                    // fonction ou constante de P
   }
   return '(racine)';
 }
-function recenser(fichier) {
-  const brut = fs.readFileSync(path.join(RACINE, fichier), 'utf8');
-  const lignes = brut.split('\n');
-  const blocs = [];                                 // [{ debutLigne, texte, js }]
+function blocsDe(fichier) {
+  const brut = SOURCES[fichier], blocs = [];
   if (fichier.endsWith('.html')) {
     const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g; let m, dernierFin = 0;
     while ((m = re.exec(brut))) {
@@ -184,14 +263,17 @@ function recenser(fichier) {
     }
     blocs.push({ js: false, texte: brut.slice(dernierFin), decalage: dernierFin });
   } else blocs.push({ js: true, texte: brut, decalage: 0 });
-
+  return blocs;
+}
+function recenser(fichier) {
+  const brut = SOURCES[fichier], lignes = brut.split('\n');
   const ligneDe = pos => brut.slice(0, pos).split('\n').length;
   const entrees = [], ecartes = {};
-  for (const b of blocs) {
+  for (const b of blocsDe(fichier)) {
     if (!b.js) {                                    // balisage HTML hors script
       const html = b.texte.replace(/<style[\s\S]*?<\/style>/g, m => m.replace(/[^\n]/g, ' ')).replace(/<!--[\s\S]*?-->/g, m => m.replace(/[^\n]/g, ' '));
       html.split('\n').forEach((l, k) => {
-        for (const t of textesDe(l)) if (estInterface(t))
+        for (const t of textesDe(l)) if (estInterface(t) && !EXCEPTIONS.has(t))
           entrees.push({ ligne: ligneDe(b.decalage) + k, zone: 'balisage HTML', texte: t });
       });
       continue;
@@ -207,81 +289,180 @@ function recenser(fichier) {
         if (!estInterface(t)) continue;
         if (p) { ecartes[p.nom] = (ecartes[p.nom] || 0) + 1; continue; }
         const e = edito.find(r => lit.pos > r.debut && lit.pos <= r.fin);
-        if (e) { entrees.push({ ligne, zone: `${e.nom} (éditorial)`, texte: t, edito: true }); continue; }
+        if (e) { ecartes[`${e.nom} (éditorial, traduit à part)`] = (ecartes[`${e.nom} (éditorial, traduit à part)`] || 0) + 1; continue; }
+        if (DIAGNOSTICS[fichier] && DIAGNOSTICS[fichier].test(avant.slice(-200))) { ecartes['(diagnostics développeur)'] = (ecartes['(diagnostics développeur)'] || 0) + 1; continue; }
         if (console_) { ecartes['(journaux console / erreurs dev)'] = (ecartes['(journaux console / erreurs dev)'] || 0) + 1; continue; }
-        entrees.push({ ligne, zone: sectionDe(lignes, ligne), texte: t });
+        if (EXCEPTIONS.has(t)) { ecartes['(exceptions nommées)'] = (ecartes['(exceptions nommées)'] || 0) + 1; continue; }
+        const zone = sectionDe(lignes, ligne);
+        if (ZONES_DIAGNOSTIC[fichier] && ZONES_DIAGNOSTIC[fichier].has(zone)) { ecartes['(outils de contrôle, CSS)'] = (ecartes['(outils de contrôle, CSS)'] || 0) + 1; continue; }
+        entrees.push({ ligne, zone, texte: t });
       }
     }
   }
   return { fichier, entrees, ecartes };
 }
 
-/* ---------- Sortie -------------------------------------------------------- */
-const FICHIERS = ['index.html', 'gm-specs.js', 'gm-matcher.js', 'gm-compte.js'];
-const resultats = FICHIERS.map(recenser);
-const parZone = r => r.entrees.reduce((a, e) => (a[e.zone] = (a[e.zone] || 0) + 1, a), {});
-const uniques = (r, edito = false) => new Set(r.entrees.filter(e => !!e.edito === edito).map(e => e.texte)).size;
-
-if (!process.argv.includes('--md')) {
-  for (const r of resultats) {
-    console.log(`\n${r.fichier} : ${uniques(r)} textes d'interface distincts${uniques(r, true) ? `, + ${uniques(r, true)} éditoriaux` : ''}`);
-    const z = Object.entries(parZone(r)).sort((a, b) => b[1] - a[1]).slice(0, 15);
-    for (const [k, n] of z) console.log(`  ${String(n).padStart(4)}  ${k}`);
-    console.log('  écartés (données, journaux) :', JSON.stringify(r.ecartes));
+/* ---------- Contrôles des dictionnaires ------------------------------------ */
+const erreurs = [], avis = [];
+const ERR = (m) => erreurs.push(m), AVIS = (m) => avis.push(m);
+const params = (v) => new Set([...String(v).matchAll(/\{(\w+)\}/g)].map(m => m[1]));
+const formes = (v) => (v && typeof v === 'object') ? Object.values(v) : [v];
+const egaux = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
+const dicos = {};
+for (const f of FICHIERS) {
+  let d;
+  try { d = evaluer(SOURCES[f], 'TEXTES'); } catch (e) { ERR(`${f} : dictionnaire TEXTES illisible (${e.message})`); continue; }
+  if (!d) { if (SANS_TEXTES.has(f)) continue; ERR(`${f} : aucun dictionnaire TEXTES`); continue; }
+  dicos[f] = d;
+  for (const [cle, v] of Object.entries(d)) {
+    if (PREFIXE[f] && !cle.startsWith(PREFIXE[f])) ERR(`${f} : clé « ${cle} » hors du préfixe ${PREFIXE[f]}`);
+    if (!Array.isArray(v) || v.length !== 2) { ERR(`${f} : « ${cle} » n'est pas [français, anglais]`); continue; }
+    const [fr, en] = v;
+    for (const [nomL, x] of [['français', fr], ['anglais', en]]) {
+      if (x == null || formes(x).some(s => typeof s !== 'string' || !s.trim())) ERR(`${f} : « ${cle} » sans ${nomL}`);
+      if (x && typeof x === 'object' && x.other == null) ERR(`${f} : « ${cle} » : pluriel ${nomL} sans forme « other »`);
+    }
+    if ((fr && typeof fr === 'object') !== (en && typeof en === 'object')) ERR(`${f} : « ${cle} » : pluriel d'un côté seulement`);
+    const pf = new Set(formes(fr).flatMap(s => [...params(s)])), pe = new Set(formes(en).flatMap(s => [...params(s)]));
+    if (!egaux(pf, pe)) ERR(`${f} : « ${cle} » : paramètres {${[...pf]}} en français, {${[...pe]}} en anglais`);
   }
+}
+/* Clés appelées : `tr("clé"` suivi d'une virgule ou d'une parenthèse (clé complète). Les clés
+   composées (`tr("pays." + code)`) sont contrôlées par leur table d'origine. */
+for (const f of FICHIERS) {
+  const d = dicos[f] || {};
+  for (const b of blocsDe(f)) {
+    if (!b.js) continue;
+    const code = b.texte.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');   // commentaires : ils citent des exemples
+    for (const m of code.matchAll(/\btr\(\s*(["'])([^"'\\]+)\1\s*[,)]/g))
+      if (!d[m[2]]) ERR(`${f} : tr("${m[2]}") appelée mais absente de son dictionnaire`);
+  }
+  if (f !== 'index.html' && SOURCES[f].includes('tr(') && !/GMI18n/.test(SOURCES[f])) ERR(`${f} : appelle tr() sans brancher GMI18n`);
+  /* Une catégorie du catalogue est une DONNÉE en français (« Classique ») : affichée telle quelle,
+     elle resterait en français sur l'écran anglais. Le recenseur ne peut pas la voir (c'est une
+     variable) : on refuse donc le motif lui-même. */
+  for (const b of blocsDe(f)) {
+    if (!b.js) continue;
+    for (const m of b.texte.matchAll(/\$\{\s*(?:escapeHtml\(\s*)?[\w.]*\bcat\s*\)?\s*\}/g))
+      ERR(`${f} : catégorie affichée brute (« ${m[0]} ») : passer par libelleCat()`);
+  }
+}
+/* Anecdotes : chaque entrée d'INFO a sa version anglaise, champ pour champ. */
+const CHAMPS_INFO = ['eng', 'hp', 'acc', 'vmax', 'fact'];
+try {
+  const INFO = evaluer(SOURCES['index.html'], 'INFO'), INFO_EN = evaluer(SOURCES['index.html'], 'INFO_EN') || {};
+  for (const [id, v] of Object.entries(INFO)) {
+    const e = INFO_EN[id];
+    if (!e) { ERR(`INFO_EN : « ${id} » sans version anglaise`); continue; }
+    for (const c of CHAMPS_INFO) {
+      if (!!v[c] !== !!e[c]) ERR(`INFO_EN : « ${id} ».${c} présent d'un côté seulement`);
+      if (e[c] && /\d,\d{1,2}(?!\d)/.test(e[c])) ERR(`INFO_EN : « ${id} ».${c} : virgule décimale (« ${e[c]} ») en anglais`);
+      if (e[c] && /\d\+?\s*ch\b/.test(e[c])) ERR(`INFO_EN : « ${id} ».${c} : « ch » en anglais (PS)`);
+    }
+  }
+  for (const id of Object.keys(INFO_EN)) if (!INFO[id]) ERR(`INFO_EN : « ${id} » orpheline (absente d'INFO)`);
+} catch (e) { ERR(`INFO / INFO_EN illisibles : ${e.message}`); }
+/* Collections : même règle. */
+try {
+  const COLLECS = evaluer(SOURCES['gm-specs.js'], 'COLLECS'), EN = evaluer(SOURCES['gm-specs.js'], 'COLLECS_EN') || {};
+  for (const c of COLLECS) {
+    const e = EN[c.id];
+    if (!e || !e.n || !e.d) ERR(`COLLECS_EN : « ${c.id} » sans titre ou texte anglais`);
+  }
+  const ids = new Set(COLLECS.map(c => c.id));
+  for (const id of Object.keys(EN)) if (!ids.has(id)) ERR(`COLLECS_EN : « ${id} » orpheline`);
+} catch (e) { ERR(`COLLECS / COLLECS_EN illisibles : ${e.message}`); }
+
+/* Familles de moteurs (« Le même bloc ailleurs ») : leur texte d'explication est traduit. */
+try {
+  const MOTEURS = evaluer(SOURCES['gm-specs.js'], 'MOTEURS'), EN = evaluer(SOURCES['gm-specs.js'], 'MOTEURS_EN') || {};
+  for (const m of MOTEURS) if (m.d && !EN[m.c]) ERR(`MOTEURS_EN : « ${m.c} » sans texte anglais`);
+  const ids = new Set(MOTEURS.map(m => m.c));
+  for (const id of Object.keys(EN)) if (!ids.has(id)) ERR(`MOTEURS_EN : « ${id} » orpheline`);
+} catch (e) { ERR(`MOTEURS / MOTEURS_EN illisibles : ${e.message}`); }
+
+/* ---------- Textes restés en dur ------------------------------------------ */
+const resultats = FICHIERS.map(recenser);
+const restants = resultats.flatMap(r => r.entrees.map(e => ({ ...e, fichier: r.fichier })));
+for (const e of restants) ERR(`${e.fichier}:${e.ligne} (${e.zone}) : texte en dur « ${e.texte} »`);
+const nCles = Object.fromEntries(Object.entries(dicos).map(([f, d]) => [f, Object.keys(d).length]));
+
+if (process.argv.includes('--restants')) {
+  const parZone = {};
+  for (const e of restants) (parZone[`${e.fichier} › ${e.zone}`] ||= []).push(e);
+  for (const [z, es] of Object.entries(parZone)) {
+    console.log(`\n${z} — ${es.length}`);
+    for (const e of es) console.log(`  ${String(e.ligne).padStart(5)}  ${e.texte}`);
+  }
+  console.log(`\n${restants.length} texte(s) restant(s).`);
   process.exit(0);
 }
 
-const esc = t => t.replace(/\|/g, '\\|');
-let md = `# Inventaire des textes d'interface (i18n)
+if (process.argv.includes('--md')) {
+  const esc = t => String(t).replace(/\|/g, '\\|');
+  let INFO = {}, COLLECS = [], MOTEURS_N = 0;
+  try { INFO = evaluer(SOURCES['index.html'], 'INFO'); COLLECS = evaluer(SOURCES['gm-specs.js'], 'COLLECS'); MOTEURS_N = evaluer(SOURCES['gm-specs.js'], 'MOTEURS').length; } catch (e) {}
+  const TRADUIT_A_PART = new Set(['INFO', 'MOTEURS']);                       // traduits dans leur table _EN
+  const OUTILS = new Set(['TECH_EN', 'ANCIENNES_CASES', 'ERREURS_SERVEUR']); // pas des données automobiles
+  let md = `# Traductions de l'interface (i18n)
 
 > Généré par \`node banc-i18n.js --md\` — ne pas éditer à la main, relancer le
-> script. Préparation seulement (chantier B, option a) : **aucune ligne de
-> l'application n'a été modifiée**.
+> script. Langues : **français** (source) et **anglais**. Moteur : \`GMI18n\`, dans le
+> \`<head>\` d'\`index.html\` ; règles et choix d'architecture : \`CLAUDE.md\` §3 ter.
 
-## Règle appliquée
+## État
 
-Les **données automobiles ne se traduisent pas** et ne figurent pas ici :
-${FICHIERS.map(f => `\`${f}\` → ${(DONNEES[f] || []).map(n => '`' + n + '`').join(', ') || '—'}`).join(' ; ')}.
-Elles sont repérées par équilibrage de crochets, puis **comptées à part** plus
-bas, pour qu'on voie ce qui a été écarté. Les messages de console et les
-erreurs de développement sont écartés aussi : l'utilisateur ne les voit pas.
+| Fichier | Clés traduites | Textes encore en dur |
+|---|---:|---:|
+${resultats.map(r => `| \`${r.fichier}\` | ${nCles[r.fichier] ?? '—'} | ${r.entrees.length} |`).join('\n')}
 
-## Résumé
+Contenu éditorial traduit dans des tables à part : **${Object.keys(INFO).length} anecdotes**
+« Le saviez-vous » (\`INFO\` → \`INFO_EN\`, index.html), **${COLLECS.length} collections**
+(\`COLLECS\` → \`COLLECS_EN\`) et **${MOTEURS_N} familles de moteurs** (\`MOTEURS\` → \`MOTEURS_EN\`, gm-specs.js).
 
-| Fichier | Textes d'interface | Éditorial | Écartés (données, journaux) |
-|---|---:|---:|---|
-${resultats.map(r => `| \`${r.fichier}\` | ${uniques(r)} | ${uniques(r, true) || '—'} | ${Object.entries(r.ecartes).map(([k, n]) => `${k} : ${n}`).join(' · ') || '—'} |`).join('\n')}
+## Ce qui ne se traduit pas, et pourquoi
 
-**Total : ${resultats.reduce((a, r) => a + uniques(r), 0)} textes d'interface distincts à traduire**, plus
-${resultats.reduce((a, r) => a + uniques(r, true), 0)} textes éditoriaux (collections), à traiter comme les notes de fiche.
+- **Les données automobiles** : noms de marques et de modèles, générations, motorisations,
+  notes des fiches techniques (${FICHIERS.map(f => `\`${f}\` → ${(DONNEES[f] || []).filter(n => !/^TEXTES$|_EN$/.test(n) && !TRADUIT_A_PART.has(n) && !OUTILS.has(n)).map(n => '`' + n + '`').join(', ') || '—'}`).join(' ; ')}).
+  Repérées par équilibrage de crochets et exclues du contrôle. Le vocabulaire technique court
+  (boîte, transmission, architecture) est traduit à l'affichage par le glossaire \`TECH_EN\`
+  (\`GMSpecs.tech\`) ; les notes en prose restent en français, balisées \`lang="fr"\`.
+- **Les exceptions nommées** (noms propres, formats) :
+${[...EXCEPTIONS].map(([t, r]) => `  - « ${esc(t)} » — ${r}`).join('\n')}
 
-## Ce que l'inventaire dit de la faisabilité d'un \`t("clé")\`
+## Écartés du contrôle (comptés)
 
-- Les textes sont **dispersés dans des gabarits HTML** (\`\${…}\` au milieu de
-  phrases) : une traduction ne peut pas se faire par remplacement de chaînes,
-  il faut des **phrases paramétrées** (\`t("capture.reste", { n })\`), sinon
-  l'ordre des mots, le pluriel et l'accord cassent dans les autres langues.
-- Les **pluriels** sont calculés en français dans le code
-  (\`\${n>1?"s":""}\`) : à remplacer par une règle de pluriel par langue
-  (\`Intl.PluralRules\`, natif, **aucune dépendance**).
-- Les **noms de pays et de catégories** sont de l'interface (ils se traduisent),
-  mais leurs **clés** (\`"Sportive"\`, drapeaux) servent aussi de données de
-  filtrage : il faudra séparer la clé stable du libellé affiché avant de
-  traduire, sinon un filtre sauvegardé en français ne retrouverait plus rien.
+| Fichier | Données, dictionnaires, journaux |
+|---|---|
+${resultats.map(r => `| \`${r.fichier}\` | ${Object.entries(r.ecartes).map(([k, n]) => `${k} : ${n}`).join(' · ') || '—'} |`).join('\n')}
 
-## Inventaire détaillé
+## Ajouter un texte
+
+1. Une clé dans le dictionnaire \`TEXTES\` du fichier : \`"zone.nom": ["Français", "English"]\`
+   (préfixe \`specs.\`, \`compte.\`, \`matcher.\` pour les modules).
+2. Dans le code : \`tr("zone.nom", { n, nom })\` — jamais une phrase assemblée par
+   morceaux : l'ordre des mots change d'une langue à l'autre.
+3. Un nombre qui accorde la phrase : \`{ one: "{n} voiture", other: "{n} voitures" }\`,
+   la règle de chaque langue est appliquée par \`Intl.PluralRules\`.
+4. \`node banc-i18n.js\` : refuse une langue manquante, des paramètres différents, une clé
+   appelée mais absente, et tout texte resté en dur.
 `;
-for (const r of resultats) {
-  md += `\n### \`${r.fichier}\` — ${uniques(r)} textes d'interface${uniques(r, true) ? ` + ${uniques(r, true)} éditoriaux` : ''}\n`;
-  const groupes = {};
-  for (const e of r.entrees) (groupes[e.zone] ||= []).push(e);
-  for (const [zone, es] of Object.entries(groupes).sort((a, b) => b[1].length - a[1].length)) {
-    md += `\n<details><summary><b>${zone}</b> — ${es.length}</summary>\n\n| Ligne | Texte |\n|---:|---|\n`;
-    const vus = new Set();
-    for (const e of es) { if (vus.has(e.texte)) continue; vus.add(e.texte); md += `| ${e.ligne} | ${esc(e.texte)} |\n`; }
-    md += `\n</details>\n`;
+  if (restants.length) {
+    md += `\n## Textes encore en dur\n\n| Fichier | Ligne | Zone | Texte |\n|---|---:|---|---|\n`;
+    for (const e of restants) md += `| \`${e.fichier}\` | ${e.ligne} | ${esc(e.zone)} | ${esc(e.texte)} |\n`;
   }
+  fs.writeFileSync(path.join(RACINE, 'I18N.md'), md);
+  console.log(`I18N.md écrit — ${Object.entries(nCles).map(([f, n]) => `${f} ${n} clés`).join(', ')}, ${restants.length} texte(s) en dur`);
+  process.exit(0);
 }
-fs.writeFileSync(path.join(RACINE, 'I18N.md'), md);
-console.log(`I18N.md écrit — ${resultats.map(r => `${r.fichier} ${uniques(r)}`).join(', ')}`);
+
+console.log(`Dictionnaires : ${Object.entries(nCles).map(([f, n]) => `${f} ${n}`).join(' · ')}`);
+for (const a of avis) console.log('  avis   ' + a);
+if (erreurs.length) {
+  const vus = erreurs.slice(0, 60);
+  for (const e of vus) console.log('  ERREUR ' + e);
+  if (erreurs.length > vus.length) console.log(`  … et ${erreurs.length - vus.length} autre(s)`);
+  console.log(`\n✗ ${erreurs.length} erreur(s)`);
+  process.exit(1);
+}
+console.log('✓ banc-i18n : traductions complètes, paramètres concordants, aucun texte en dur');

@@ -39,7 +39,7 @@ const sha = (d) => crypto.createHash('sha256').update(Buffer.from(d.split(',')[1
 (async () => {
   await new Promise(r => serveur.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const ctx = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
   await ctx.route(u => !u.href.startsWith(`http://localhost:${PORT}`), r => r.abort());
   const page = await ctx.newPage();
   const erreurs = []; page.on('pageerror', e => erreurs.push(String(e)));

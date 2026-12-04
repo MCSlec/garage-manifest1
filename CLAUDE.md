@@ -412,6 +412,64 @@ Règles à ne jamais enfreindre :
 
 ---
 
+## 3 ter. Langues — français / anglais (`GMI18n`, 04/12)
+
+**Une seule base de code, jamais de copie de l'app par langue.** Chaque texte d'interface passe
+par une clé ; la langue est fixée au chargement de la page et ne change qu'en rechargeant.
+
+| Élément | Où | Règle |
+|---|---|---|
+| Moteur `window.GMI18n` | `<head>` d'`index.html`, avant tout rendu (comme le thème) | `t(clé, { paramètres })`, `ajouter(dico)`, `aCle`, `nombre`, `locale`, `choisir(l)` |
+| Choix de la langue | même script | `?lang=` (force la visite, **n'enregistre rien**) › réglage `gm-langue` (localStorage, préférence d'appareil) › `navigator.languages` (première gérée) › anglais |
+| Dictionnaires | `const TEXTES = { "clé": [fr, en] }` : un par fichier | `index.html` libre ; modules préfixés `specs.`, `compte.` (sinon deux fichiers s'écraseraient). `gm-matcher.js` n'affiche rien : pas de dictionnaire |
+| Appel | `tr("clé", {…})` | **`tr`, jamais `t`** : `t` est une variable locale à une dizaine d'endroits d'`index.html` (masquage) |
+| Pluriels | `{ one, other }` | choisis par `Intl.PluralRules` (0 est singulier en français, pluriel en anglais). **Jamais** `n>1?"s":""` |
+| Repli | moteur + modules | anglais absent → français ; module sans `GMI18n` (index.html ancien en cache) → français ; **jamais une clé brute** |
+| Réglages › Langue | `#languePick`, `data-langue-set` | noms de langue en **autonyme** (« Français », « English ») ; retient l'onglet (`gm-onglet-langue`, une fois) et recharge |
+| `/en/` | `en/index.html` | **redirection** vers `../?lang=en` (le hash est gardé) ; en cache (`EXTRAS` de `sw.js`) : hors ligne, la navigation tombe sur **sa** page avant la coquille |
+
+**Filtres : clé neutre, libellé traduit.** La catégorie du catalogue (`"Classique"`) reste une
+**donnée** comparée telle quelle par le code ; le filtre retient `catCle(cat)` (= `slugify`,
+idempotent : `classique`), l'écran affiche `libelleCat()`. Le pays a déjà sa clé neutre : le
+drapeau. Les filtres sont gardés pour la **session** (`sessionStorage` `gm-filtres`, relus et
+validés contre les listes du catalogue ; un ancien libellé est ramené à sa clé) : ils survivent
+au rechargement du changement de langue. ⚠️ **Aucune catégorie affichée brute** :
+`${escapeHtml(c.cat)}` est refusé par `banc-i18n.js` (passer par `libelleCat`).
+
+**Contenu traduit à part** (tables, mêmes identifiants que la source, parité vérifiée par
+`banc-i18n.js`) : `INFO_EN` (« Le saviez-vous », 514 entrées, `infoDe(id)`), `COLLECS_EN` et
+`MOTEURS_EN` (gm-specs.js). Les **noms de marques et de modèles ne se traduisent jamais**.
+
+**Vocabulaire technique** (architecture, admission, boîte, transmission, colonnes des générations) :
+traduit **à l'affichage** par le glossaire `TECH_EN` de `gm-specs.js` (`GMSpecs.tech`, utilisé aussi
+par le sélecteur de motorisation d'`index.html`), pas recopié (1 500 lignes, deux copies
+divergeraient). Les chiffres ne changent **jamais**, seulement leur notation : virgule → point,
+**« ch » → « PS »** (cheval-vapeur métrique ; convertir en hp changerait les valeurs, §4).
+
+**Pas encore traduit, et dit comme tel** : les notes des fiches (« À savoir », 1 310 textes,
+264 000 caractères), les notes des générations et la signature sonore. En anglais elles
+restent en français, **balisées `lang="fr"`** (lecteur d'écran, traduction du navigateur) et
+annoncées « in French ». Les pages `pages/` (stores) et le manifeste restent en français.
+
+**Messages du serveur de comptes** : rédigés en français par le Worker. `gm-compte.js` les
+traduit côté app (`ERREURS_SERVEUR` : message **exact** → clé ; inconnu → texte générique selon le
+code HTTP) : pas de redéploiement. Un nouveau message du Worker s'ajoute à cette table.
+
+⚠️ **Ne jamais reconnaître un élément par son TEXTE** : il est traduit. `resumeStats()`
+(gm-specs.js) cherchait « marque » dans le titre du bloc et « tous » dans la tuile : en anglais,
+plus rien. On lit un attribut (`data-toggle`, `data-rarity`).
+
+**Bancs** : Playwright ouvre Chromium en `en-US` : **tout banc navigateur crée son contexte avec
+`locale: 'fr-FR'`** (sinon il lit l'app en anglais). `banc-langue.js` couvre les deux langues ;
+`banc-i18n.js` refuse une clé sans anglais, des paramètres différents d'une langue à l'autre, une
+clé appelée mais absente, une table éditoriale incomplète et **tout texte d'interface resté en
+dur** (exceptions **nommées et justifiées** dans `EXCEPTIONS`, `DIAGNOSTICS`, `ZONES_DIAGNOSTIC`).
+
+**Ajouter un texte** : une ligne dans le `TEXTES` du fichier, `tr("clé", {…})` dans le code,
+`node banc-i18n.js`, puis `node banc-i18n.js --md` (régénère `I18N.md`).
+
+---
+
 ## 4. Conventions de données (aucun chiffre inventé)
 
 Principe cardinal : **on n'écrit jamais une valeur qu'on ne peut pas sourcer.**
@@ -602,11 +660,11 @@ incrémenter conjointement :**
 2. `VERSION` (`"garage-v…"`) dans `sw.js` (ligne ~12).
 
 Ces deux numéros sont **tenus synchronisés** (au 04/12/2026 : `gm-specs.js` →
-`20.214.0`, `sw.js` → `garage-v20.214.0`). `VERSION_MODULE` s'affiche en outre
+`20.215.0`, `sw.js` → `garage-v20.215.0`). `VERSION_MODULE` s'affiche en outre
 dans l'UI via `grefferVersion()`, ce qui permet de vérifier de visu quelle version
 tourne réellement sur l'appareil.
 
-> ℹ️ `APP_VERSION` dans `index.html` (aujourd'hui `3.4.0`) est un **repère produit
+> ℹ️ `APP_VERSION` dans `index.html` (aujourd'hui `3.5.0`, version bilingue) est un **repère produit
 > distinct** ; il se bump aux MAJ notables, mais ce n'est **pas** lui qui invalide
 > le cache. Le déclencheur de rafraîchissement, c'est `VERSION` dans `sw.js`.
 
@@ -724,6 +782,9 @@ modification n'impose aucun bump de version.
 11. **Comptes** : toute modification de `gm-compte.js`, `cloud/` ou du contrat
     `GMGarage` repasse `banc-compte.js` **et** `banc-compte-navigateur.js` ;
     un changement de collecte met à jour `cloud/CONFIDENTIALITE.md` (§8 quinquies).
+12. **Textes** : aucun texte d'interface en dur, toujours `tr("clé")` avec son anglais ;
+    `node banc-i18n.js` et `banc-langue.js` repassent, `I18N.md` est régénéré (§3 ter).
+    Un banc navigateur nouveau crée son contexte avec `locale: 'fr-FR'`.
 
 ---
 
@@ -750,11 +811,13 @@ modification n'impose aucun bump de version.
 | `banc-retour.js` | Banc navigateur du **bouton retour** du téléphone (`history.back()`, comme Android) : fiche, carte puis fiche, confirmation (retour = « non »), éditeur de recadrage, capture, étape consommée quand on ferme par la croix, étapes d'une session précédente traversées ; « Envoyer un retour » ouvre la messagerie sans couper le suivi (lien `mailto:`). Sur l'ancien code, chaque « retour » quittait l'app |
 | `banc-photos.js` | Banc navigateur des limites de photos : plafond par rareté (`PHOTOS_PAR_RARETE`), taille par photo, recompression des anciennes photos (`GMGarage.normaliserPhotos`), suppression d'une photo et non-résurrection à la fusion cloud (pierres tombales) |
 | `banc-retouches.js` | Banc navigateur des retouches de `gm-specs.js` (floutage, recadrage, « Photo d'origine », « Associer », « Rattacher ») : vraie interface, puis synchronisation rejouée — rien ne doit revenir ; repli d'un `index.html` ancien |
-| `banc-sw.js` | Banc navigateur du **service worker**, sur un serveur au cache HTTP de GitHub Pages (`max-age=600`) : installation, nouveau déploiement, coquille rangée = la **nouvelle**, « Mettre à jour » qui recharge, « Plus tard » puis réouverture, hors ligne, et navigation **réseau d'abord** (04/12 : un `index.html` livré **sans** hausse de `VERSION` doit s'afficher au rechargement en ligne — servies depuis le cache, les navigations passaient les 15 anciens tests). **Aucune interception réseau** (elle désactiverait le cache HTTP éprouvé). ⚠️ **Chromium perd parfois la navigation** d'un onglet ouvert à l'instant où il arrête l'ancienne version du worker (≈ 1 passage sur 30, 04/12 : onglet resté sur `about:blank`, requête jamais arrivée au serveur, un autre onglet navigue en 28 ms) : `ouvrir()` rouvre alors un onglet (comme le joueur) et l'affiche, toute attente est **bornée** — avant, le banc restait figé 15 min. Ce n'est pas un défaut de `sw.js` (aucune de ses lignes ne s'exécute avant la requête) |
+| `banc-sw.js` | Banc navigateur du **service worker**, sur un serveur au cache HTTP de GitHub Pages (`max-age=600`) : installation, nouveau déploiement, coquille rangée = la **nouvelle**, « Mettre à jour » qui recharge, « Plus tard » puis réouverture, hors ligne, et navigation **réseau d'abord** (04/12 : un `index.html` livré **sans** hausse de `VERSION` doit s'afficher au rechargement en ligne — servies depuis le cache, les navigations passaient les 15 anciens tests). Le lien **/en/** ouvert hors ligne doit démarrer l'app **en anglais** (04/12). **Aucune interception réseau** (elle désactiverait le cache HTTP éprouvé). ⚠️ **Chromium perd parfois la navigation** d'un onglet ouvert à l'instant où il arrête l'ancienne version du worker (≈ 1 passage sur 30, 04/12 : onglet resté sur `about:blank`, requête jamais arrivée au serveur, un autre onglet navigue en 28 ms) : `ouvrir()` rouvre alors un onglet (comme le joueur) et l'affiche, toute attente est **bornée** — avant, le banc restait figé 15 min. Ce n'est pas un défaut de `sw.js` (aucune de ses lignes ne s'exécute avant la requête) |
 | `pages/` + `banc-pages.js` | **Pages web exigées par les stores** (21/11) : confidentialité, support, suppression de compte. **Générées** depuis leurs sources Markdown (`cloud/CONFIDENTIALITE.md` fait foi pour la confidentialité ; `pages/*.md` pour les autres) par `node banc-pages.js --html` : **ne jamais éditer les `.html` à la main**. `node banc-pages.js` échoue si une page n'est plus à jour de sa source, charge une ressource externe, porte un lien mort, ou cache une cellule de tableau hors d'un écran de téléphone. `sw.js` ne s'en mêle pas (hors ligne, pas de repli sur l'app) |
 | `banc-imports.js` | Banc navigateur des **fichiers importés hostiles** (sauvegarde, profil d'équipage) : aucune charge ne doit s'exécuter, à l'import comme au redémarrage (DT-09, DT-10) ; contrat `data-car-id` |
 | `AUDIT-DEFAUTS.md` | Rapport de la chasse aux défauts du 29/09 : corrigé, et reste à décider |
-| `banc-i18n.js` → `I18N.md` | Recensement des textes d'interface (préparation i18n). `I18N.md` est **généré** : relancer `node banc-i18n.js --md`, ne jamais l'éditer à la main |
+| `banc-i18n.js` → `I18N.md` | **Contrôle des traductions** (§3 ter) : parité français/anglais, paramètres, clés appelées, tables éditoriales, textes restés en dur. `--restants` liste ce qui reste à traduire. `I18N.md` est **généré** : relancer `node banc-i18n.js --md`, ne jamais l'éditer à la main |
+| `banc-langue.js` | Banc navigateur des deux langues : langue du navigateur, `/en/` qui force sans enregistrer, Réglages › Langue, filtre conservé d'une langue à l'autre, pluriels, nombres, repli, « Le saviez-vous » anglais, glossaire technique, aucun français sur les écrans en anglais |
+| `en/index.html` | L'adresse **/en/** : redirige vers `../?lang=en` (aucune copie de l'app). En cache pour le hors-ligne |
 | `index-1.html` | Ancienne copie de travail d'`index.html` — **non servie**, ne pas confondre avec le fichier de prod |
 | `DESIGN.md` + `design/` | **Direction visuelle de référence** (brief du propriétaire du 30/09, maquette de la fiche Giulia) et écarts maquette ↔ données. À lire **avant** toute interface. La maquette n'est **pas** une source de données |
 | `CONTEXT.md` | État projet, décisions, journal des chantiers (le *pourquoi*) |
