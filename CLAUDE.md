@@ -357,8 +357,29 @@ Règles à ne jamais enfreindre :
   - une page marque ne liste **que ses** séries spéciales (toutes sont Ferrari aujourd'hui : le
     banc le vérifie donc sur une **autre** marque) ;
   - ⚠️ **préfixes de classes** : `index.html` utilise `fx-` (fiche), `gx-` (accueil), `mq-`
-    (marques), `ix-` (identification). **Jamais `gm-`**, réservé à `gm-specs.js` : un `.gm-liste`
-    d'`index.html` héritait des marges de celui de gm-specs (constaté le 21/11).
+    (marques), `ix-` (identification), `sx-` (sélecteurs). **Jamais `gm-`**, réservé à `gm-specs.js` :
+    un `.gm-liste` d'`index.html` héritait des marges de celui de gm-specs (constaté le 21/11).
+  - **« À la une » au choix** (04/12, demande du propriétaire, `banc-dom.js`) : dernière prise, la
+    plus exotique (rareté de **jeu** la plus haute ; à égalité, la plus récente) ou une voiture
+    choisie. Seul le **choix** est stocké (`META.vitrine` = `{ mode, id?, maj }`) ; la voiture
+    affichée est **dérivée** à chaque rendu (`priseALaUne`) : une prise plus rare passe à la une
+    seule, une voiture choisie puis retirée cède la place à la dernière prise. `META.vitrine` passe
+    `sanitizeVitrine` à l'import **et** au démarrage (mode connu, id au format du catalogue ou
+    `custom:`, date valide) ; entre deux appareils, le choix le **plus récent** gagne (`maj`). Le
+    libellé est un bouton **frère** de celui qui ouvre la fiche (jamais imbriqué). La grille de la
+    feuille porte `data-une-car`, **pas** `data-car` (sinon toucher une vignette ouvrirait la fiche).
+- **Sélecteurs du catalogue** (04/12, « les menus déroulants font cheap », `banc-dom.js`) : plus
+  aucun `<select>` natif dans les filtres. Quatre cartes `.sx-puce` (`#brandSel`, `#countrySel`,
+  `#catSel`, `#sortSel`, valeur courante dans `data-valeur`) ouvrent une **feuille de l'app** dans
+  `#overlay` (`openSheet(…, "sx")`, `role="dialog"`, options `role="radio"` + `aria-checked`) :
+  recherche sans casse ni accents, « Au garage » d'abord, progression « 3 / 50 ». Le filtre
+  **pays** existait sans aucun contrôle visible (posé depuis « Complétude par pays ») : il a sa
+  carte. Une valeur choisie n'est acceptée que si elle figure dans les listes du catalogue
+  (`brands`, `countries`, `cats`, `TRIS`). ⚠️ `data-pick` est **déjà pris** (choix de voiture de la
+  capture) : les options portent `data-sx-val`.
+- **Repliables** (04/12) : un seul chevron, **dessiné en CSS** aux couleurs des jetons, pivote à
+  l'ouverture — « Progression » (`.gst-c`, sur `aria-expanded`) et les `<details>` de `gm-specs.js`
+  (`.gmm`, `.gcl`, sur `[open]`). Jamais de caractères ▼ ▲ (rendu variable selon la police).
 - **Identification** (24/11, maquette v2, dernier écran, `banc-p0.js`) : la capture reste **une**
   feuille (`#capBody`, rendue par étape) ; elle passe **plein écran** (`ix-plein` sur `.scrim` et
   `.sheet`) dès qu'une photo existe, le choix de la source restant une feuille basse (un menu).
@@ -579,8 +600,8 @@ incrémenter conjointement :**
 1. `VERSION_MODULE` dans `gm-specs.js` (ligne ~22).
 2. `VERSION` (`"garage-v…"`) dans `sw.js` (ligne ~12).
 
-Ces deux numéros sont **tenus synchronisés** (au 01/12/2026 : `gm-specs.js` →
-`20.213.0`, `sw.js` → `garage-v20.213.0`). `VERSION_MODULE` s'affiche en outre
+Ces deux numéros sont **tenus synchronisés** (au 04/12/2026 : `gm-specs.js` →
+`20.214.0`, `sw.js` → `garage-v20.214.0`). `VERSION_MODULE` s'affiche en outre
 dans l'UI via `grefferVersion()`, ce qui permet de vérifier de visu quelle version
 tourne réellement sur l'appareil.
 

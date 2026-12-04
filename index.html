@@ -485,6 +485,55 @@
   .gx-vg-d{ position:absolute; z-index:2; top:8px; left:8px; width:7px; height:7px; border-radius:50%; background:var(--c); box-shadow:0 0 8px var(--c); }
   .gx-vg-t{ position:absolute; z-index:2; left:8px; right:8px; bottom:8px; font:650 12px/1.15 var(--sans); }
   .gx-vg-t i{ display:block; margin-bottom:3px; font-style:normal; font:500 9.5px/1 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:#d4d4d8; }
+  /* « À la une » au choix (04/12, demande du propriétaire) : le libellé du haut devient un
+     bouton posé SUR la photo (frère du bouton qui ouvre la fiche, jamais imbriqué : un bouton
+     dans un bouton est invalide et le clic irait aux deux). */
+  .gx-une-cadre{ position:relative; }
+  .gx-une-haut{ justify-content:flex-end; }
+  .gx-une-mode{ position:absolute; z-index:3; top:10px; left:10px; display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 9px 0 11px;
+    border-radius:15px; border:1px solid rgba(255,255,255,.18); background:rgba(12,12,14,.6); color:#e4e4e7; cursor:pointer; }
+  .gx-une-mode::before{ content:""; position:absolute; inset:-8px -6px; }      /* zone de toucher ≥ 44 px */
+  .gx-une-mode .gx-k{ color:#e4e4e7; }
+  .gx-une-mode .icon{ width:14px; height:14px; }
+
+  /* ---- Sélecteurs du catalogue (04/12, « les menus déroulants font cheap ») ----
+     Les <select> natifs ouvraient la liste du SYSTÈME (fond blanc Android, roue iOS), coupaient
+     « Toutes marqu… » et n'affichaient aucun chiffre. Chaque filtre est désormais une carte au
+     style de l'accueil (étiquette en capitales, valeur en clair) qui ouvre une feuille de
+     l'app : recherche, monogrammes, progression « 3 / 50 », choix courant coché. La feuille
+     vit dans #overlay : le bouton retour du téléphone la ferme sans rien ajouter. */
+  .sx-filtres{ flex:1 1 100%; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .sx-puce{ position:relative; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:10px 32px 11px 12px;
+    border-radius:14px; background:var(--panel); border:1px solid var(--line); color:var(--txt); text-align:left; cursor:pointer; }
+  .sx-puce .gx-k{ font-size:9.5px; }
+  .sx-puce b{ display:block; max-width:100%; font:650 14px/1.15 var(--sans); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sx-puce > .icon{ position:absolute; right:10px; top:50%; transform:translateY(-50%); width:16px; height:16px; color:var(--muted2); }
+  .sx-puce.on{ border-color:color-mix(in srgb,var(--red) 55%,var(--line)); }
+  .sx-puce.on .gx-k{ color:var(--red); }
+  .sheet.sx .sh-body{ padding:12px 16px calc(18px + var(--sb)); }
+  .sx-recherche{ margin-bottom:12px; }
+  .sx-sec{ margin:16px 2px 8px; }
+  .sx-sec:first-child{ margin-top:2px; }
+  .sx-liste{ border-radius:16px; overflow:hidden; border:1px solid var(--line); background:var(--line); display:flex; flex-direction:column; gap:1px; }
+  .sx-opt{ display:flex; align-items:center; gap:12px; width:100%; min-height:52px; margin:0; padding:10px 14px; background:var(--panel); border:0; border-radius:0;
+    color:var(--txt); text-align:left; cursor:pointer; }
+  .sx-opt[hidden]{ display:none; }
+  .sx-opt-tx{ flex:1; min-width:0; }
+  .sx-opt-tx b{ display:block; font-size:14.5px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sx-opt-tx span{ display:block; margin-top:3px; font-size:12px; color:var(--muted2); }
+  .sx-opt-tx .gx-barre{ margin-top:7px; }
+  .sx-drapeau{ width:30px; flex:none; text-align:center; font-size:20px; line-height:1; }
+  .sx-pt{ width:30px; flex:none; display:grid; place-items:center; }
+  .sx-pt i{ width:9px; height:9px; border-radius:50%; background:var(--c, var(--muted2)); }
+  .sx-coche{ width:20px; height:20px; flex:none; color:var(--red); visibility:hidden; }
+  .sx-opt[aria-checked="true"] .sx-coche{ visibility:visible; }
+  .sx-opt[aria-checked="true"] .sx-opt-tx b{ color:var(--red); }
+  .sx-vide{ padding:18px 14px; background:var(--panel); color:var(--muted2); font-size:13px; text-align:center; }
+  .sx-vig{ width:48px; height:48px; flex:none; border-radius:10px; overflow:hidden; background:var(--panel2); display:grid; place-items:center; color:var(--dim); }
+  .sx-vig img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .sx-grille{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .sx-grille .gx-vg{ flex:none; width:100%; }
+  .sx-grille .gx-vg[aria-checked="true"]{ outline:2px solid var(--red); outline-offset:2px; }
 
   /* ---- Pages marque et liste des marques (maquette v2) : la structure de la fiche ---- */
   .mq-mono-xl{ font:700 64px/1 var(--titre); letter-spacing:.04em; color:color-mix(in srgb,var(--a) 70%,var(--muted)); }
@@ -2699,6 +2748,7 @@ const VARIANTS = {
     more:'<circle cx="12" cy="5" r="1.6" style="fill:currentColor"/><circle cx="12" cy="12" r="1.6" style="fill:currentColor"/><circle cx="12" cy="19" r="1.6" style="fill:currentColor"/>',
     chevronleft:'<polyline points="15 18 9 12 15 6"/>',
     chevronright:'<polyline points="9 18 15 12 9 6"/>',
+    chevrondown:'<polyline points="6 9 12 15 18 9"/>',
   };
   const icon = (n, cls="icon") => `<svg viewBox="0 0 24 24" class="${cls}">${P[n]||""}</svg>`;
 
@@ -3105,13 +3155,7 @@ const VARIANTS = {
 
       <div class="filters">
         <div class="search">${icon("search")}<input id="q" placeholder="Rechercher marque ou modèle…" value="${escapeHtml(state.q)}" /></div>
-        <select class="sel" id="brandSel">${brands.map(b=>`<option value="${escapeHtml(b)}"${state.brand===b?" selected":""}>${b==="all"?"Toutes marques":escapeHtml(b)}</option>`).join("")}</select>
-        <select class="sel" id="catSel">${cats.map(c=>`<option value="${escapeHtml(c)}"${state.cat===c?" selected":""}>${c==="all"?"Tous types":escapeHtml(c)}</option>`).join("")}</select>
-        <select class="sel" id="sortSel">
-          <option value="rarity"${state.sort==="rarity"?" selected":""}>Tri : rareté</option>
-          <option value="brand"${state.sort==="brand"?" selected":""}>Tri : marque</option>
-          <option value="az"${state.sort==="az"?" selected":""}>Tri : A→Z</option>
-        </select>
+        ${filtresHTML()}
         <div class="seg">
           ${[["all","Toutes"],["have","Au garage"],["missing","Manquantes"]].map(([v,l])=>`<button data-status="${v}" class="${state.status===v?"on":""}">${l}</button>`).join("")}
         </div>
@@ -3125,17 +3169,138 @@ const VARIANTS = {
      ce qui me manque » (DESIGN.md §7). Au-dessus du catalogue, qui reste inchangé dessous
      (tuiles, complétude repliée par gm-specs.js, filtres, grille) : les bancs et l'habitude
      du joueur s'y retrouvent. Rien tant que le garage est vide. */
+  /* Prises du garage, la plus récente d'abord (accueil et feuille « À la une »). */
+  const prisesRecentes = () => [...state.spots.values()].filter(r => CARS_BY_ID[r.carId])
+    .sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+  /* « À la une » (04/12, demande du propriétaire) : la dernière prise, la plus exotique (la plus
+     rare au sens du jeu ; à rareté égale, la plus récente), ou une voiture choisie. Seul le
+     CHOIX est enregistré (META.vitrine, synchronisé) ; la voiture affichée est DÉRIVÉE à chaque
+     rendu : une nouvelle prise plus rare passe à la une d'elle-même, et une voiture choisie
+     puis retirée du garage cède la place à la dernière prise, sans rien à nettoyer. */
+  const LIBELLE_UNE = { derniere: "Dernière prise", exotique: "La plus exotique", choix: "Mon choix" };
+  const plusExotique = (prises) => prises.reduce((m, r) => rRank(CARS_BY_ID[r.carId].r) > rRank(CARS_BY_ID[m.carId].r) ? r : m, prises[0]);
+  function priseALaUne(prises) {
+    const v = META.vitrine;
+    if (v && v.mode === "exotique") return { mode: "exotique", rec: plusExotique(prises) };
+    if (v && v.mode === "choix") { const r = state.spots.get(v.id); if (r && CARS_BY_ID[r.carId]) return { mode: "choix", rec: r }; }
+    return { mode: "derniere", rec: prises[0] };
+  }
+
+  /* ---- Sélecteurs du catalogue (04/12) : remplacent les <select> natifs (CSS `.sx-`). ----
+     Une carte par filtre (Marque, Pays, Type, Tri) ; le pays, déjà filtrable depuis
+     « Complétude par pays », n'avait jusqu'ici AUCUN contrôle visible pour le voir ou le retirer.
+     La feuille de choix vit dans #overlay (bouton retour du téléphone : rien à ajouter). Les
+     valeurs acceptées sont celles des listes du catalogue (`brands`, `countries`, `cats`). */
+  const TRIS = [["rarity", "Rareté", "Les plus rares d'abord"], ["brand", "Marque", "Par marque, puis par modèle"], ["az", "Modèle", "Par nom de modèle, de A à Z"]];
+  const LISTES_FILTRE = { brand: brands, country: countries, cat: cats };
+  const TITRES_FILTRE = { brand: "Marque", country: "Pays", cat: "Type", sort: "Tri" };
+  const sansAccent = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const valeurFiltre = (k) => k === "sort" ? (TRIS.find(x => x[0] === state.sort) || TRIS[0])[1]
+    : state[k] === "all" ? (k === "brand" ? "Toutes" : "Tous")
+    : k === "country" ? `${state.country} ${COUNTRY[state.country] || ""}`.trim() : state[k];
+  function filtresHTML() {
+    const puce = (k, id) => `<button class="sx-puce${k !== "sort" && state[k] !== "all" ? " on" : ""}" id="${id}" data-sx="${k}" data-valeur="${escapeHtml(state[k])}" aria-haspopup="dialog">
+        <span class="gx-k">${TITRES_FILTRE[k]}</span><b>${escapeHtml(valeurFiltre(k))}</b>${icon("chevrondown","icon")}</button>`;
+    return `<div class="sx-filtres">${puce("brand","brandSel")}${puce("country","countrySel")}${puce("cat","catSel")}${puce("sort","sortSel")}</div>`;
+  }
+  let sxOuvert = null;                 // filtre dont la feuille est ouverte (ou "une")
+  function ouvrirFeuilleSx(k, titre, corps) {
+    sxOuvert = k;
+    openSheet(`<div class="sh-head"><h3 id="sxTitre">${escapeHtml(titre)}</h3><button class="iconbtn" data-close="1" aria-label="Fermer">${icon("x")}</button></div>
+      <div class="sh-body">${corps}</div>`, "sx");
+    const sh = overlay.querySelector(".sheet.sx");
+    if (sh) { sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-labelledby", "sxTitre"); }
+    const coche = overlay.querySelector('[aria-checked="true"]');
+    if (coche) { coche.focus({ preventScroll: true }); coche.scrollIntoView({ block: "nearest" }); }
+  }
+  const coche = () => `<svg viewBox="0 0 24 24" class="icon sx-coche" aria-hidden="true">${P.check}</svg>`;
+  function optSx(val, titre, { lead = "", sous = "", compte = "", style = "" } = {}) {
+    return `<button class="sx-opt" role="radio" aria-checked="${String(state[sxOuvert]) === String(val)}" data-sx-val="${escapeHtml(val)}" data-sx-nom="${escapeHtml(sansAccent(titre))}"${style ? ` style="${style}"` : ""}>
+        ${lead}<span class="sx-opt-tx"><b>${escapeHtml(titre)}</b>${sous}</span>${compte}${coche()}</button>`;
+  }
+  const compteSx = (have, total) => `<span class="mq-ligne-c${have ? "" : " z"}">${have} / ${total}</span>`;
+  const barreSx = (have, total) => `<span class="gx-barre">${have ? `<i style="width:${Math.round(have / total * 100)}%"></i>` : ""}</span>`;
+  function openFiltre(k) {
+    if (!TITRES_FILTRE[k]) return;
+    sxOuvert = k;                      // optSx lit la valeur courante de CE filtre
+    const st = computeStats(), fr = (a, b) => a.localeCompare(b, "fr");
+    let corps = "";
+    if (k === "brand") {
+      const ligne = (b) => optSx(b.brand, b.brand, { lead: `<span class="gx-mono">${escapeHtml(monogramme(b.brand))}</span>`, sous: barreSx(b.have, b.total), compte: compteSx(b.have, b.total), style: `--a:${accentMarque(b.brand)}` });
+      const miennes = st.brandList.filter(b => b.have > 0).sort((x, y) => y.have - x.have || fr(x.brand, y.brand));
+      corps = `<div class="search sx-recherche">${icon("search")}<input id="sxQ" type="search" placeholder="Rechercher une marque…" autocomplete="off" aria-label="Rechercher une marque" /></div>
+        ${miennes.length ? `<div id="sxMiennes"><h4 class="gx-k sx-sec">Au garage</h4><div class="sx-liste" role="radiogroup" aria-label="Marques au garage">${miennes.map(ligne).join("")}</div></div>` : ""}
+        <h4 class="gx-k sx-sec" id="sxToutesT">Toutes les marques · ${st.brandList.length}</h4>
+        <div class="sx-liste" id="sxToutes" role="radiogroup" aria-labelledby="sxTitre">
+          ${optSx("all", "Toutes les marques", { lead: `<span class="sx-drapeau">${icon("car","icon")}</span>`, sous: `<span>${TOTAL} voitures</span>` })}
+          ${st.brandList.slice().sort((x, y) => fr(x.brand, y.brand)).map(ligne).join("")}
+          <div class="sx-vide" id="sxRien" hidden>Aucune marque ne correspond</div>
+        </div>`;
+    } else if (k === "country") {
+      corps = `<div class="sx-liste" role="radiogroup" aria-labelledby="sxTitre">
+          ${optSx("all", "Tous les pays", { lead: `<span class="sx-drapeau">${icon("flag","icon")}</span>`, sous: `<span>${st.countryList.length} pays</span>` })}
+          ${st.countryList.slice().sort((x, y) => fr(x.name, y.name)).map(c => optSx(c.flag, c.name, { lead: `<span class="sx-drapeau" aria-hidden="true">${c.flag}</span>`, sous: barreSx(c.have, c.total), compte: compteSx(c.have, c.total) })).join("")}
+        </div>`;
+    } else if (k === "cat") {
+      corps = `<div class="sx-liste" role="radiogroup" aria-labelledby="sxTitre">
+          ${optSx("all", "Tous les types", { sous: `<span>${st.catList.length} types</span>` })}
+          ${st.catList.slice().sort((x, y) => fr(x.cat, y.cat)).map(c => optSx(c.cat, c.cat, { sous: barreSx(c.have, c.total), compte: compteSx(c.have, c.total) })).join("")}
+        </div>`;
+    } else {
+      corps = `<div class="sx-liste" role="radiogroup" aria-labelledby="sxTitre">${TRIS.map(([v, l, d]) => optSx(v, l, { sous: `<span>${d}</span>` })).join("")}</div>`;
+    }
+    ouvrirFeuilleSx(k, TITRES_FILTRE[k], corps);
+  }
+  function filtrerSx(q) {
+    const n = sansAccent(q.trim());
+    const miennes = overlay.querySelector("#sxMiennes"); if (miennes) miennes.hidden = !!n;
+    let vus = 0;
+    overlay.querySelectorAll("#sxToutes .sx-opt").forEach(b => { const ok = n ? b.dataset.sxVal !== "all" && b.dataset.sxNom.includes(n) : true; b.hidden = !ok; if (ok) vus++; });
+    const rien = overlay.querySelector("#sxRien"); if (rien) rien.hidden = vus > 0;
+  }
+  function choisirFiltre(val) {
+    const k = sxOuvert;
+    if (k === "sort") { if (!TRIS.some(x => x[0] === val)) return; state.sort = val; }
+    else if (LISTES_FILTRE[k] && LISTES_FILTRE[k].includes(val)) state[k] = val;
+    else return;
+    sxOuvert = null; closeOverlay(); render();
+    document.querySelector(`[data-sx="${k}"]`)?.focus({ preventScroll: true });
+  }
+  function openVitrine() {
+    const prises = prisesRecentes(); if (!prises.length) return;
+    const { mode, rec } = priseALaUne(prises), der = prises[0], exo = plusExotique(prises);
+    const vig = (r) => { const p = cover(r); return `<span class="sx-vig">${p ? `<img src="${p}" alt="" />` : icon("car","icon")}</span>`; };
+    const nom = (r) => { const c = CARS_BY_ID[r.carId]; return `${c.brand} ${c.model}`; };
+    const ligne = (m, titre, r, sous) => `<button class="sx-opt" role="radio" aria-checked="${mode === m}" data-une-mode="${m}">
+        ${vig(r)}<span class="sx-opt-tx"><b>${titre}</b><span>${escapeHtml(sous)}</span></span>${coche()}</button>`;
+    const grille = prises.map(r => { const c = CARS_BY_ID[r.carId], p = cover(r);
+      return `<button class="gx-vg" role="radio" aria-checked="${mode === "choix" && rec.carId === r.carId}" data-une-car="${escapeHtml(c.id)}" style="--c:${rColor(c.r)}">${p ? `<img src="${p}" alt="" loading="lazy" />` : `<span class="gx-vg-vide">${icon("car","icon")}</span>`}<span class="gx-vg-d"></span><span class="gx-vg-t"><i>${escapeHtml(c.brand)}</i>${escapeHtml(c.model)}</span></button>`; }).join("");
+    ouvrirFeuilleSx("une", "À la une", `
+      <div class="sx-liste" role="radiogroup" aria-labelledby="sxTitre">
+        ${ligne("derniere", LIBELLE_UNE.derniere, der, nom(der))}
+        ${ligne("exotique", LIBELLE_UNE.exotique, exo, `${nom(exo)} · ${RARITY[CARS_BY_ID[exo.carId].r].label}`)}
+      </div>
+      <h4 class="gx-k sx-sec">Ou choisis-la dans ton garage</h4>
+      <div class="sx-grille" role="radiogroup" aria-label="Choisir la voiture à la une">${grille}</div>`);
+  }
+  function choisirUne(v) {
+    const nouv = sanitizeVitrine({ ...v, maj: new Date().toISOString() });
+    if (!nouv || (nouv.mode === "choix" && !state.spots.has(nouv.id))) return;
+    META.vitrine = nouv; saveMeta();
+    sxOuvert = null; closeOverlay(); render();
+    document.querySelector(".gx-une-mode")?.focus({ preventScroll: true });
+  }
+
   function accueilHTML(st) {
-    const prises = [...state.spots.values()].filter(r => CARS_BY_ID[r.carId])
-      .sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+    const prises = prisesRecentes();
     if (!prises.length) return "";
-    const der = prises[0], c = CARS_BY_ID[der.carId], ph = cover(der);
+    const { mode, rec: der } = priseALaUne(prises), c = CARS_BY_ID[der.carId], ph = cover(der);
     const meta = [der.loc, der.at ? fmtDate(der.at) : ""].filter(Boolean).map(escapeHtml).join(" · ");
-    const une = `<button class="gx-une" data-car="${escapeHtml(c.id)}">
+    const une = `<div class="gx-une-cadre"><button class="gx-une" data-car="${escapeHtml(c.id)}" data-une="${mode}">
         ${ph ? `<img src="${ph}" alt="" />` : `<span class="gx-une-vide">${icon("car","icon")}</span>`}
-        <span class="gx-une-haut"><span class="gx-k">Dernière prise</span><span class="fx-rarete" style="--c:${rColor(c.r)}">${RARITY[c.r].label}</span></span>
+        <span class="gx-une-haut"><span class="fx-rarete" style="--c:${rColor(c.r)}">${RARITY[c.r].label}</span></span>
         <span class="gx-une-bas"><span class="gx-k">${escapeHtml(c.brand)}</span><b class="gx-une-modele">${escapeHtml(c.model)}</b>${meta ? `<span class="gx-une-meta">${meta}</span>` : ""}</span>
-      </button>`;
+      </button><button class="gx-une-mode" data-sx="une" aria-haspopup="dialog" aria-label="À la une : ${LIBELLE_UNE[mode]}. Changer"><span class="gx-k">${LIBELLE_UNE[mode]}</span>${icon("chevrondown","icon")}</button></div>`;
     const marques = st.brandList.filter(b => b.have > 0).sort((a, b) => b.have - a.have || b.pct - a.pct).slice(0, 3);
     const mq = marques.map(b => `<button class="gx-mq" data-marque="${escapeHtml(b.brand)}" style="--a:${accentMarque(b.brand)}">
         <span class="gx-mono">${escapeHtml(monogramme(b.brand))}</span><span class="gx-mq-n">${escapeHtml(b.brand)}</span>
@@ -4514,6 +4679,18 @@ const VARIANTS = {
     return out;
   }
   const retireeApres = (prise, supprimes) => !!supprimes[prise.carId] && tDate(prise.maj) <= tDate(supprimes[prise.carId]);
+  /* « À la une » (04/12) : { mode, id (si « choix »), maj }. Comme tout champ de META, il passe
+     un filtre à l'import ET au démarrage (une sauvegarde est une donnée reçue). Entre deux
+     appareils, le choix le plus RÉCENT gagne (`maj`) : sans date, le premier appareil à avoir
+     choisi aurait gardé son choix pour toujours, l'autre ne pouvant jamais le remplacer. */
+  const MODES_UNE = ["derniere", "exotique", "choix"];
+  function sanitizeVitrine(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw) || !MODES_UNE.includes(raw.mode) || !isoValide(raw.maj)) return null;
+    if (raw.mode !== "choix") return { mode: raw.mode, maj: raw.maj };
+    const id = typeof raw.id === "string" && (/^[a-z0-9][a-z0-9-]{0,80}$/.test(raw.id) || CUSTOM_ID_RE.test(raw.id)) ? raw.id : null;
+    return id ? { mode: "choix", id, maj: raw.maj } : null;
+  }
+  const vitrineRecente = (a, b) => !a ? b : !b ? a : (tDate(b.maj) > tDate(a.maj) ? b : a);
   /* Pierres tombales de PHOTOS : { « voiture|empreinte » → date de suppression }.
      Les photos s'additionnent à la fusion : sans elles, une photo supprimée
      revenait de l'autre appareil. Empreinte = SHA-256 des OCTETS décodés, comme
@@ -4684,13 +4861,15 @@ const VARIANTS = {
               missions: Object.keys(META.missions || {}).length ? META.missions : sanitizeMissions(m.missions),
               friends: META.friends.length ? META.friends : sanitizeFriends(m.friends),
               feed:    META.feed.length ? META.feed : sanitizeFeed(m.feed),
-              name:    META.name || String(m.name || "").slice(0,24), carId:"__meta__" };
+              name:    META.name || String(m.name || "").slice(0,24),
+              vitrine: vitrineRecente(sanitizeVitrine(META.vitrine), sanitizeVitrine(m.vitrine)), carId:"__meta__" };
           } else META = { ...META,
             bonus:    entierBorne(m.bonus) || META.bonus || 0,
             missions: (m.missions && typeof m.missions === "object") ? sanitizeMissions(m.missions) : META.missions,
             friends:  Array.isArray(m.friends) ? sanitizeFriends(m.friends) : META.friends,
             feed:     Array.isArray(m.feed) ? sanitizeFeed(m.feed) : META.feed,
             name:     String(m.name || META.name || "").slice(0,24),
+            vitrine:  sanitizeVitrine(m.vitrine) || sanitizeVitrine(META.vitrine),
             carId:"__meta__" };
           await saveMeta(muet);
         }
@@ -5441,7 +5620,7 @@ const VARIANTS = {
 
   /* ====================================================== ÉVÉNEMENTS (délégation) */
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-tab],[data-fab],[data-rarity],[data-toggle],[data-status],[data-filter],[data-car],[data-close],[data-scrim],[data-cap],[data-pick],[data-var],[data-act],[data-setcover],[data-addphoto],[data-release],[data-dot],[data-favtoggle],[data-moto-type],[data-moto-variant],[data-theme-set],[data-marque],[data-marques],[data-voir]");
+    const t = e.target.closest("[data-tab],[data-fab],[data-rarity],[data-toggle],[data-status],[data-filter],[data-car],[data-close],[data-scrim],[data-cap],[data-pick],[data-var],[data-act],[data-setcover],[data-addphoto],[data-release],[data-dot],[data-favtoggle],[data-moto-type],[data-moto-variant],[data-theme-set],[data-marque],[data-marques],[data-voir],[data-sx],[data-sx-val],[data-une-mode],[data-une-car]");
     if (!t) return;
 
     /* Thème : on écrit l'attribut ET le stockage, puis on recale la couleur
@@ -5476,6 +5655,12 @@ const VARIANTS = {
       const g = $(".filters"); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
+
+    /* Sélecteurs du catalogue et « À la une » (04/12) : feuille de choix, puis choix. */
+    if (t.dataset.sx) { if (t.dataset.sx === "une") openVitrine(); else openFiltre(t.dataset.sx); return; }
+    if (t.hasAttribute("data-sx-val")) { choisirFiltre(t.dataset.sxVal); return; }
+    if (t.dataset.uneMode) { choisirUne({ mode: t.dataset.uneMode }); return; }
+    if (t.dataset.uneCar) { choisirUne({ mode: "choix", id: t.dataset.uneCar }); return; }
 
     if (t.dataset.tab) { state.tab = t.dataset.tab; render(); return; }
     if (t.dataset.fab) { openCapture(null); return; }
@@ -5560,6 +5745,7 @@ const VARIANTS = {
     const id = e.target.id;
     if (id==="q") { state.q = e.target.value; const r=$("#collectionResults"); if(r) r.innerHTML = collectionResultsHTML(); return; }
     if (id==="pickQ") { draft.q = e.target.value; const list=$("#pickList"); if(list) list.innerHTML = pickItemsHTML(); return; }
+    if (id==="sxQ") { filtrerSx(e.target.value); return; }
     if (id==="loc") { draft.loc = e.target.value; return; }
     if (id==="when") { draft.when = e.target.value; return; }
     if (id==="note") { draft.note = e.target.value; return; }
@@ -5567,10 +5753,7 @@ const VARIANTS = {
 
   document.addEventListener("change", (e) => {
     const id = e.target.id;
-    if (id==="brandSel") { state.brand = e.target.value; render(); }
-    else if (id==="catSel") { state.cat = e.target.value; render(); }
-    else if (id==="sortSel") { state.sort = e.target.value; render(); }
-    else if (id==="fileInput") { handleFile(e.target.files?.[0]); }
+    if (id==="fileInput") { handleFile(e.target.files?.[0]); }
     else if (id==="crewName") { META.name = e.target.value.trim().slice(0,24); saveMeta(); }
     else if (id==="aiEndpoint") { META.ai = e.target.value.trim(); saveMeta(); }
   });
@@ -5595,7 +5778,7 @@ const VARIANTS = {
       META = { ...META, bonus:entierBorne(META.bonus), missions:sanitizeMissions(META.missions),
                friends:sanitizeFriends(META.friends), feed:sanitizeFeed(META.feed), name:String(META.name ?? "").slice(0,24),
                supprimes:sanitizeSupprimes(META.supprimes), photosSupprimees:sanitizePhotosSupprimees(META.photosSupprimees),
-               photosRetablies:sanitizePhotosSupprimees(META.photosRetablies) };
+               photosRetablies:sanitizePhotosSupprimees(META.photosRetablies), vitrine:sanitizeVitrine(META.vitrine) };
       for (const rec of all) {
         if (rec.carId === "__meta__" || rec.carId === "__customcars__") continue;
         if (CARS_BY_ID[rec.carId]) state.spots.set(rec.carId, rec);

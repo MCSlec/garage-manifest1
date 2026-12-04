@@ -19,7 +19,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION_MODULE = '20.213.0';
+  const VERSION_MODULE = '20.214.0';
 
   /* ======================================================================
      1. DICTIONNAIRE DES CHAMPS
@@ -13792,7 +13792,7 @@
       `<button class="gst-b" type="button" data-gst="1" aria-expanded="${ouvert}">
          <span class="gst-t">Progression</span>
          <span class="gst-r">${resumeStats(tiles, blocs)}</span>
-         <span class="gst-c">${ouvert ? '▲' : '▼'}</span>
+         <span class="gst-c" aria-hidden="true"></span>
        </button>
        <div class="gst-in"></div>`;
 
@@ -13812,8 +13812,7 @@
       const dedans = box.querySelector('.gst-in');
       const ouvre = dedans.hidden;
       dedans.hidden = !ouvre;
-      b.setAttribute('aria-expanded', ouvre);
-      box.querySelector('.gst-c').textContent = ouvre ? '▲' : '▼';
+      b.setAttribute('aria-expanded', ouvre);         // le chevron pivote en CSS sur cet attribut
       ecritPrefStats(ouvre);
     });
   }
@@ -15361,6 +15360,19 @@
   .gst-c{ flex:none; font-size:10px; color:var(--muted2); }
   .gst-b:active{ border-color:var(--line2); }
   .gst-in[hidden]{ display:none; }
+  /* Repliables (04/12, « les menus déroulants font cheap ») : le résumé « Progression » prend
+     le dessin des cartes de l'accueil, et les trois repliables partagent UN chevron, dessiné en
+     CSS aux couleurs des jetons, qui pivote à l'ouverture. Avant : des caractères ▼ ▲ pour
+     « Progression », et AUCUN indicateur sur « Le même bloc ailleurs » ni sur les collections
+     de la fiche — rien ne disait qu'ils se dépliaient. */
+  .gst-b{ padding:14px; border-radius:14px; background:var(--panel); }
+  .gst-t{ font:600 10.5px/1 var(--mono); letter-spacing:.2em; color:var(--muted); }
+  .gmm summary{ justify-content:flex-start; }
+  .gmm summary span{ margin-left:auto; }
+  .gst-c, .gmm summary::after, .gcl summary::after{ content:""; flex:none; align-self:center; width:7px; height:7px; margin:0 3px 3px 8px;
+    border-right:2px solid var(--muted2); border-bottom:2px solid var(--muted2); transform:rotate(45deg); transition:transform .2s ease; }
+  .gst-b[aria-expanded="true"] .gst-c, .gmm[open] summary::after, .gcl[open] summary::after{ transform:rotate(-135deg); margin-bottom:-3px; }
+  @media (prefers-reduced-motion: reduce){ .gst-c, .gmm summary::after, .gcl summary::after{ transition:none; } }
 
   .gcl-btn{ display:block; width:100%; margin-top:12px; text-align:center; }
   #gcls{ position:fixed; inset:0; z-index:320; background:rgba(6,6,8,.86);
