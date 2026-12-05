@@ -5,29 +5,18 @@
 > Il dit **où on en est, ce qui est prouvé, ce qui reste, et les pièges déjà payés**.
 > Le détail vit ailleurs ; ici, on pointe vers lui.
 >
-> **Dernière mise à jour : 04/12/2026, soir** — **version anglaise** faite sur une branche à part,
-> `claude/traduction-anglais` (v`20.215.0`), **demande de fusion ouverte vers la branche de travail,
-> non fusionnée** (demande du propriétaire : « travaille dans une branche et ouvre une demande de
-> fusion, sans fusionner »). Contrat, pièges et limites : `CLAUDE.md` §3 ter ; ce qui reste en
-> français (notes de fiche, pages stores, e-mail du code) : `RESTE-A-FAIRE.md` §5. Adresse
-> anglaise une fois en ligne : **https://mcslec.github.io/garage-manifest1/en/**. Pour la mettre
-> en ligne : fusionner cette demande dans la branche de travail, puis la branche de travail dans
-> `main` — **deux « merge » du propriétaire**. Ce qui suit décrit la branche de travail
-> (`claude/create-claude-documentation-8eo2t7`, version `20.214.0`). **En ligne : v20.213.0**
-> (PR #10 fusionnée le 01/12 sur « merge », déploiement Pages `d1dadc6` réussi, `main` relu :
-> `garage-v20.213.0`) : maquette v2, interrupteur « Reconnaissance automatique », âge (15 ans
-> ou accord parental), comptes inactifs (serveur `2026-12-01`, **pas encore recollé**), onglets
-> de la fiche alignés. **Sur la branche, PAS en ligne (v20.214.0, 04/12)** — demande du
-> propriétaire (« les menus déroulants font cheap », « choisir ce qu'on affiche en haut ») :
-> **sélecteurs du catalogue** au style de l'accueil (marque, **pays**, type, tri : feuille de
-> l'app au lieu des `<select>` natifs), **« À la une » au choix** (dernière prise, la plus
-> exotique, ou choisie ; `META.vitrine`, synchronisé), **repliables** avec un chevron dessiné.
-> Et `banc-sw.js` fiabilisé : blocage intermittent (≈ 1/30) diagnostiqué — course de Chromium,
-> pas de l'app (`CLAUDE.md` §7) : 40 passages verts sur 40, 3 courses rattrapées. Suite complète
-> **22/22 verte** le 04/12, puis commit (le propriétaire veut tous les bancs verts avant de
-> commiter) ; la mise en ligne attend son « merge ». Trou de couverture trouvé par mutation le
-> 04/12 et **couvert** le jour même (« fais des tests et résous ça ») : `banc-sw.js` vérifie
-> désormais que la navigation reste **réseau d'abord** (17 tests, 3 mutations détectées sur 3).
+> **Dernière mise à jour : 05/12/2026** — **v20.216.0 EN LIGNE** sur « une fois que les bancs seront
+> tous verts tu merges » : demande n° 11 (version anglaise) fusionnée dans la branche de travail, puis
+> demande n° 12 (branche de travail → `main`) fusionnée, `eb571b2`. Part en ligne : **version
+> anglaise** (`CLAUDE.md` §3 ter ; adresse **https://mcslec.github.io/garage-manifest1/en/**),
+> **sélecteurs du Garage** et **« À la une » au choix** (v20.214.0), `banc-sw.js` fiabilisé. Avant la
+> fusion, **campagne du 05/12** : `/code-review` du lot complet, **5 constats tous corrigés** —
+> glossaire technique anglais (94 valeurs de générations à moitié françaises ; le banc vérifie
+> désormais **tout** le corpus affiché), Langue imposée par /en/ enfin enregistrable, double radio
+> coché dans la feuille « Marque », couleurs en dur → jetons `--photo-*`, erreur de synchro dans
+> l'autre langue ; échec intermittent de `banc-dom.js` élucidé (deux `new Date()` successifs).
+> Suite complète **23/23 verte** sur le commit fusionné (journal : `CONTEXT.md`, 05/12). La branche de
+> travail a repris `main` (avance rapide). Reste en français dans l'app anglaise : `RESTE-A-FAIRE.md` §5.
 > **Prochaine étape** : **étape 21** de `TUTO-GRATUIT.md` (recoller `cloud/compte-worker.js`
 > sur `garage-comptes`, `/sante` → `2026-12-01`), sans urgence — l'étape 20 (table
 > `activite`) est faite par le connecteur le 01/12, et tout marche sans l'étape 21. ⚠️ Toujours ouvert : quota
@@ -84,7 +73,7 @@ faux. Seul le tableau de bord Cloudflare fait foi.
 
 | Élément | État | Source |
 |---|---|---|
-| **App en ligne** (GitHub Pages, construite depuis `main`) | **v20.212.1** (PR #9, 01/12). Le conteneur ne joint pas `github.io` : la preuve est `main` relu par l'API (`sw.js` → `garage-v20.212.1`) et l'exécution « pages build and deployment » `c7e3cc4` en succès | API GitHub, 01/12 |
+| **App en ligne** (GitHub Pages, construite depuis `main`) | **v20.216.0** (PR #12, 05/12), version anglaise comprise (`/en/`). Le conteneur ne joint pas `github.io` : la preuve est `main` relu par l'API (`sw.js` → `garage-v20.216.0`, `en/index.html` présent) et l'exécution « pages build and deployment » `eb571b2` en succès | API GitHub, 05/12 |
 | **Base D1 `garage-comptes`** | **Existe**, juridiction **`eu`**, 6 tables + 2 index **identiques** à `cloud/schema.sql` (comparaison automatique). Id `e8f5ab27-78b9-40af-ae61-508a25afff13` | Connecteur, 04/10 (`d1_databases_list`, `sqlite_master`) |
 | **Relais IA** `silent-firefly-2620` — **code** | **Nouveau code** collé le 18/11 (version `ff85a8c8`) : celui du dépôt au 11/11 (lecture bornée, IPv6 /64, confiance 0, quotas, purge, route unique, plus de `/notify`) | Connecteur, 18/11 (`workers_get_worker_code`, recoupé ligne à ligne avec le dépôt) |
 | Relais — **réglages** | `GEMINI_API_KEY` = **Secret** = clé `…4KOg` « garage-manifest-relais » (**prouvé** le 18/11 : la reconnaissance marche encore après la suppression de CARDEX) · `IA_FOURNISSEUR=gemini` · `APP_ORIGIN=https://mcslec.github.io` · liaison **`DB` → `garage-comptes`** · `RESEND_API_KEY` **supprimée** · cron « 17 3 * * * » enregistré (capture du 18/11) | Captures du propriétaire, 18/11 |

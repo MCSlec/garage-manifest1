@@ -410,10 +410,10 @@ Capacitor autour du même code) :
 
 ## 5. 🟡 Décisions produit en attente
 
-- [ ] 🟡 **Version anglaise** (04/12, ta demande) : faite sur la branche `claude/traduction-anglais`,
-  **demande de fusion ouverte, non fusionnée** (vers la branche de travail). À essayer, puis
-  « merge » : elle n'est en ligne qu'une fois arrivée sur `main`. Adresse à partager :
-  **https://mcslec.github.io/garage-manifest1/en/**. À cocher quand tu l’auras vue sur ton téléphone.
+- [ ] 🟡 **Version anglaise** (04/12, ta demande) : **en ligne depuis le 05/12** (v20.216.0, fusion sur
+  ta demande, 23 bancs verts). Adresse à partager : **https://mcslec.github.io/garage-manifest1/en/**.
+  Sur un téléphone déjà installé, l'avis « Mettre à jour » apparaît d'abord. À cocher quand tu
+  l’auras vue sur ton téléphone.
 - [ ] 🟡 **Ce qui reste en français dans l'app anglaise** (à décider, rien ne presse) :
   1. les **notes « À savoir »** des fiches techniques et des générations (1 310 textes,
      264 000 caractères, ≈ 8 fois les anecdotes « Le saviez-vous », elles traduites) : affichées
