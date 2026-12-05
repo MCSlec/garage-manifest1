@@ -42,7 +42,7 @@ const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
   const nav = await chromium.launch({
     executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium',
     args: ['--no-sandbox'] });
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } });
   /* Ce banc tourne avec la configuration de production (identifiant Google
      renseigné) et ouvre les Réglages, donc le panneau Compte : l'app y charge le
      script de Google. Un banc ne dépend jamais d'un service tiers — le 18/11, le

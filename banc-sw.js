@@ -17,7 +17,7 @@
         HTTP du navigateur (défaut trouvé à la seconde relecture) ;
      4. le joueur est prévenu (« Nouvelle version disponible ») et le bouton
         fonctionne ;
-     5. hors ligne, l'app démarre, sur la nouvelle coquille.
+     5. hors ligne, l'app démarre, sur la nouvelle coquille ; le lien /en/ l'ouvre en anglais.
 
    ⚠️ Aucune interception réseau ici (ctx.route) : Playwright désactive le
    cache HTTP dès qu'on en pose une, et c'est justement lui qu'on éprouve.
@@ -31,7 +31,7 @@ const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': '
 let deploiement = 1;                                  // numéro du déploiement en ligne
 let retouche = 0;                                     // index.html modifié SANS nouvelle version de sw.js (§1 bis)
 const serveur = http.createServer((req, res) => {
-  let p = decodeURIComponent(req.url.split('?')[0]); if (p === '/') p = '/index.html';
+  let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';   // « / » et « /en/ » (04/12)
   const f = path.join(RACINE, p);
   if (!f.startsWith(RACINE) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
   let corps = fs.readFileSync(f);
@@ -46,7 +46,7 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
 (async () => {
   await new Promise(r => serveur.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   const erreurs = []; page.on('pageerror', e => erreurs.push(String(e)));
   const URL_APP = `http://localhost:${PORT}/index.html`;
@@ -130,6 +130,16 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
   const appALaPlace = await pageStore.evaluate(() => typeof window.__deploiement === 'number' || !!document.getElementById('view')).catch(() => false);
   v('hors ligne : une page web des stores (pages/) n\'est pas remplacée par l\'app', !appALaPlace);
   await pageStore.close();
+  /* /en/ hors ligne (04/12) : la page de redirection est en cache, et la navigation vers
+     ./?lang=en retrouve la coquille. Avant ce repli, /en/ hors ligne aurait reçu la coquille À
+     L'ADRESSE /en/ : ses modules (gm-specs.js…) auraient été cherchés sous /en/, introuvables.
+     Le navigateur du banc est en français : l'anglais prouve que /en/ a bien forcé la langue. */
+  const pageEn = await ctx.newPage();
+  await pageEn.goto(`http://localhost:${PORT}/en/`, { waitUntil: 'domcontentloaded', timeout: 8000 }).catch(() => null);
+  const en = await pageEn.waitForFunction(() => window.GMSpecs && window.GMGarage && window.GMI18n, { timeout: 10000 })
+    .then(() => pageEn.evaluate(() => ({ langue: GMI18n.langue, url: location.pathname + location.search, deploiement: window.__deploiement })), () => null);
+  v('hors ligne : le lien /en/ ouvre l\'app EN ANGLAIS (redirection en cache, coquille et modules trouvés)', en && en.langue === 'en' && /\?lang=en/.test(en.url) && en.deploiement === 2, JSON.stringify(en));
+  await pageEn.close();
   await ctx.setOffline(false);
 
   /* 5. « Plus tard », un AUTRE onglet de l'app reste ouvert, puis réouverture : la nouvelle

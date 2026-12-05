@@ -26,7 +26,7 @@ const verifier = (intitule, ok, detail) => { resultats.push({ intitule, ok, deta
   await new Promise(r => serveur.listen(8099, r));
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium',
                                       args: ['--no-sandbox'] });
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 } });  // iPhone vertical
+  const ctx = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } });  // iPhone vertical
   const page = await ctx.newPage();
   const erreursJS = [];
   page.on('pageerror', e => erreursJS.push(String(e)));
@@ -93,7 +93,10 @@ const verifier = (intitule, ok, detail) => { resultats.push({ intitule, ok, deta
       });
       // Seconde voiture capturée (photo + fiche) : pour vérifier qu'elle ne s'ouvre pas à la position de la Giulia.
       tx.objectStore('spots').put({
-        carId: 'ferrari-f40', at: new Date().toISOString(), coords: { lat: 45.76, lng: 4.84 },
+        /* Une minute AVANT la Giulia (05/12) : deux `new Date()` successifs tombaient le plus souvent
+           sur la même milliseconde, parfois non — la F40 devenait alors « la dernière prise » et le
+           test « À la une » perdait sa prémisse (1 passage sur quelques-uns). */
+        carId: 'ferrari-f40', at: new Date(Date.now() - 60000).toISOString(), coords: { lat: 45.76, lng: 4.84 },
         photos: ['data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'],
         loc: 'Banc', note: '', cover: 0, variants: [], favorite: false
       });
@@ -388,9 +391,15 @@ const verifier = (intitule, ok, detail) => { resultats.push({ intitule, ok, deta
   const feuilleM = await page.evaluate(() => ({ role: document.querySelector('#overlay .sheet.sx')?.getAttribute('role') || null,
     coche: document.querySelector('#overlay [aria-checked="true"]')?.getAttribute('data-sx-val') || null,
     miennes: [...document.querySelectorAll('#sxMiennes .sx-opt')].map(b => b.getAttribute('data-sx-val')).sort(),
-    compte: document.querySelector('#sxMiennes .sx-opt[data-sx-val="Ferrari"] .mq-ligne-c')?.textContent.replace(/\s+/g, '') || null }));
+    compte: document.querySelector('#sxMiennes .sx-opt[data-sx-val="Ferrari"] .mq-ligne-c')?.textContent.replace(/\s+/g, '') || null,
+    cochees: document.querySelectorAll('#overlay [aria-checked="true"]').length,
+    raccourci: (() => { const b = document.querySelector('#sxMiennes [data-sx-val="Ferrari"]'); return b ? `${b.getAttribute('role') || '-'}|${b.getAttribute('aria-current') || '-'}` : null; })() }));
   verifier('feuille « Marque » : vraie boîte de dialogue, choix courant coché, « Au garage » = mes marques avec leur progression',
     feuilleM.role === 'dialog' && feuilleM.coche === 'Ferrari' && feuilleM.miennes.join() === 'Alfa Romeo,Ferrari,Peugeot' && /^1\/\d+$/.test(feuilleM.compte || ''), JSON.stringify(feuilleM));
+  /* 05/12 : la marque choisie figure aussi dans « Au garage ». Un seul bouton radio coché par
+     feuille ; le raccourci est un bouton simple, marqué aria-current (avant : deux radios cochés). */
+  verifier('feuille « Marque » : UN seul choix coché pour les lecteurs d\'écran, le raccourci « Au garage » est aria-current',
+    feuilleM.cochees === 1 && feuilleM.raccourci === '-|true', JSON.stringify({ cochees: feuilleM.cochees, raccourci: feuilleM.raccourci }));
   await page.fill('#sxQ', 'roméo');                       // casse et accents ignorés
   await page.waitForTimeout(200);
   const recherche = await page.evaluate(() => ({ vus: [...document.querySelectorAll('#sxToutes .sx-opt:not([hidden])')].map(b => b.getAttribute('data-sx-val')),
@@ -497,7 +506,7 @@ const verifier = (intitule, ok, detail) => { resultats.push({ intitule, ok, deta
                                            args: ['--no-sandbox'], ignoreDefaultArgs: ['--hide-scrollbars'] });
   const barre = async (tactile) => {
     // Écran court : même une fiche non capturée y défile (sinon il n'y aurait rien à mesurer).
-    const c = await navBarres.newContext({ viewport: { width: 390, height: 420 }, isMobile: tactile, hasTouch: tactile });
+    const c = await navBarres.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 420 }, isMobile: tactile, hasTouch: tactile });
     const pb = await c.newPage();
     pb.on('pageerror', e => erreursJS.push(String(e)));
     await pb.goto('http://localhost:8099/index.html', { waitUntil: 'networkidle' });
@@ -516,7 +525,7 @@ const verifier = (intitule, ok, detail) => { resultats.push({ intitule, ok, deta
      font disparaître : la fiche changeait de largeur sous un défilement horizontal calculé
      avec l'ancienne → 8 px de décalage par onglet. Mesuré avec de vraies barres. */
   const alignement = async (tactile) => {
-    const c = await navBarres.newContext({ viewport: { width: 390, height: 844 }, isMobile: tactile, hasTouch: tactile });
+    const c = await navBarres.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, isMobile: tactile, hasTouch: tactile });
     const pb = await c.newPage();
     pb.on('pageerror', e => erreursJS.push(String(e)));
     await pb.goto('http://localhost:8099/index.html', { waitUntil: 'networkidle' });

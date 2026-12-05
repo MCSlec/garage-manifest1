@@ -232,7 +232,7 @@ async function verifierNavigateur() {
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
   try {
     for (const schema of ['dark', 'light']) {
-      const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, colorScheme: schema });
+      const ctx = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, colorScheme: schema });
       const page = await ctx.newPage();
       const ailleurs = [], fautes = [];
       page.on('request', r => { if (!r.url().startsWith(`http://localhost:${PORT}/`)) ailleurs.push(r.url()); });

@@ -46,12 +46,131 @@
 (function (global) {
   'use strict';
 
-  const VERSION_COMPTE = '2.8.0';
+  const VERSION_COMPTE = '2.9.1';
+  /* Textes (04/12) : [français, anglais], branchés sur le moteur de langue d'index.html
+     (GMI18n). Un index.html plus ancien encore en cache n'a pas ce moteur : le module parle
+     alors français, comme avant — jamais une clé brute. Préfixe imposé : « compte. ». */
+  const TEXTES = {
+    "compte.age": ["En créant un compte, tu confirmes avoir 15 ans ou plus, ou l’accord d’un parent.", "By creating an account, you confirm that you are 15 or older, or have a parent's consent."],
+    "compte.nonConfigure": ["Compte non configuré", "Account not configured"],
+    "compte.delai": ["Le serveur ne répond pas : réessaie dans un instant", "The server isn't responding: try again in a moment"],
+    "compte.horsLigne": ["Pas de connexion au serveur", "No connection to the server"],
+    "compte.erreurHttp": ["Erreur {statut}", "Error {statut}"],
+    "compte.srv.emailInvalide": ["Adresse e-mail invalide", "Invalid email address"],
+    "compte.srv.googleNonVerifiee": ["Adresse Google non vérifiée : connecte-toi avec un code reçu par e-mail", "Google address not verified: sign in with a code sent by email"],
+    "compte.srv.codeUtilise": ["Code déjà utilisé", "Code already used"],
+    "compte.srv.codeExpire": ["Code expiré : demandes-en un nouveau", "Code expired: request a new one"],
+    "compte.srv.codeIncorrect": ["Code incorrect", "Incorrect code"],
+    "compte.srv.codeInvalide": ["Code invalide", "Invalid code"],
+    "compte.srv.googleDejaUtilisee": ["Connexion Google déjà utilisée : recommence", "Google sign-in already used: try again"],
+    "compte.srv.googleRefusee": ["Connexion Google refusée", "Google sign-in refused"],
+    "compte.srv.session": ["Session absente ou expirée", "Session missing or expired"],
+    "compte.srv.aucuneSauvegarde": ["Aucune sauvegarde", "No backup"],
+    "compte.srv.garageTropGros": ["Garage trop volumineux pour la sauvegarde cloud (1,9 Mo hors photos)", "Garage too large for the cloud backup (1.9 MB excluding photos)"],
+    "compte.srv.photoTropLourde": ["Photo vide ou trop lourde", "Photo empty or too large"],
+    "compte.srv.typePhoto": ["Type de photo non accepté", "Photo type not accepted"],
+    "compte.srv.tropConnexions": ["Trop de demandes de connexion aujourd'hui : réessaie demain", "Too many sign-in requests today: try again tomorrow"],
+    "compte.srv.tropDemandes": ["Trop de demandes, réessaie plus tard", "Too many requests, try again later"],
+    "compte.srv.tropTentatives": ["Trop de tentatives", "Too many attempts"],
+    "compte.srv.emailNonEnvoye": ["L'e-mail n'a pas pu être envoyé : réessaie plus tard", "The email couldn't be sent: try again later"],
+    "compte.srv.googleIndispo": ["Connexion Google momentanément indisponible : utilise le code par e-mail", "Google sign-in temporarily unavailable: use the email code"],
+    "compte.srv.reessaie": ["Réessaie dans un instant", "Try again in a moment"],
+    "compte.srv.serviceNonConfigure": ["Service non configuré", "Service not configured"],
+    "compte.srv.quotaCompte": ["Quota de stockage du compte atteint", "Account storage quota reached"],
+    "compte.srv.stockagePlein": ["Stockage du service momentanément plein : ta collection reste sur ton téléphone", "Service storage temporarily full: your collection stays on your phone"],
+    "compte.srv.googleNonConfiguree": ["Connexion Google non configurée sur ce serveur", "Google sign-in is not configured on this server"],
+    "compte.srv.lierParCode": ["Avec cette adresse, connecte-toi avec un code reçu par e-mail", "With this address, sign in with a code sent by email"],
+    "compte.srv.conflit": ["Conflit : le garage a changé sur un autre appareil", "Conflict: the garage changed on another device"],
+    "compte.srv.pasDePhotos": ["Ce serveur ne sauvegarde pas les photos", "This server doesn't back up photos"],
+    "compte.srv.trop": ["Trop de demandes, réessaie plus tard", "Too many requests, try again later"],
+    "compte.srv.panne": ["Le serveur a rencontré un problème : réessaie dans un instant", "The server ran into a problem: try again in a moment"],
+    "compte.srv.refus": ["Demande refusée par le serveur", "Request refused by the server"],
+    "compte.demandeCode": ["Demande d'abord un code", "Request a code first"],
+    "compte.googleInterrompue": ["Connexion Google interrompue", "Google sign-in interrupted"],
+    "compte.pasPrete": ["Application pas encore prête", "App not ready yet"],
+    "compte.erreur": ["Erreur", "Error"],
+    "compte.sessionExpiree": ["Session expirée : reconnecte-toi pour reprendre la synchronisation.", "Session expired: sign in again to resume syncing."],
+    "compte.sync.off": ["Désactivée : rien ne part sans « Sauvegarder »", "Off: nothing is sent without “Back up”"],
+    "compte.sync.enCours": ["Synchronisation…", "Syncing…"],
+    "compte.sync.erreur": ["Pas encore à jour ({erreur}) — nouvel essai automatique", "Not up to date yet ({erreur}): retrying automatically"],
+    "compte.sync.attente": ["Modification en attente d'envoi…", "Change waiting to be sent…"],
+    "compte.sync.aJour": ["Activée · à jour ({quand})", "On · up to date ({quand})"],
+    "compte.sync.on": ["Activée : chaque prise part dans le cloud toute seule", "On: every catch goes to the cloud by itself"],
+    "compte.connecte": ["Connecté", "Signed in"],
+    "compte.derniereSauvegarde": [" · dernière sauvegarde le {date}", " · last backup {date}"],
+    "compte.deconnecter": ["Se déconnecter", "Sign out"],
+    "compte.syncAuto": ["Synchronisation automatique", "Automatic sync"],
+    "compte.desactiver": ["Désactiver", "Turn off"],
+    "compte.activer": ["Activer", "Turn on"],
+    "compte.sauverCloud": ["Sauvegarder dans le cloud", "Back up to the cloud"],
+    "compte.sansPhotos": ["Collection seule, retrouvable sur tous tes appareils : ce serveur ne garde pas les photos, elles restent sur ce téléphone", "Collection only, available on all your devices: this server doesn't keep photos, they stay on this phone"],
+    "compte.photosInconnues": ["Ta collection, retrouvable sur tous tes appareils", "Your collection, available on all your devices"],
+    "compte.avecPhotos": ["Collection et photos, retrouvables sur tous tes appareils", "Collection and photos, available on all your devices"],
+    "compte.sauvegarder": ["Sauvegarder", "Back up"],
+    "compte.recupererGarage": ["Récupérer mon garage", "Restore my garage"],
+    "compte.recuperer.sous": ["Ajoute ici ce qui est sauvé dans le cloud, sans rien effacer", "Adds what's saved in the cloud here, without erasing anything"],
+    "compte.recuperer": ["Récupérer", "Restore"],
+    "compte.supprimerCompte": ["Supprimer mon compte", "Delete my account"],
+    "compte.supprimer.sous": ["Efface ton compte et tout ce qui est sauvé dans le cloud (ce téléphone garde son garage)", "Erases your account and everything saved in the cloud (this phone keeps its garage)"],
+    "compte.supprimer": ["Supprimer", "Delete"],
+    "compte.codeEnvoye": ["Code envoyé", "Code sent"],
+    "compte.codeA": ["à {email} — valable 10 minutes", "to {email}, valid for 10 minutes"],
+    "compte.changerAdresse": ["Changer d'adresse", "Change address"],
+    "compte.codeRecu": ["Code reçu par e-mail", "Code received by email"],
+    "compte.valider": ["Valider", "Confirm"],
+    "compte.retrouver": ["Retrouver ton garage partout", "Your garage, everywhere"],
+    "compte.avecGoogle": ["Avec ton compte Google, ou un code reçu par e-mail", "With your Google account, or a code sent by email"],
+    "compte.parCode": ["Reçois un code par e-mail", "Get a code by email"],
+    "compte.sansMdp": ["{moyen} — pas de mot de passe", "{moyen}: no password"],
+    "compte.email.ex": ["ton@email.fr", "you@email.com"],
+    "compte.email": ["Adresse e-mail", "Email address"],
+    "compte.recevoirCode": ["Recevoir un code", "Get a code"],
+    "compte.titre": ["Compte", "Account"],
+    "compte.google.indispo": ["Connexion Google indisponible pour l'instant : utilise le code par e-mail.", "Google sign-in is unavailable for now: use the email code."],
+    "compte.google.enCours": ["Connexion avec Google…", "Signing in with Google…"],
+    "compte.connecteOk": ["Connecté ✓", "Signed in ✓"],
+    "compte.google.impossible": ["Connexion Google impossible", "Google sign-in failed"],
+    "compte.boiteMail": ["Regarde ta boîte mail (et les indésirables).", "Check your inbox (and your spam folder)."],
+    "compte.code6": ["Le code fait 6 chiffres", "The code has 6 digits"],
+    "compte.auto.on": ["Synchronisation automatique activée : ce qui attendait part maintenant.", "Automatic sync on: anything waiting is being sent now."],
+    "compte.auto.off": ["Synchronisation automatique désactivée : utilise « Sauvegarder » et « Récupérer ».", "Automatic sync off: use “Back up” and “Restore”."],
+    "compte.sauvegarde.enCours": ["Sauvegarde en cours…", "Backing up…"],
+    "compte.envoiPhotos": ["Envoi des photos : {faites}/{total}", "Uploading photos: {faites}/{total}"],
+    "compte.sauve.sansPhotos": [{"one": "Sauvegardé : {n} voiture, sans les photos (ce serveur ne les garde pas : elles restent sur ce téléphone).", "other": "Sauvegardé : {n} voitures, sans les photos (ce serveur ne les garde pas : elles restent sur ce téléphone)."}, {"one": "Backed up: {n} car, without photos (this server doesn't keep them: they stay on this phone).", "other": "Backed up: {n} cars, without photos (this server doesn't keep them: they stay on this phone)."}],
+    "compte.sauve.voitures": [{"one": "Sauvegardé : {n} voiture", "other": "Sauvegardé : {n} voitures"}, {"one": "Backed up: {n} car", "other": "Backed up: {n} cars"}],
+    "compte.sauve.photos": [{"one": ", {n} nouvelle photo.", "other": ", {n} nouvelles photos."}, {"one": ", {n} new photo.", "other": ", {n} new photos."}],
+    "compte.sauve.recuperees": [{"one": " {n} voiture récupérée du cloud au passage.", "other": " {n} voitures récupérées du cloud au passage."}, {"one": " {n} car restored from the cloud along the way.", "other": " {n} cars restored from the cloud along the way."}],
+    "compte.recup.enCours": ["Récupération en cours…", "Restoring…"],
+    "compte.recup.photos": ["Photos : {faites}/{total}", "Photos: {faites}/{total}"],
+    "compte.recup.rien": ["Rien n'est encore sauvé dans le cloud.", "Nothing has been saved in the cloud yet."],
+    "compte.recup.voitures": [{"one": "Récupéré : {n} voiture", "other": "Récupéré : {n} voitures"}, {"one": "Restored: {n} car", "other": "Restored: {n} cars"}],
+    "compte.recup.retirees": [{"one": " · {n} retirée sur un autre appareil", "other": " · {n} retirées sur un autre appareil"}, {"one": " · {n} removed on another device", "other": " · {n} removed on another device"}],
+    "compte.recup.sansPhotos": [", sans les photos (ce serveur ne les garde pas)", ", without photos (this server doesn't keep them)"],
+    "compte.point": [".", "."],
+    "compte.deconnexion": ["Déconnexion…", "Signing out…"],
+    "compte.deconnecte": ["Déconnecté.", "Signed out."],
+    "compte.supprimer.q": ["Supprimer ton compte et tout ce qui est sauvé dans le cloud ? Ce téléphone garde son garage. Irréversible.", "Delete your account and everything saved in the cloud? This phone keeps its garage. This cannot be undone."],
+    "compte.suppression": ["Suppression du compte…", "Deleting the account…"],
+    "compte.supprime": ["Compte supprimé.", "Account deleted."],
+    "compte.recup.echecs": [{"one": "{n} photo n'a pas pu être téléchargée : rien n'a été modifié, réessaie", "other": "{n} photos n'ont pas pu être téléchargées : rien n'a été modifié, réessaie"}, {"one": "{n} photo couldn't be downloaded: nothing was changed, try again", "other": "{n} photos couldn't be downloaded: nothing was changed, try again"}],
+  };
+  const tr = (function () {
+    const G = global.GMI18n;
+    if (G && typeof G.t === 'function' && typeof G.ajouter === 'function') { G.ajouter(TEXTES); return G.t; }
+    let regles = null; try { regles = new Intl.PluralRules('fr-FR'); } catch (_) {}
+    return function (cle, p) {
+      let v = TEXTES[cle] ? TEXTES[cle][0] : cle;
+      if (v && typeof v === 'object') v = v[(regles && p && typeof p.n === 'number') ? regles.select(p.n) : 'other'] || v.other;
+      return p ? String(v).replace(/\{(\w+)\}/g, (m, k) => (p[k] != null ? p[k] : m)) : String(v);
+    };
+  })();
+  const LANGUE = (global.GMI18n && global.GMI18n.langue) || 'fr';
+  const LOCALE = (global.GMI18n && global.GMI18n.locale) || 'fr-FR';
   /* Âge (01/12, décision du propriétaire) : le compte est ouvert dès 15 ans (seuil français,
      loi Informatique et Libertés, art. 45), ou plus tôt avec l'accord d'un parent. Une
      mention plutôt qu'une case à cocher : même valeur (une déclaration), un geste de moins.
      L'app elle-même n'a pas d'âge minimum : sans compte, rien ne quitte le téléphone. */
-  const MENTION_AGE = 'En créant un compte, tu confirmes avoir 15 ans ou plus, ou l’accord d’un parent.';
+  const MENTION_AGE = tr('compte.age');
 
   /* Adresse du Worker de comptes, SANS « / » final. Vide = en sommeil.
      Renseignée le 18/11 : serveur déployé et vérifié (TUTO-GRATUIT.md, séance 2).
@@ -108,7 +227,7 @@
   /* Ce qui décrit le cloud D'UN compte (version, voitures, signature, modification en
      attente, état de la synchro) part avec la session : un autre compte ouvert ensuite sur
      cet appareil ne doit en hériter ni la version, ni la signature. */
-  const ETAT_DU_COMPTE = ['version', 'ids', 'empreinteCloud', 'modif', 'derniereSynchro', 'erreurSynchro'];
+  const ETAT_DU_COMPTE = ['version', 'ids', 'empreinteCloud', 'modif', 'derniereSynchro', 'erreurSynchro', 'erreurSynchroLangue'];
   const oublierSession = () => { const e = lireEtat(); delete e.session; for (const k of ETAT_DU_COMPTE) delete e[k]; ecrireEtat(e); };
   const nouvelleSession = (r) => {
     const e = { ...lireEtat(), session: r.session, email: r.email, version: 0 };
@@ -130,14 +249,56 @@
                 serveur garde les photos — le panneau ne doit rien promettre. */
              photosInconnues: typeof e.sansPhotos !== 'boolean',
              synchroAuto: synchroVoulue(e), aEnvoyer: !!e.modif, derniereSynchro: e.derniereSynchro || null,
-             erreurSynchro: e.erreurSynchro || null, synchroEnCours };
+             /* Le message d'erreur est MÉMORISÉ (il survit au rechargement) dans la langue du moment ;
+                après un changement de langue, on ne le recopie pas tel quel dans une phrase de l'autre
+                langue : texte générique jusqu'au prochain essai (05/12). Sans langue notée = français
+                (versions antérieures, toutes en français). */
+             erreurSynchro: e.erreurSynchro ? ((e.erreurSynchroLangue || 'fr') === LANGUE ? e.erreurSynchro : tr('compte.erreur')) : null, synchroEnCours };
   }
 
   // ------------------------------------------------------------- réseau --
+  /* Messages d'erreur du SERVEUR de comptes : rédigés en français par le Worker
+     (cloud/compte-worker.js). Ailleurs qu'en français, on les traduit ICI, message exact → clé,
+     sans redéployer le serveur ; un message inconnu (Worker plus récent) retombe sur un texte
+     générique choisi par le code HTTP — jamais du français au milieu d'un écran anglais. */
+  const ERREURS_SERVEUR = {
+    "Adresse e-mail invalide": 'srv.emailInvalide',
+    "Adresse Google non vérifiée : connecte-toi avec un code reçu par e-mail": 'srv.googleNonVerifiee',
+    "Code déjà utilisé": 'srv.codeUtilise',
+    "Code expiré : demandes-en un nouveau": 'srv.codeExpire',
+    "Code incorrect": 'srv.codeIncorrect',
+    "Code invalide": 'srv.codeInvalide',
+    "Connexion Google déjà utilisée : recommence": 'srv.googleDejaUtilisee',
+    "Connexion Google refusée": 'srv.googleRefusee',
+    "Session absente ou expirée": 'srv.session',
+    "Aucune sauvegarde": 'srv.aucuneSauvegarde',
+    "Garage trop volumineux pour la sauvegarde cloud (1,9 Mo hors photos)": 'srv.garageTropGros',
+    "Photo vide ou trop lourde": 'srv.photoTropLourde',
+    "Type de photo non accepté": 'srv.typePhoto',
+    "Trop de demandes de connexion aujourd'hui : réessaie demain": 'srv.tropConnexions',
+    "Trop de demandes, réessaie plus tard": 'srv.tropDemandes',
+    "Trop de tentatives": 'srv.tropTentatives',
+    "L'e-mail n'a pas pu être envoyé : réessaie plus tard": 'srv.emailNonEnvoye',
+    "Connexion Google momentanément indisponible : utilise le code par e-mail": 'srv.googleIndispo',
+    "Réessaie dans un instant": 'srv.reessaie',
+    "Service non configuré": 'srv.serviceNonConfigure',
+    "Quota de stockage du compte atteint": 'srv.quotaCompte',
+    "Stockage du service momentanément plein : ta collection reste sur ton téléphone": 'srv.stockagePlein',
+    "Connexion Google non configurée sur ce serveur": 'srv.googleNonConfiguree',
+    "Avec cette adresse, connecte-toi avec un code reçu par e-mail": 'srv.lierParCode',
+    "Conflit : le garage a changé sur un autre appareil": 'srv.conflit',
+    "Ce serveur ne sauvegarde pas les photos": 'srv.pasDePhotos',
+  };
+  function texteServeur(msg, statut) {
+    if (LANGUE === 'fr') return msg;
+    const cle = Object.prototype.hasOwnProperty.call(ERREURS_SERVEUR, msg) ? ERREURS_SERVEUR[msg] : null;
+    if (cle) return tr('compte.' + cle);
+    return tr(statut === 429 ? 'compte.srv.trop' : statut === 401 ? 'compte.srv.session' : statut >= 500 ? 'compte.srv.panne' : 'compte.srv.refus');
+  }
   class ErreurCompte extends Error { constructor(m, statut, corps) { super(m); this.statut = statut; this.corps = corps; } }
 
   async function api(methode, chemin, { corps, brut, type, entetes = {}, reponseBrute = false, delai = DELAI_MS } = {}) {
-    if (!base) throw new ErreurCompte('Compte non configuré', 0);
+    if (!base) throw new ErreurCompte(tr('compte.nonConfigure'), 0);
     const e = lireEtat();
     const h = { ...entetes };
     if (e.session) h.Authorization = `Bearer ${e.session}`;
@@ -146,7 +307,7 @@
     // Le délai couvre la réponse ENTIÈRE, corps compris : une photo dont le
     // téléchargement s'enlise est aussi une requête qui ne répond pas.
     const ctl = new AbortController(); const minuterie = setTimeout(() => ctl.abort(), delai);
-    const panne = () => new ErreurCompte(ctl.signal.aborted ? 'Le serveur ne répond pas : réessaie dans un instant' : 'Pas de connexion au serveur', 0);
+    const panne = () => new ErreurCompte(ctl.signal.aborted ? tr('compte.delai') : tr('compte.horsLigne'), 0);
     try {
       let r;
       try {
@@ -160,7 +321,7 @@
         texte = await r.text();
       } catch (_) { throw panne(); }
       let json = null; try { json = texte ? JSON.parse(texte) : null; } catch (_) {}
-      if (!r.ok) throw new ErreurCompte((json && json.erreur) || `Erreur ${r.status}`, r.status, json);
+      if (!r.ok) throw new ErreurCompte((json && json.erreur) ? texteServeur(json.erreur, r.status) : tr('compte.erreurHttp', { statut: r.status }), r.status, json);
       return json;
     } finally { clearTimeout(minuterie); }
   }
@@ -232,7 +393,7 @@
      on n'envoie jamais une adresse saisie ailleurs. */
   async function verifierCode(code) {
     const e = lireEtat();
-    if (!e.emailEnAttente) throw new ErreurCompte('Demande d\'abord un code', 0);
+    if (!e.emailEnAttente) throw new ErreurCompte(tr('compte.demandeCode'), 0);
     const r = await api('POST', '/auth/session', { corps: { email: e.emailEnAttente, code: String(code).replace(/\s/g, '') } });
     nouvelleSession(r);
     apresConnexion();
@@ -245,7 +406,7 @@
      par code. Point d'entrée unique : l'app native y passera le jeton que lui
      rend le SDK Google, sans autre changement. */
   async function connecterGoogle(credential) {
-    if (!credential) throw new ErreurCompte('Connexion Google interrompue', 0);
+    if (!credential) throw new ErreurCompte(tr('compte.googleInterrompue'), 0);
     const r = await api('POST', '/auth/google', { corps: { credential } });
     nouvelleSession(r);
     apresConnexion();
@@ -293,7 +454,7 @@
   const leverModif = (marque) => { const e = lireEtat(); if (e.modif === marque) { delete e.modif; ecrireEtat(e); } };
 
   async function sauvegarder({ progres, auto = false } = {}) {
-    if (!global.GMGarage) throw new ErreurCompte('Application pas encore prête', 0);
+    if (!global.GMGarage) throw new ErreurCompte(tr('compte.pasPrete'), 0);
     const auDepart = idsDe(global.GMGarage.exporter());
     let inconnues = [], recuperations = 0;
     for (;;) {
@@ -436,7 +597,7 @@
       }
       progres && progres({ etape: 'photos', faites: ++faites, total: aTelecharger.length });
     });
-    if (echecs) throw new ErreurCompte(`${echecs} photo${echecs > 1 ? 's' : ''} n'${echecs > 1 ? 'ont' : 'a'} pas pu être téléchargée${echecs > 1 ? 's' : ''} : rien n'a été modifié, réessaie`, 0);
+    if (echecs) throw new ErreurCompte(tr('compte.recup.echecs', { n: echecs }), 0);
     const donnees = { ...cloud, spots: spotsCloud.map(s => ({ ...s, photos: empreintesDe(s).map(h => locales.get(h)).filter(Boolean) })) };
     /* SILENCIEUX : ces écritures viennent du cloud, elles ne sont pas des gestes à renvoyer.
        Sans cela, deux téléphones se renvoyaient la balle sans fin (récupérer → sauvegarder
@@ -520,13 +681,13 @@
         const r = {};
         if (rec) { derniereVerification = Date.now(); r.recuperation = await restaurer({ siChange: true }); }
         if (sv || lireEtat().modif) r.sauvegarde = await sauvegarder({ auto: true });
-        const e = lireEtat(); delete e.erreurSynchro;
+        const e = lireEtat(); delete e.erreurSynchro; delete e.erreurSynchroLangue;
         ecrireEtat({ ...e, derniereSynchro: new Date().toISOString() });
         relances = 0;
         return r;
       } catch (err) {
         if (lireEtat().session) {
-          ecrireEtat({ ...lireEtat(), erreurSynchro: (err && err.message) || 'Erreur' });
+          ecrireEtat({ ...lireEtat(), erreurSynchro: (err && err.message) || tr('compte.erreur'), erreurSynchroLangue: LANGUE });
           /* Relance espacée si quelque chose reste à faire : un envoi en attente, OU une
              récupération qui a échoué (sinon, app restée au premier plan, les nouveautés de
              l'autre appareil n'arrivaient qu'au prochain retour sur l'app — relecture du 21/11). */
@@ -536,7 +697,7 @@
       } finally {
         synchroEnCours = false; majStatutSynchro();
         // Session expirée (401) : le panneau repasse en « se connecter », et le dit.
-        if (!lireEtat().session) { message = 'Session expirée : reconnecte-toi pour reprendre la synchronisation.'; actionMessage = null; rafraichir(); }
+        if (!lireEtat().session) { message = tr('compte.sessionExpiree'); actionMessage = null; rafraichir(); }
       }
     })();
     synchroPrevue = p;
@@ -574,34 +735,34 @@
 
   /* Ligne d'état de la synchronisation : mise à jour SUR PLACE (texte seul). Redessiner le
      panneau à chaque envoi en arrière-plan ferait sauter l'écran sous le doigt du joueur. */
-  const quand = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+  const quand = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
   function texteSynchro() {
     const e = etat();
-    if (!e.synchroAuto) return 'Désactivée : rien ne part sans « Sauvegarder »';
-    if (e.synchroEnCours) return 'Synchronisation…';
-    if (e.erreurSynchro) return `Pas encore à jour (${e.erreurSynchro}) — nouvel essai automatique`;
-    if (e.aEnvoyer) return 'Modification en attente d\'envoi…';
-    return e.derniereSynchro ? `Activée · à jour (${quand(e.derniereSynchro)})` : 'Activée : chaque prise part dans le cloud toute seule';
+    if (!e.synchroAuto) return tr('compte.sync.off');
+    if (e.synchroEnCours) return tr('compte.sync.enCours');
+    if (e.erreurSynchro) return tr('compte.sync.erreur', { erreur: e.erreurSynchro });
+    if (e.aEnvoyer) return tr('compte.sync.attente');
+    return e.derniereSynchro ? tr('compte.sync.aJour', { quand: quand(e.derniereSynchro) }) : tr('compte.sync.on');
   }
   function majStatutSynchro() { const s = document.getElementById('gcp-sync'); if (s) s.textContent = texteSynchro(); }
 
   function panneauHTML() {
     const e = etat();
     const corps = e.connecte ? `
-          <div class="srow"><div class="l"><b>Connecté</b><span>${esc(e.email)}${e.derniereSauvegarde ? ` · dernière sauvegarde le ${esc(new Date(e.derniereSauvegarde).toLocaleString('fr-FR'))}` : ''}</span></div><button class="btn" data-gcp="deconnecter">Se déconnecter</button></div>${synchroPossible() ? `
-          <div class="srow"><div class="l"><b>Synchronisation automatique</b><span id="gcp-sync">${esc(texteSynchro())}</span></div><button class="btn" data-gcp="auto" aria-pressed="${e.synchroAuto}">${e.synchroAuto ? 'Désactiver' : 'Activer'}</button></div>` : ''}
-          <div class="srow"><div class="l"><b>Sauvegarder dans le cloud</b><span>${e.sansPhotos ? 'Collection seule, retrouvable sur tous tes appareils : ce serveur ne garde pas les photos, elles restent sur ce téléphone' : e.photosInconnues ? 'Ta collection, retrouvable sur tous tes appareils' : 'Collection et photos, retrouvables sur tous tes appareils'}</span></div><button class="btn red" data-gcp="sauvegarder">Sauvegarder</button></div>
-          <div class="srow"><div class="l"><b>Récupérer mon garage</b><span>Ajoute ici ce qui est sauvé dans le cloud, sans rien effacer</span></div><button class="btn" data-gcp="restaurer">Récupérer</button></div>
-          <div class="srow"><div class="l"><b>Supprimer mon compte</b><span>Efface ton compte et tout ce qui est sauvé dans le cloud (ce téléphone garde son garage)</span></div><button class="btn red ghost" data-gcp="supprimer">Supprimer</button></div>` : e.codeEnvoyeA ? `
-          <div class="srow"><div class="l"><b>Code envoyé</b><span>à ${esc(e.codeEnvoyeA)} — valable 10 minutes</span></div><button class="btn" data-gcp="changer">Changer d'adresse</button></div>
-          <div class="srow"><input id="gcp-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="7" placeholder="123456" aria-label="Code reçu par e-mail" style="${CHAMP};letter-spacing:.3em"><button class="btn red" data-gcp="valider">Valider</button></div>` : `
-          <div class="srow"><div class="l"><b>Retrouver ton garage partout</b><span>${e.google ? 'Avec ton compte Google, ou un code reçu par e-mail' : 'Reçois un code par e-mail'} — pas de mot de passe</span></div></div>${e.google ? `
+          <div class="srow"><div class="l"><b>${tr('compte.connecte')}</b><span>${esc(e.email)}${e.derniereSauvegarde ? esc(tr('compte.derniereSauvegarde', { date: new Date(e.derniereSauvegarde).toLocaleString(LOCALE) })) : ''}</span></div><button class="btn" data-gcp="deconnecter">${tr('compte.deconnecter')}</button></div>${synchroPossible() ? `
+          <div class="srow"><div class="l"><b>${tr('compte.syncAuto')}</b><span id="gcp-sync">${esc(texteSynchro())}</span></div><button class="btn" data-gcp="auto" aria-pressed="${e.synchroAuto}">${e.synchroAuto ? tr('compte.desactiver') : tr('compte.activer')}</button></div>` : ''}
+          <div class="srow"><div class="l"><b>${tr('compte.sauverCloud')}</b><span>${e.sansPhotos ? tr('compte.sansPhotos') : e.photosInconnues ? tr('compte.photosInconnues') : tr('compte.avecPhotos')}</span></div><button class="btn red" data-gcp="sauvegarder">${tr('compte.sauvegarder')}</button></div>
+          <div class="srow"><div class="l"><b>${tr('compte.recupererGarage')}</b><span>${tr('compte.recuperer.sous')}</span></div><button class="btn" data-gcp="restaurer">${tr('compte.recuperer')}</button></div>
+          <div class="srow"><div class="l"><b>${tr('compte.supprimerCompte')}</b><span>${tr('compte.supprimer.sous')}</span></div><button class="btn red ghost" data-gcp="supprimer">${tr('compte.supprimer')}</button></div>` : e.codeEnvoyeA ? `
+          <div class="srow"><div class="l"><b>${tr('compte.codeEnvoye')}</b><span>${esc(tr('compte.codeA', { email: e.codeEnvoyeA }))}</span></div><button class="btn" data-gcp="changer">${tr('compte.changerAdresse')}</button></div>
+          <div class="srow"><input id="gcp-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="7" placeholder="123456" aria-label="${tr('compte.codeRecu')}" style="${CHAMP};letter-spacing:.3em"><button class="btn red" data-gcp="valider">${tr('compte.valider')}</button></div>` : `
+          <div class="srow"><div class="l"><b>${tr('compte.retrouver')}</b><span>${tr('compte.sansMdp', { moyen: e.google ? tr('compte.avecGoogle') : tr('compte.parCode') })}</span></div></div>${e.google ? `
           <div class="srow"><div id="gcp-google" style="flex:1;min-width:0;min-height:44px;display:flex;justify-content:center;align-items:center"></div></div>` : ''}
-          <div class="srow"><input id="gcp-email" type="email" inputmode="email" autocomplete="email" placeholder="ton@email.fr" aria-label="Adresse e-mail" style="${CHAMP}"><button class="btn red" data-gcp="code">Recevoir un code</button></div>
+          <div class="srow"><input id="gcp-email" type="email" inputmode="email" autocomplete="email" placeholder="${tr('compte.email.ex')}" aria-label="${tr('compte.email')}" style="${CHAMP}"><button class="btn red" data-gcp="code">${tr('compte.recevoirCode')}</button></div>
           <p class="dim" id="gcp-age" style="font:400 11.5px/1.45 var(--sans);margin:8px 0 0">${esc(MENTION_AGE)}</p>`;
     return `
       <div class="section panel" id="gcp-compte">
-        <div class="h2" style="margin-bottom:6px">Compte</div>
+        <div class="h2" style="margin-bottom:6px">${tr('compte.titre')}</div>
         <div class="rows">${corps}</div>
         <p class="dim" id="gcp-msg" role="status" aria-live="polite" style="font:400 12px/1.5 var(--sans);margin:8px 0 0;min-height:1em">${esc(message)}</p>
       </div>`;
@@ -649,20 +810,20 @@
       const id = await chargerGoogle();
       if (!zone.isConnected) return;                 // panneau redessiné entre-temps : le nouveau monte son bouton
       id.renderButton(zone, { type: 'standard', theme: 'filled_black', size: 'large', text: 'continue_with', shape: 'pill',
-        logo_alignment: 'left', locale: 'fr', width: Math.max(200, Math.min(400, zone.clientWidth || 300)) });
+        logo_alignment: 'left', locale: LANGUE, width: Math.max(200, Math.min(400, zone.clientWidth || 300)) });
     } catch (_) {
       if (zone.isConnected) zone.closest('.srow').remove();
-      dire('Connexion Google indisponible pour l\'instant : utilise le code par e-mail.');
+      dire(tr('compte.google.indispo'));
     }
   }
   async function surReponseGoogle(reponse) {
     actionMessage = null;                             // bouton de Google : message sous la première ligne
     try {
-      dire('Connexion avec Google…');
+      dire(tr('compte.google.enCours'));
       await connecterGoogle(reponse && reponse.credential);
-      message = 'Connecté ✓'; rafraichir();
+      message = tr('compte.connecteOk'); rafraichir();
     } catch (err) {
-      dire(err && err.message ? err.message : 'Connexion Google impossible');
+      dire(err && err.message ? err.message : tr('compte.google.impossible'));
     }
   }
   function rafraichir() { const p = document.getElementById('gcp-compte'); if (p) { p.remove(); } greffer(); montrerMessage(); }
@@ -699,48 +860,48 @@
     try {
       if (action === 'code') {
         const email = (document.getElementById('gcp-email')?.value || '').trim();
-        if (!/^\S+@\S+\.\S+$/.test(email)) { dire('Adresse e-mail invalide'); return; }
+        if (!/^\S+@\S+\.\S+$/.test(email)) { dire(tr('compte.srv.emailInvalide')); return; }
         await demanderCode(email);
-        message = 'Regarde ta boîte mail (et les indésirables).'; rafraichir();
+        message = tr('compte.boiteMail'); rafraichir();
         document.getElementById('gcp-code')?.focus();
       } else if (action === 'valider') {
         const code = (document.getElementById('gcp-code')?.value || '').replace(/\s/g, '');
-        if (!/^\d{6}$/.test(code)) { dire('Le code fait 6 chiffres'); return; }
+        if (!/^\d{6}$/.test(code)) { dire(tr('compte.code6')); return; }
         await verifierCode(code);
-        message = 'Connecté ✓'; rafraichir();
+        message = tr('compte.connecteOk'); rafraichir();
       } else if (action === 'changer') {
         annulerCode(); message = ''; rafraichir();
       } else if (action === 'auto') {
         const active = !etat().synchroAuto;
         ecrireEtat({ ...lireEtat(), synchroAuto: active });
         if (!active) clearTimeout(minuterieSynchro);
-        message = active ? 'Synchronisation automatique activée : ce qui attendait part maintenant.' : 'Synchronisation automatique désactivée : utilise « Sauvegarder » et « Récupérer ».';
+        message = active ? tr('compte.auto.on') : tr('compte.auto.off');
         rafraichir();
         // Réactivée : on rattrape ce qui a changé des deux côtés pendant la pause.
         if (active) synchroniser({ recuperer: true }).catch(() => {});
       } else if (action === 'sauvegarder') {
-        dire('Sauvegarde en cours…');
-        const r = await sauvegarderEnSerie({ progres: p => dire(`Envoi des photos : ${p.faites}/${p.total}`) });
+        dire(tr('compte.sauvegarde.enCours'));
+        const r = await sauvegarderEnSerie({ progres: p => dire(tr('compte.envoiPhotos', { faites: p.faites, total: p.total })) });
         message = (r.photosNonSauvegardees
-          ? `Sauvegardé : ${r.voitures} voiture${r.voitures > 1 ? 's' : ''}, sans les photos (ce serveur ne les garde pas : elles restent sur ce téléphone).`
-          : `Sauvegardé : ${r.voitures} voiture${r.voitures > 1 ? 's' : ''}, ${r.photosEnvoyees} nouvelle${r.photosEnvoyees > 1 ? 's' : ''} photo${r.photosEnvoyees > 1 ? 's' : ''}.`)
-          + (r.recuperees ? ` ${r.recuperees} voiture${r.recuperees > 1 ? 's' : ''} récupérée${r.recuperees > 1 ? 's' : ''} du cloud au passage.` : '');
+          ? tr('compte.sauve.sansPhotos', { n: r.voitures })
+          : tr('compte.sauve.voitures', { n: r.voitures }) + tr('compte.sauve.photos', { n: r.photosEnvoyees }))
+          + (r.recuperees ? tr('compte.sauve.recuperees', { n: r.recuperees }) : '');
         rafraichir();
       } else if (action === 'restaurer') {
-        dire('Récupération en cours…');
-        const r = await restaurerEnSerie({ progres: p => dire(`Photos : ${p.faites}/${p.total}`) });
-        message = r.rien ? 'Rien n\'est encore sauvé dans le cloud.' : `Récupéré : ${r.voitures} voiture${r.voitures > 1 ? 's' : ''}${r.retirees ? ` · ${r.retirees} retirée${r.retirees > 1 ? 's' : ''} sur un autre appareil` : ''}${r.sansPhotos ? ', sans les photos (ce serveur ne les garde pas)' : ''}.`;
+        dire(tr('compte.recup.enCours'));
+        const r = await restaurerEnSerie({ progres: p => dire(tr('compte.recup.photos', { faites: p.faites, total: p.total })) });
+        message = r.rien ? tr('compte.recup.rien') : tr('compte.recup.voitures', { n: r.voitures }) + (r.retirees ? tr('compte.recup.retirees', { n: r.retirees }) : '') + (r.sansPhotos ? tr('compte.recup.sansPhotos') : '') + tr('compte.point');
         rafraichir();
       } else if (action === 'deconnecter') {
-        dire('Déconnexion…');
-        await deconnecterEnSerie(); message = 'Déconnecté.'; rafraichir();
+        dire(tr('compte.deconnexion'));
+        await deconnecterEnSerie(); message = tr('compte.deconnecte'); rafraichir();
       } else if (action === 'supprimer') {
-        if (!global.confirm('Supprimer ton compte et tout ce qui est sauvé dans le cloud ? Ce téléphone garde son garage. Irréversible.')) return;
-        dire('Suppression du compte…');
-        await supprimerEnSerie(); message = 'Compte supprimé.'; rafraichir();
+        if (!global.confirm(tr('compte.supprimer.q'))) return;
+        dire(tr('compte.suppression'));
+        await supprimerEnSerie(); message = tr('compte.supprime'); rafraichir();
       }
     } catch (err) {
-      dire(err && err.message ? err.message : 'Erreur');
+      dire(err && err.message ? err.message : tr('compte.erreur'));
       if (err && err.statut === 401) rafraichir();
     } finally { b.disabled = false; }
   }

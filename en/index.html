@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Garage Manifest</title>
+<meta name="description" content="Your car collection, Pokédex-style: photograph cars and complete your set by rarity and by brand." />
+<meta name="theme-color" content="#0b0b0d" />
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png" />
+<!--
+  /en/ — Garage Manifest in English (04/12).
+  The app is ONE codebase (../index.html): this page holds no copy of it. It sends the visitor
+  to ../?lang=en, which forces English for that visit without overwriting the language chosen
+  in Settings (see GMI18n in ../index.html). The hash is kept (#…), so a deep link survives.
+  Without JavaScript, the meta refresh and the link below do the same.
+-->
+<meta http-equiv="refresh" content="0; url=../?lang=en" />
+<script>location.replace("../?lang=en" + location.hash);</script>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b0b0d; color: #f4f4f5;
+         font: 400 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  a { color: #ef4444; }
+</style>
+</head>
+<body>
+<p><a href="../?lang=en">Open Garage Manifest in English</a></p>
+</body>
+</html>

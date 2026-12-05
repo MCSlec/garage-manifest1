@@ -7,11 +7,15 @@
    v20.187.0 — Leaflet hébergé dans le dépôt : plus aucun CDN.
    v20.199.0 — Installation depuis le serveur (cache HTTP contourné) ; la mise à
              jour attend l'accord du joueur (« Mettre à jour » fonctionne).
+   v20.215.0 — Anglais : /en/ (redirection vers ./?lang=en) mis en cache, et repli hors
+             ligne d'une navigation sur SA page avant la coquille.
+   v20.216.0 — Campagne du 05/12 : glossaire technique anglais (tout le corpus), Langue imposée
+             par /en/ enfin enregistrable, jetons des surimpressions sur photo.
              Le numéro DOIT être incrémenté à chaque modification d'un fichier
              mis en cache, sinon l'ancienne copie est resservie indéfiniment.
 */
 
-const VERSION = "garage-v20.214.0";
+const VERSION = "garage-v20.216.0";
 
 /* ESSENTIEL : sans ces fichiers, l'app ne démarre pas hors-ligne.
    Mis en cache de façon atomique — si l'un manque, l'installation doit échouer
@@ -30,6 +34,10 @@ const EXTRAS = [
   "./gm-specs.js",
   "./gm-matcher.js",
   "./gm-compte.js",
+  /* /en/ : la page qui ouvre l'app en anglais (en/index.html). Sans elle en cache, un lien
+     /en/ ouvert hors ligne retombait sur la coquille servie à l'adresse /en/ — ses chemins
+     relatifs (gm-specs.js, vendor/…) visaient alors /en/… et rien ne se chargeait. */
+  "./en/",
   "./vendor/leaflet/leaflet.js",
   "./vendor/leaflet/leaflet.css",
   "./vendor/protomaps-leaflet/protomaps-leaflet.js",
@@ -109,10 +117,12 @@ self.addEventListener("fetch", (event) => {
      lecteur, et l'app y démarrait à une mauvaise adresse (21/11, banc-sw.js). */
   if (url.origin === self.location.origin && /\/pages\//.test(url.pathname)) return;
 
-  // Navigations (ouverture de l'app) → réseau d'abord, app-shell en repli hors-ligne.
+  /* Navigations (ouverture de l'app) → réseau d'abord. Hors ligne : la page demandée si elle
+     est en cache (/en/ et sa redirection vers ./?lang=en), sinon la coquille. */
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req).catch(() => caches.match("./index.html", { ignoreSearch: true })
+      fetch(req).catch(() => caches.match(req, { ignoreSearch: true })
+        .then((r) => r || caches.match("./index.html", { ignoreSearch: true }))
         .then((r) => r || Response.error()))
     );
     return;
