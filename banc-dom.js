@@ -26,7 +26,7 @@ const verifier = (intitule, ok, detail) => { resultats.push({ intitule, ok, deta
   await new Promise(r => serveur.listen(8099, r));
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium',
                                       args: ['--no-sandbox'] });
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 } });  // iPhone vertical
+  const ctx = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } });  // iPhone vertical
   const page = await ctx.newPage();
   const erreursJS = [];
   page.on('pageerror', e => erreursJS.push(String(e)));
@@ -93,7 +93,10 @@ const verifier = (intitule, ok, detail) => { resultats.push({ intitule, ok, deta
       });
       // Seconde voiture capturée (photo + fiche) : pour vérifier qu'elle ne s'ouvre pas à la position de la Giulia.
       tx.objectStore('spots').put({
-        carId: 'ferrari-f40', at: new Date().toISOString(), coords: { lat: 45.76, lng: 4.84 },
+        /* Une minute AVANT la Giulia (05/12) : deux `new Date()` successifs tombaient le plus souvent
+           sur la même milliseconde, parfois non — la F40 devenait alors « la dernière prise » et le
+           test « À la une » perdait sa prémisse (1 passage sur quelques-uns). */
+        carId: 'ferrari-f40', at: new Date(Date.now() - 60000).toISOString(), coords: { lat: 45.76, lng: 4.84 },
         photos: ['data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'],
         loc: 'Banc', note: '', cover: 0, variants: [], favorite: false
       });
@@ -340,7 +343,7 @@ const verifier = (intitule, ok, detail) => { resultats.push({ intitule, ok, deta
   await toucher('#overlay [data-voir="marque"]');
   const filtre = await page.evaluate(() => ({
     overlay: document.querySelector('#overlay').childElementCount,
-    marque: document.querySelector('#brandSel')?.value || null,
+    marque: document.querySelector('#brandSel')?.getAttribute('data-valeur') || null,   // sélecteur de l'app (04/12), plus un <select>
     f40: !!document.querySelector('.card[data-car="ferrari-f40"]'),
     tuiles: document.querySelectorAll('.card[data-car]').length,
     autres: [...document.querySelectorAll('.card[data-car]')].filter(b => !b.getAttribute('data-car').startsWith('ferrari-')).length,
@@ -373,6 +376,125 @@ const verifier = (intitule, ok, detail) => { resultats.push({ intitule, ok, deta
   verifier('« Non classé » d\'une marque hors catalogue : nom affiché sans bouton, une seule fermeture suffit',
     zas.fiche === 'custom:zastava-yugo-banc' && !zas.bouton && zas.texte === 'Zastava' && zasFerme, JSON.stringify({ ...zas, zasFerme }));
 
+  /* --- Sélecteurs du catalogue (04/12, « les menus déroulants font cheap ») ------------------
+     Les <select> natifs ouvraient la liste du système et coupaient « Toutes marqu… ». Chaque
+     filtre est une carte de l'app qui ouvre une feuille de choix. État de départ RÉEL : le test
+     « Voir les manquantes » ci-dessus a laissé le filtre Ferrari posé. */
+  await page.evaluate(() => window.GMGarage.importer({ app: 'garage-manifest', version: 1, meta: {}, custom: { list: [] },
+    spots: [{ carId: 'peugeot-205', at: '2026-11-30T12:00:00.000Z', coords: null, loc: '', note: '', photos: [], cover: 0, variants: [], favorite: false }] }, { fusion: true }));
+  await toucher('[data-status="all"]');
+  const puces = await page.evaluate(() => ({ selects: document.querySelectorAll('.filters select').length,
+    ids: [...document.querySelectorAll('.sx-puce')].map(b => b.id), ferrari: document.querySelector('#brandSel.on b')?.textContent || null }));
+  verifier('filtres : plus aucun menu natif, quatre sélecteurs (marque, pays, type, tri), le filtre actif est signalé',
+    puces.selects === 0 && puces.ids.join() === 'brandSel,countrySel,catSel,sortSel' && puces.ferrari === 'Ferrari', JSON.stringify(puces));
+  await toucher('#brandSel');
+  const feuilleM = await page.evaluate(() => ({ role: document.querySelector('#overlay .sheet.sx')?.getAttribute('role') || null,
+    coche: document.querySelector('#overlay [aria-checked="true"]')?.getAttribute('data-sx-val') || null,
+    miennes: [...document.querySelectorAll('#sxMiennes .sx-opt')].map(b => b.getAttribute('data-sx-val')).sort(),
+    compte: document.querySelector('#sxMiennes .sx-opt[data-sx-val="Ferrari"] .mq-ligne-c')?.textContent.replace(/\s+/g, '') || null,
+    cochees: document.querySelectorAll('#overlay [aria-checked="true"]').length,
+    raccourci: (() => { const b = document.querySelector('#sxMiennes [data-sx-val="Ferrari"]'); return b ? `${b.getAttribute('role') || '-'}|${b.getAttribute('aria-current') || '-'}` : null; })() }));
+  verifier('feuille « Marque » : vraie boîte de dialogue, choix courant coché, « Au garage » = mes marques avec leur progression',
+    feuilleM.role === 'dialog' && feuilleM.coche === 'Ferrari' && feuilleM.miennes.join() === 'Alfa Romeo,Ferrari,Peugeot' && /^1\/\d+$/.test(feuilleM.compte || ''), JSON.stringify(feuilleM));
+  /* 05/12 : la marque choisie figure aussi dans « Au garage ». Un seul bouton radio coché par
+     feuille ; le raccourci est un bouton simple, marqué aria-current (avant : deux radios cochés). */
+  verifier('feuille « Marque » : UN seul choix coché pour les lecteurs d\'écran, le raccourci « Au garage » est aria-current',
+    feuilleM.cochees === 1 && feuilleM.raccourci === '-|true', JSON.stringify({ cochees: feuilleM.cochees, raccourci: feuilleM.raccourci }));
+  await page.fill('#sxQ', 'roméo');                       // casse et accents ignorés
+  await page.waitForTimeout(200);
+  const recherche = await page.evaluate(() => ({ vus: [...document.querySelectorAll('#sxToutes .sx-opt:not([hidden])')].map(b => b.getAttribute('data-sx-val')),
+    miennes: document.querySelector('#sxMiennes')?.hidden, rien: document.querySelector('#sxRien')?.hidden }));
+  verifier('recherche dans la feuille : « roméo » ne garde qu\'Alfa Romeo (sans doublon « Au garage »)',
+    recherche.vus.join() === 'Alfa Romeo' && recherche.miennes === true && recherche.rien === true, JSON.stringify(recherche));
+  await toucher('#sxToutes .sx-opt[data-sx-val="Alfa Romeo"]');
+  const alfa = await page.evaluate(() => ({ overlay: document.querySelector('#overlay').childElementCount, puce: document.querySelector('#brandSel b')?.textContent,
+    cartes: [...document.querySelectorAll('.card[data-car]')].map(c => c.getAttribute('data-car')) }));
+  verifier('choisir Alfa Romeo : feuille fermée, grille filtrée sur la marque, sélecteur à jour',
+    alfa.overlay === 0 && alfa.puce === 'Alfa Romeo' && alfa.cartes.length > 10 && alfa.cartes.every(id => id.startsWith('alfa-')), `${alfa.cartes.length} cartes · ${alfa.puce}`);
+  await toucher('#countrySel');
+  const avantRetour = await page.evaluate(() => document.querySelector('#overlay .sheet.sx') ? 'feuille' : 'rien');
+  await page.evaluate(() => history.back());
+  await page.waitForTimeout(500);
+  const apresRetour = await page.evaluate(() => ({ overlay: document.querySelector('#overlay').childElementCount, garage: !!document.querySelector('#view .filters') }));
+  verifier('bouton retour du téléphone : ferme la feuille de choix, on reste sur le Garage',
+    avantRetour === 'feuille' && apresRetour.overlay === 0 && apresRetour.garage, `${avantRetour} → ${JSON.stringify(apresRetour)}`);
+  await toucher('#brandSel'); await toucher('#sxToutes .sx-opt[data-sx-val="all"]');
+  await toucher('#countrySel'); await toucher('#overlay .sx-opt[data-sx-val="🇮🇹"]');
+  const italie = await page.evaluate(() => ({ puce: document.querySelector('#countrySel.on b')?.textContent || null,
+    drapeaux: [...new Set([...document.querySelectorAll('.card[data-car] .cflag')].map(f => f.textContent))] }));
+  verifier('filtre « Pays » enfin visible : Italie choisie, seules des voitures italiennes, et le choix se lit sur le sélecteur',
+    italie.puce === '🇮🇹 Italie' && italie.drapeaux.join() === '🇮🇹', JSON.stringify(italie));
+  await toucher('#sortSel'); await toucher('#overlay .sx-opt[data-sx-val="az"]');
+  const tri = await page.evaluate(() => [...document.querySelectorAll('.card[data-car] .cmeta .nm')].slice(0, 6).map(e => e.textContent.trim()));
+  const triOk = tri.length >= 3 && tri.every((m, i) => i === 0 || tri[i - 1].localeCompare(m, 'fr') <= 0);
+  verifier('tri « Modèle » : la grille suit l\'ordre alphabétique des modèles', triOk, JSON.stringify(tri));
+  await toucher('#sortSel'); await toucher('#overlay .sx-opt[data-sx-val="rarity"]');
+  await toucher('#countrySel'); await toucher('#overlay .sx-opt[data-sx-val="all"]');
+
+  /* Repliables (04/12) : un chevron dessiné, plus de caractères ▼ ▲, et un indicateur sur les
+     repliables de la fiche qui n'en avaient aucun. */
+  const plis = await page.evaluate(() => { const c = document.querySelector('.gst-c'), b = document.querySelector('.gst-b');
+    if (c) c.style.transition = 'none';          // sinon on lirait le début de l'animation (0,2 s)
+    const avant = c && getComputedStyle(c).transform; b?.click(); const apres = c && getComputedStyle(c).transform; b?.click();
+    if (c) c.style.transition = '';
+    return { texte: c ? c.textContent : null, bordure: c ? getComputedStyle(c).borderRightWidth : null, pivote: !!avant && avant !== apres }; });
+  verifier('« Progression » : chevron dessiné (aucun ▼ ▲) qui pivote à l\'ouverture', plis.texte === '' && plis.bordure === '2px' && plis.pivote, JSON.stringify(plis));
+
+  /* --- « À la une » au choix (04/12, demande du propriétaire) ---------------------------------
+     Dernière prise, la plus exotique (F40, légendaire) ou une voiture choisie. Seul le
+     choix est enregistré ; la voiture affichée est dérivée, et le choix le plus récent gagne
+     d'un appareil à l'autre. */
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const une = () => page.evaluate(() => ({ car: document.querySelector('.gx-une')?.getAttribute('data-car') || null,
+    mode: document.querySelector('.gx-une')?.getAttribute('data-une') || null, libelle: document.querySelector('.gx-une-mode')?.textContent.trim() || null }));
+  /* La plus récente se LIT dans les données : la Giulia a été capturée plus haut par le vrai
+     parcours, donc datée d'aujourd'hui (supposer « la 205 du 30/11 » était faux). */
+  const derniereAttendue = () => page.evaluate(() => window.GMGarage.exporter().spots.slice()
+    .sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')))[0]?.carId || null);
+  const der0 = await derniereAttendue(), une0 = await une();
+  verifier('à la une, par défaut : la dernière prise', !!der0 && der0 !== 'ferrari-f40' && une0.car === der0 && une0.mode === 'derniere' && une0.libelle === 'Dernière prise', JSON.stringify(une0));
+  await toucher('.gx-une-mode');
+  const feuilleU = await page.evaluate(() => ({ radios: [...document.querySelectorAll('#overlay [data-une-mode]')].map(b => b.getAttribute('data-une-mode') + ':' + b.getAttribute('aria-checked')),
+    grille: [...document.querySelectorAll('#overlay [data-une-car]')].map(b => b.getAttribute('data-une-car')), dataCar: document.querySelectorAll('#overlay .sx-grille [data-car]').length }));
+  verifier('feuille « À la une » : dernière (cochée), la plus exotique, et la grille de mes voitures (sans ouvrir leur fiche)',
+    feuilleU.radios.join() === 'derniere:true,exotique:false' && ['peugeot-205', 'alfa-giulia', 'ferrari-f40'].every(id => feuilleU.grille.includes(id)) && feuilleU.dataCar === 0, JSON.stringify(feuilleU));
+  await toucher('#overlay [data-une-mode="exotique"]');
+  const une1 = await une();
+  verifier('« La plus exotique » : la F40 (légendaire) passe à la une', une1.car === 'ferrari-f40' && une1.mode === 'exotique' && une1.libelle === 'La plus exotique', JSON.stringify(une1));
+  await toucher('.gx-une-mode'); await toucher('#overlay [data-une-car="alfa-giulia"]');
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.GMGarage && window.GMGarage.pret && window.GMGarage.pret(), { timeout: 15000 });
+  await page.waitForTimeout(500);
+  const une2 = await une(), vit2 = await page.evaluate(() => window.GMGarage.exporter().meta.vitrine);
+  verifier('mon choix (Giulia) : affiché, gardé après redémarrage, et exporté avec la sauvegarde (donc synchronisé)',
+    une2.car === 'alfa-giulia' && une2.mode === 'choix' && une2.libelle === 'Mon choix' && vit2 && vit2.mode === 'choix' && vit2.id === 'alfa-giulia', JSON.stringify({ une2, vit2 }));
+  const importerMeta = (vitrine) => page.evaluate((v) => window.GMGarage.importer({ app: 'garage-manifest', version: 1, meta: { vitrine: v }, custom: { list: [] }, spots: [] }, { fusion: true }), vitrine);
+  await importerMeta({ mode: 'exotique', maj: '2020-01-01T00:00:00.000Z' });
+  const apresAncien = await page.evaluate(() => window.GMGarage.exporter().meta.vitrine);
+  await importerMeta({ mode: 'derniere', maj: '2030-01-01T00:00:00.000Z' });
+  await page.waitForTimeout(300);
+  const apresRecent = await page.evaluate(() => window.GMGarage.exporter().meta.vitrine), une3 = await une(), der3 = await derniereAttendue();
+  verifier('autre appareil : un choix plus ANCIEN ne remplace pas le mien, un choix plus RÉCENT le remplace',
+    apresAncien.mode === 'choix' && apresRecent.mode === 'derniere' && une3.car === der3, JSON.stringify({ apresAncien, apresRecent, une3 }));
+  await importerMeta({ mode: 'choix', id: '"><img src=x onerror="window.__pwned=1">', maj: '2031-01-01T00:00:00.000Z' });
+  await importerMeta({ mode: 'pirate', maj: '2032-01-01T00:00:00.000Z' });
+  await page.waitForTimeout(300);
+  const hostile = await page.evaluate(() => ({ vit: window.GMGarage.exporter().meta.vitrine, pwned: !!window.__pwned, img: !!document.querySelector('img[src="x"]') }));
+  verifier('choix « à la une » piégé (identifiant HTML, mode inconnu) : ignoré à l\'import, rien d\'exécuté',
+    hostile.vit && hostile.vit.mode === 'derniere' && !hostile.pwned && !hostile.img, JSON.stringify(hostile));
+  // Voiture choisie puis retirée du garage : la dernière prise reprend la une, sans rien à nettoyer.
+  await toucher('.gx-une-mode'); await toucher('#overlay [data-une-car="ferrari-f40"]');
+  const une4 = await une();
+  await page.evaluate(() => { const b = document.createElement('button'); b.setAttribute('data-release', 'ferrari-f40'); document.body.appendChild(b); b.click(); b.remove(); });
+  await page.waitForSelector('#confirmWrap [data-cf="1"]', { timeout: 5000 });
+  await page.evaluate(() => document.querySelector('#confirmWrap [data-cf="1"]').click());
+  await page.waitForTimeout(700);
+  await page.evaluate(() => { document.querySelector('#overlay [data-close]')?.click(); window.scrollTo(0, 0); });
+  await page.waitForTimeout(300);
+  const une5 = await une(), der5 = await derniereAttendue();
+  verifier('voiture choisie puis retirée du garage : la dernière prise reprend la une',
+    une4.car === 'ferrari-f40' && une4.mode === 'choix' && une5.car === der5 && der5 !== 'ferrari-f40' && une5.mode === 'derniere' && une5.libelle === 'Dernière prise', JSON.stringify({ une4, une5 }));
+
   /* --- Barre de défilement (21/11, capture du propriétaire) ----------------------------------
      Sur téléphone, aucune barre : elle était PERMANENTE sur Chrome Android (8 px, contenu décalé).
      Mesure : largeur réservée = offsetWidth − clientWidth du conteneur qui défile. Avec une
@@ -384,7 +506,7 @@ const verifier = (intitule, ok, detail) => { resultats.push({ intitule, ok, deta
                                            args: ['--no-sandbox'], ignoreDefaultArgs: ['--hide-scrollbars'] });
   const barre = async (tactile) => {
     // Écran court : même une fiche non capturée y défile (sinon il n'y aurait rien à mesurer).
-    const c = await navBarres.newContext({ viewport: { width: 390, height: 420 }, isMobile: tactile, hasTouch: tactile });
+    const c = await navBarres.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 420 }, isMobile: tactile, hasTouch: tactile });
     const pb = await c.newPage();
     pb.on('pageerror', e => erreursJS.push(String(e)));
     await pb.goto('http://localhost:8099/index.html', { waitUntil: 'networkidle' });
@@ -403,7 +525,7 @@ const verifier = (intitule, ok, detail) => { resultats.push({ intitule, ok, deta
      font disparaître : la fiche changeait de largeur sous un défilement horizontal calculé
      avec l'ancienne → 8 px de décalage par onglet. Mesuré avec de vraies barres. */
   const alignement = async (tactile) => {
-    const c = await navBarres.newContext({ viewport: { width: 390, height: 844 }, isMobile: tactile, hasTouch: tactile });
+    const c = await navBarres.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, isMobile: tactile, hasTouch: tactile });
     const pb = await c.newPage();
     pb.on('pageerror', e => erreursJS.push(String(e)));
     await pb.goto('http://localhost:8099/index.html', { waitUntil: 'networkidle' });

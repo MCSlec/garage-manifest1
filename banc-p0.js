@@ -30,7 +30,7 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
 (async () => {
   await new Promise(r => serveur.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  const ctx = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
   /* Relais IA simulé : chaque appel prend la réponse suivante de la file. */
   const file = []; let appels = 0;
   await ctx.route(u => u.hostname.endsWith('workers.dev'), async (route) => {
@@ -377,7 +377,7 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
   /* Date du jour : calculée en UTC, une prise faite entre minuit et 1 h (2 h l'été),
      heure de Paris, était datée de la VEILLE. Horloge figée, fuseau imposé. */
   {
-    const ctxNuit = await nav.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'Europe/Paris' });
+    const ctxNuit = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'Europe/Paris' });
     await ctxNuit.route(u => !u.href.startsWith(`http://localhost:${PORT}`), r => r.abort());
     const nuit = await ctxNuit.newPage();
     await nuit.clock.setFixedTime(new Date('2026-11-10T23:30:00Z'));       // 00 h 30 le 11 à Paris
@@ -395,7 +395,7 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
     /* Fuseau en avance de plus de 12 h (Nouvelle-Zélande, UTC+13 l'été) : midi local
        tombe la VEILLE en UTC. Rouvrir une prise proposait donc la veille, et chaque
        enregistrement la reculait d'un jour. */
-    const ctxNZ = await nav.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'Pacific/Auckland' });
+    const ctxNZ = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'Pacific/Auckland' });
     await ctxNZ.route(u => !u.href.startsWith(`http://localhost:${PORT}`), r => r.abort());
     const nz = await ctxNZ.newPage();
     await nz.goto(`http://localhost:${PORT}/index.html`, { waitUntil: 'networkidle' });

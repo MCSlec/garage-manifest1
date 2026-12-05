@@ -19,7 +19,392 @@
 (function (global) {
   'use strict';
 
-  const VERSION_MODULE = '20.213.0';
+  const VERSION_MODULE = '20.216.0';
+
+  /* ======================================================================
+     LANGUE (04/12)
+     ----------------------------------------------------------------------
+     Textes : [français, anglais], branchés sur le moteur de langue d'index.html
+     (GMI18n, dans son <head>). Un index.html plus ancien encore en cache n'a pas
+     ce moteur : le module parle alors français, comme avant — jamais une clé brute.
+     Préfixe imposé aux clés : « specs. » (banc-i18n.js). */
+  const TEXTES = {
+    "specs.u.ch": ["ch", "PS"],
+    "specs.u.trmin": ["tr/min", "rpm"],
+    "specs.u.ex": ["ex.", "built"],
+    "specs.champ.a": ["à", "at"],
+    "specs.champ.ch": ["Puissance", "Power"],
+    "specs.champ.nm": ["Couple", "Torque"],
+    "specs.champ.kg": ["Masse", "Weight"],
+    "specs.champ.cyl": ["Cylindrée", "Displacement"],
+    "specs.champ.rupteur": ["Zone rouge", "Redline"],
+    "specs.champ.v": ["Vitesse max", "Top speed"],
+    "specs.champ.acc": ["0 à 100 km/h", "0 to 100 km/h"],
+    "specs.champ.prod": ["Production", "Production"],
+    "specs.derive.kgch": ["Poids / puissance", "Weight / power"],
+    "specs.u.kgch": ["kg/ch", "kg/PS"],
+    "specs.derive.chT": ["Puissance / tonne", "Power / tonne"],
+    "specs.u.chT": ["ch/t", "PS/t"],
+    "specs.derive.chL": ["Puissance spécifique", "Specific output"],
+    "specs.u.chL": ["ch/L", "PS/L"],
+    "specs.derive.nmL": ["Couple spécifique", "Specific torque"],
+    "specs.derive.kgnm": ["Poids / couple", "Weight / torque"],
+    "specs.rarete.legendaire": ["Légendaire", "Legendary"],
+    "specs.rarete.epique": ["Épique", "Epic"],
+    "specs.rarete.rare": ["Rare", "Rare"],
+    "specs.rarete.peucommun": ["Peu commun", "Uncommon"],
+    "specs.rarete.commun": ["Commun", "Common"],
+    "specs.sig.rupteur": [", rupteur à {n} tr/min", ", redline at {n} rpm"],
+    "specs.sig.moteur": [" · moteur {pos}", " · {pos} engine"],
+    "specs.gens.titre": ["Générations &amp; motorisations", "Generations &amp; engines"],
+    "specs.gens.n": ["{n} gén.", "{n} gen."],
+    "specs.gens.versions": [{"one": " · {n} version", "other": " · {n} versions"}, {"one": " · {n} version", "other": " · {n} versions"}],
+    "specs.fiche.titre": ["Fiche technique", "Specifications"],
+    "specs.fiche.palier": ["Palier dérivé du volume de production : {palier}", "Tier derived from production volume: {palier}"],
+    "specs.fiche.produits": [{"one": "{nombre} exemplaire produit", "other": "{nombre} exemplaires produits"}, {"one": "{nombre} unit built", "other": "{nombre} units built"}],
+    "specs.fiche.son": ["Signature sonore", "Sound signature"],
+    "specs.fiche.aSavoir": ["À savoir", "Good to know"],
+    "specs.fiche.enFrancais": [" · en français", " · in French"],
+    "specs.fiche.flou": ["Valeurs approximatives (≈) : {liste}.", "Approximate values (≈): {liste}."],
+    "specs.moteurs.autres": [{"one": "{n} autre", "other": "{n} autres"}, {"one": "{n} other", "other": "{n} others"}],
+    "specs.moteurs.titre": ["Le même bloc ailleurs", "The same engine elsewhere"],
+    "specs.part.q": ["Aider à compléter le catalogue ?", "Help complete the catalogue?"],
+    "specs.part.n": [{"one": "Tu as {n} voiture non classée.", "other": "Tu as {n} voitures non classées."}, {"one": "You have {n} unclassified car.", "other": "You have {n} unclassified cars."}],
+    "specs.part.texte": ["Si tu es d'accord, la <strong>photo</strong>, le <strong>nom saisi</strong> et la <strong>date</strong> seront envoyés au créateur de l'app pour qu'il évalue si le modèle mérite d'être ajouté au catalogue.", "If you agree, the <strong>photo</strong>, the <strong>name you entered</strong> and the <strong>date</strong> will be sent to the app's creator so he can judge whether the model deserves to be added to the catalogue."],
+    "specs.part.jamais": ["Jamais ta position. Jamais tes notes personnelles. Rien n'est ajouté au catalogue sans qu'il vérifie d'abord.", "Never your location. Never your personal notes. Nothing is added to the catalogue without him checking it first."],
+    "specs.part.choix": ["Ton choix ne change rien à l'usage de l'app, et se modifie à tout moment dans Réglages.", "Your choice changes nothing about how the app works, and can be changed at any time in Settings."],
+    "specs.part.non": ["Non merci", "No thanks"],
+    "specs.part.oui": ["J'autorise", "I agree"],
+    "specs.collec.titre": ["Collections mécaniques", "Mechanical collections"],
+    "specs.collec.compte": ["{finies}/{total} bouclées · {acquis}/{pieces} pièces", "{finies}/{total} complete · {acquis}/{pieces} pieces"],
+    "specs.collec.intro": ["Ton catalogue range par marque et par pays. Un passionné range par architecture. Voici l'autre classement.", "Your catalogue sorts by brand and country. An enthusiast sorts by architecture. Here's the other way of sorting."],
+    "specs.palm.kgch": ["meilleur rapport poids/puissance", "best power-to-weight ratio"],
+    "specs.palm.chT": ["puissance par tonne", "highest power per tonne"],
+    "specs.palm.chL": ["puissance spécifique", "highest specific output"],
+    "specs.palm.kg": ["plus légère", "lightest"],
+    "specs.palm.ch": ["plus puissante", "most powerful"],
+    "specs.palm.rupteur": ["plus haut régime", "highest-revving"],
+    "specs.palm.prod": ["plus rare", "rarest"],
+    "specs.palm.premier": ["🏆 {lib} du catalogue", "🏆 {lib} in the catalogue"],
+    "specs.palm.rang": ["{rang} {lib}", "{rang} {lib}"],
+    "specs.palm.2": ["2ᵉ", "2nd"],
+    "specs.palm.3": ["3ᵉ", "3rd"],
+    "specs.mys.k.marque": ["Marque", "Brand"],
+    "specs.mys.k.pays": ["Pays", "Country"],
+    "specs.mys.k.archi": ["Archi", "Layout"],
+    "specs.mys.k.epoque": ["Époque", "Era"],
+    "specs.mys.k.puissance": ["Puissance", "Power"],
+    "specs.mys.k.rarete": ["Rareté", "Rarity"],
+    "specs.mys.k.categorie": ["Catégorie", "Category"],
+    "specs.mys.k.architecture": ["Architecture", "Architecture"],
+    "specs.mys.k.initiales": ["Initiales", "Initials"],
+    "specs.mys.annees": ["années {dec}", "the {dec}s"],
+    "specs.mys.environ": ["environ {n} ch", "about {n} PS"],
+    "specs.mys.ch": ["{n} ch", "{n} PS"],
+    "specs.mys.saisie": ["Quelle voiture ? — tape une marque…", "Which car? Type a brand…"],
+    "specs.mys.trouve": [{"one": "Trouvé en {n} essai !", "other": "Trouvé en {n} essais !"}, {"one": "Found in {n} guess!", "other": "Found in {n} guesses!"}],
+    "specs.mys.rate": ["Raté pour aujourd'hui", "Missed for today"],
+    "specs.mys.cetait": ["C'était la {voiture}", "It was the {voiture}"],
+    "specs.mys.voirFiche": ["Voir la fiche", "View the card"],
+    "specs.mys.partager": ["Partager", "Share"],
+    "specs.mys.jouees": ["jouées", "played"],
+    "specs.mys.reussite": ["réussite", "success"],
+    "specs.mys.serie": ["série", "streak"],
+    "specs.mys.record": ["record", "best"],
+    "specs.mys.demain": ["Nouveau mystère à minuit.", "New mystery at midnight."],
+    "specs.mys.titre": ["Le mystère du jour", "Today's mystery car"],
+    "specs.mys.essais": [{"one": "{n} essai", "other": "{n} essais"}, {"one": "{n} guess", "other": "{n} guesses"}],
+    "specs.mys.serieN": [" · série {n} 🔥", " · streak {n} 🔥"],
+    "specs.mys.intro": ["Une voiture du catalogue, la même pour tout le monde. Chaque proposition te dit ce qui colle et ce qui ne colle pas.", "A car from the catalogue, the same for everyone. Each guess tells you what matches and what doesn't."],
+    "specs.mys.partage": ["Garage Manifest — Mystère #{n} : {score}", "Garage Manifest — Mystery #{n}: {score}"],
+    "specs.mys.partageSerie": ["Série en cours : {n} 🔥", "Current streak: {n} 🔥"],
+    "specs.copie": ["Copié ✓", "Copied ✓"],
+    "specs.photo.supprimer": ["Supprimer cette photo", "Delete this photo"],
+    "specs.photo.enregistrer": ["Enregistrer cette photo sur le téléphone", "Save this photo to the phone"],
+    "specs.photo.partagee": ["Photo partagée", "Photo shared"],
+    "specs.photo.telechargee": ["Photo téléchargée", "Photo downloaded"],
+    "specs.photo.derniere": ["Dernière photo — utilise la corbeille pour retirer la voiture", "Last photo: use the bin to remove the car"],
+    "specs.flou.bouton": ["Flouter la plaque", "Blur the plate"],
+    "specs.commun.annuler": ["Annuler", "Cancel"],
+    "specs.commun.valider": ["Valider", "Confirm"],
+    "specs.flou.aide": ["Trace un rectangle sur la plaque, avec le doigt", "Draw a rectangle over the plate with your finger"],
+    "specs.application": ["Application…", "Applying…"],
+    "specs.flou.ok": ["Plaque floutée ✓", "Plate blurred ✓"],
+    "specs.cadre.titre": ["Cadrer la photo", "Frame the photo"],
+    "specs.cadre.reduire": ["Réduire", "Zoom out"],
+    "specs.cadre.rognage": ["Rognage", "Crop"],
+    "specs.cadre.agrandir": ["Agrandir", "Zoom in"],
+    "specs.cadre.aide": ["Fais glisser la photo · pince ou utilise le curseur pour rogner", "Drag the photo · pinch or use the slider to crop"],
+    "specs.cadre.auto": ["Cadrage automatique", "Auto framing"],
+    "specs.cadre.origine": ["Photo d'origine", "Original photo"],
+    "specs.cadre.plein": ["Cette photo remplit déjà le cadre : rogne pour choisir une zone.", "This photo already fills the frame: crop to choose an area."],
+    "specs.restauration": ["Restauration…", "Restoring…"],
+    "specs.cadre.ok": ["Photo recadrée ✓", "Photo reframed ✓"],
+    "specs.cadre.bouton": ["Cadrer", "Frame"],
+    "specs.prog.marques": [{"one": "{n} marque bouclée", "other": "{n} marques bouclées"}, {"one": "{n} brand complete", "other": "{n} brands complete"}],
+    "specs.prog.pays": [{"one": "{n} pays bouclé", "other": "{n} pays bouclés"}, {"one": "{n} country complete", "other": "{n} countries complete"}],
+    "specs.prog.defaut": ["progression par rareté, marque et pays", "progress by rarity, brand and country"],
+    "specs.prog.titre": ["Progression", "Progress"],
+    "specs.pub.aria": ["Publicité — {nom}", "Advertisement: {nom}"],
+    "specs.pub.tag": ["Publicité", "Ad"],
+    "specs.pub.masquer": ["Masquer la publicité", "Hide the ad"],
+    "specs.pub.espace": ["Espace partenaire", "Partner space"],
+    "specs.pub.partenaire": ["Partenaire", "Partner"],
+    "specs.pub.masquerEspace": ["Masquer l'espace partenaire", "Hide the partner space"],
+    "specs.modules.titre": ["Modules complémentaires", "Add-on modules"],
+    "specs.modules.desc": ["Fiches techniques, générations, collections, mystère du jour", "Specifications, generations, collections, daily mystery"],
+    "specs.modules.forcer": ["Forcer la mise à jour des modules", "Force the modules to update"],
+    "specs.modules.forcer.n": ["Si une correction ne semble pas appliquée, ce bouton efface la copie en cache des modules et recharge. Tes prises et tes photos ne sont pas touchées.", "If a fix doesn't seem to apply, this button clears the cached copy of the modules and reloads. Your catches and photos are not affected."],
+    "specs.modules.rattacher": ["Rattacher les voitures non classées", "Match unclassified cars"],
+    "specs.modules.rattacher.n": ["Cherche, parmi tes « Non classé », celles dont le modèle a rejoint le catalogue. Chaque proposition attend ton accord.", "Looks among your “Unclassified” cars for those whose model has joined the catalogue. Each suggestion waits for your approval."],
+    "specs.partage.titre": ["Partage des non classées", "Sharing unclassified cars"],
+    "specs.partage.texte": ["Avec ton accord, les voitures non classées (photo, nom saisi, date — jamais ta position ni tes notes) sont envoyées au créateur de l'app pour l'aider à compléter le catalogue. Ça ne change rien à l'usage de l'app.", "With your consent, unclassified cars (photo, name entered, date; never your location or notes) are sent to the app's creator to help complete the catalogue. It changes nothing about how the app works."],
+    "specs.partage.non": ["Ne pas partager", "Don't share"],
+    "specs.partage.oui": ["Partager", "Share"],
+    "specs.partage.active": ["Partage activé ✓", "Sharing on ✓"],
+    "specs.partage.desactive": ["Partage désactivé", "Sharing off"],
+    "specs.partage.inconnu": ["Pas encore demandé", "Not asked yet"],
+    "specs.recherche": ["Recherche…", "Searching…"],
+    "specs.aucuneCorrespondance": ["Aucune correspondance trouvée", "No match found"],
+    "specs.nettoyage": ["Nettoyage…", "Clearing…"],
+    "specs.rechargement": ["Rechargement…", "Reloading…"],
+    "specs.classer.associer": ["Associer à un modèle du catalogue", "Match to a catalogue model"],
+    "specs.classer.changer": ["Changer de modèle", "Change model"],
+    "specs.classer.titre": ["Associer « {nom} »", "Match “{nom}”"],
+    "specs.commun.fermer": ["Fermer", "Close"],
+    "specs.classer.q": ["Cherche la marque ou le modèle…", "Search for the brand or model…"],
+    "specs.classer.n": ["Tes photos, ta date et ta note sont conservées. Si le modèle est déjà dans ton garage, les deux fiches sont fusionnées.", "Your photos, date and note are kept. If the model is already in your garage, the two cards are merged."],
+    "specs.classer.aucun": ["Aucun modèle ne correspond. Essaie juste la marque.", "No model matches. Try just the brand."],
+    "specs.classer.introuvable": ["Capture introuvable en base. Lance GMSpecs.diagRattachement() pour comprendre.", "Catch not found in storage. Run GMSpecs.diagRattachement() to find out why."],
+    "specs.rat.associer": ["Associer", "Match"],
+    "specs.rat.choisir": ["Choisir…", "Choose…"],
+    "specs.rat.ignorer": ["Ignorer", "Skip"],
+    "specs.rat.titre": [{"one": "{n} voiture non classée peut rejoindre le catalogue", "other": "{n} voitures non classées peuvent rejoindre le catalogue"}, {"one": "{n} unclassified car can join the catalogue", "other": "{n} unclassified cars can join the catalogue"}],
+    "specs.rat.verifie": ["Vérifie chaque proposition : deux modèles peuvent porter un nom très proche sans avoir de rapport. Rien n'est appliqué sans ton accord.", "Check each suggestion: two models can have very similar names without being related. Nothing is applied without your approval."],
+    "specs.rat.enCours": ["Association…", "Matching…"],
+  };
+  const tr = (function () {
+    const G = global.GMI18n;
+    if (G && typeof G.t === 'function' && typeof G.ajouter === 'function') { G.ajouter(TEXTES); return G.t; }
+    let regles = null; try { regles = new Intl.PluralRules('fr-FR'); } catch (_) {}
+    return function (cle, p) {
+      let v = TEXTES[cle] ? TEXTES[cle][0] : cle;
+      if (v && typeof v === 'object') v = v[(regles && p && typeof p.n === 'number') ? regles.select(p.n) : 'other'] || v.other;
+      return p ? String(v).replace(/\{(\w+)\}/g, (m, k) => (p[k] != null ? p[k] : m)) : String(v);
+    };
+  })();
+  const LANGUE = (global.GMI18n && global.GMI18n.langue) || 'fr';
+  const LOCALE = (global.GMI18n && global.GMI18n.locale) || 'fr-FR';
+  /* Libellés que l'app a déjà traduits (catégories, pays) : on les emprunte à son dictionnaire
+     plutôt que d'en tenir une seconde copie. Absents (index.html ancien) : la valeur source. */
+  const cleApp = (cle) => { const G = global.GMI18n; return G && typeof G.aCle === 'function' && G.aCle(cle) ? G.t(cle) : null; };
+  const slug = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  const libCat = (cat) => cleApp('cat.' + slug(cat)) || cat;
+  /* Vocabulaire technique court en anglais (04/12) : architecture, admission, position, transmission,
+     boîte, colonnes « mécanique » et « puissance » des générations. Ce sont des DONNÉES écrites en
+     français ; on ne les recopie pas en anglais (1 500 lignes, et deux copies divergeraient) : on
+     traduit leurs MOTS à l'affichage, par un glossaire ordonné (expressions longues d'abord). Les
+     chiffres ne changent jamais, seule leur notation : virgule décimale → point, « ch » → « PS »
+     (cheval-vapeur métrique : convertir en hp changerait les valeurs). Les notes libres (phrases)
+     restent en français, balisées lang="fr". Testé sur tout le vocabulaire du catalogue
+     (banc-langue.js : aucun mot français connu ne doit survivre). */
+  const L = '(?<![\\p{L}\\d])', R = '(?![\\p{L}])';
+  const mot = (fr) => new RegExp(L + fr + R, 'giu');
+  const TECH_EN = [
+    // expressions (avant les mots qui les composent)
+    ['deux-temps', 'two-stroke'], ['quatre-temps', 'four-stroke'], ['boîte automatique trois rapports', 'three-speed automatic gearbox'],
+    ['passé en position centrale', 'moved to a mid-mounted position'], ['selon la base', 'depending on the base car'], ['américaine', 'American'],
+    /* Expressions relevées par banc-langue.js (05/12) sur TOUT le corpus affiché (générations,
+       motorisations) : sans elles, le mot à mot produisait « VTEC with partir of 1991 »,
+       « freins with disques », « 865 PS with 18 300 rpm ». */
+    ['à partir de', 'from'], ["d'origine motocycliste", 'motorcycle-derived'], ["prolongateur d'autonomie", 'range extender'],
+    ["volant d'inertie", 'flywheel'], ["injection d'eau", 'water injection'], ['à rampe commune', 'common-rail'], ['rampe commune', 'common-rail'],
+    ['freins à disques', 'disc brakes'], ['à commande au tableau de bord', 'with dashboard-mounted shifter'], ['à double allumage', 'twin-spark'],
+    ['double allumage', 'twin-spark'], ['à grosses soupapes', 'with large valves'], ["reconstruit à l'identique", 'faithfully rebuilt'],
+    ['à roulement à billes', 'ball-bearing'], ["à l'export", 'for export'], ["à l'origine", 'originally'], ['celui de la', 'as in the'],
+    ['boîte de transfert', 'transfer case'], ['blocage central', 'centre diff lock'], ['blocages?', (m) => /s$/i.test(m) ? 'diff locks' : 'diff lock'],
+    ['air puis eau', 'air-cooled, then water-cooled'], ['à air', 'air-cooled'], ['à eau', 'water-cooled'], ['(?<=cm³ )air', 'air-cooled'],
+    ['bicylindre à plat', 'flat-twin'], ['bicylindre', 'twin-cylinder'], ['bloc alu(?:minium)?', 'aluminium block'], ['bloc', 'block'],
+    ['en course', 'in race trim'], ['plus de', 'over'], ['en qualification', 'in qualifying'],
+    ['dérivée?s? de la', 'derived from the'], ['moteur central', 'mid-mounted engine'], ['moteur de la', 'engine from the'], ['(?<=\\()de la', 'from the'],
+    ['hybrides? rechargeables?', (m) => /s\s/i.test(m) ? 'plug-in hybrids' : 'plug-in hybrid'], ['rechargeables?', 'plug-in'],
+    ['hybridation légère', 'mild hybrid'], ['micro-hybridation', 'mild hybrid'],
+    ['4 roues motrices et directrices', 'four-wheel drive and steering'], ['4 roues motrices', 'all-wheel drive'], ['4 roues directrices', 'four-wheel steering'],
+    ['roues arrière directrices', 'rear-wheel steering'],
+    ['moteurs? électriques?', (m) => /moteurs/i.test(m) ? 'electric motors' : 'electric motor'],
+    ['quatre roues directrices', 'four-wheel steering'], ["par l'essieu avant", 'via the front axle'], ["par l'essieu arrière", 'via the rear axle'],
+    ["par l'avant", 'via the front'], ["par l'arrière", 'via the rear'], ['transmission directe', 'direct drive'], ['prise directe', 'direct drive'],
+    ['embrayages multiples', 'multiple clutches'], ['embrayage progressif', 'progressive clutch'], ['embrayages?', 'clutch'],
+    ['différentiels?', 'differential'], ['autobloquant', 'limited-slip'], ['vectorisation', 'torque vectoring'], ['répartition', 'distribution'],
+    ['réducteur', 'low range'], ['générateur', 'generator'], ['démarreur', 'starter'], ['essieu', 'axle'], ['à grille', 'gated'],
+    ['hélicoïdal', 'helical'], ['mécaniques?', 'mechanical'], ['électroniques?', 'electronic'], ['actifs?', 'active'], ['active?s', 'active'],
+    ['régulés', 'regulated'], ['sous-évalués', 'understated'], ['annoncés', 'claimed'], ['système', 'system'], ['catalysé', 'with catalyst'],
+    ['deux', 'two'], ['trois', 'three'], ['quatre', 'four'],
+    ['hybrides? légers?', 'mild hybrid'], ['à vilebrequin plat', 'flat-plane crank'], ['vilebrequin plat', 'flat-plane crank'],
+    ['à soupapes latérales', 'side-valve'], ['à haut régime', 'high-revving'], ['haut régime', 'high-revving'], ['à rotor bobiné', 'wound-rotor'],
+    ['récupération cinétique et thermique', 'kinetic and thermal recovery'], ['géométrie variable', 'variable geometry'],
+    ['compresseur volumétrique', 'positive-displacement supercharger'], ['à compresseur', 'supercharged'], ['haute compression', 'high-compression'],
+    ['alliage léger', 'light alloy'], ['4x4 enclenchable', 'part-time 4x4'], ['châssis échelle', 'ladder chassis'],
+    ['selon base', 'depending on base car'], ['moteurs? de moto', 'motorcycle engines'], ["jusqu'au", 'up to the'], ['jusqu’au', 'up to the'],
+    ['en ligne', 'inline'], ['à plat', 'flat'], ['à crabots', 'dog-ring'], ['à double embrayage', 'dual-clutch'],
+    ['central arrière', 'mid-rear'], ['central-arrière', 'mid-rear'], ['avant-central', 'front-mid'], ['central-avant', 'front-mid'], ['avant central', 'front-mid'],
+    ['boîte-pont', 'transaxle'], ['boîte', 'gearbox'], ['manuelle', 'manual'], ['séquentielle', 'sequential'], ['automatique', 'automatic'],
+    ['robotisée', 'automated manual'], ['à variation continue', 'CVT'],
+    ['atmosphérique', 'naturally aspirated'], ['atmo', 'NA'], ['quadriturbo', 'quad-turbo'], ['biturbo', 'twin-turbo'], ['triturbo', 'triple-turbo'],
+    ['compresseur électrique', 'electric supercharger'], ['compresseurs?', 'supercharger'], ['suralimentée?s?', 'supercharged'], ['compressée?s?', 'supercharged'],
+    ['turbodiesel', 'turbodiesel'], ['injection directe', 'direct injection'], ['injection', 'fuel injection'], ['carburateurs?', 'carburettor'],
+    ['bicarburation', 'bi-fuel'], ['méthanol', 'methanol'], ['nitrométhane', 'nitromethane'], ['éthanol', 'ethanol'],
+    ['hybrides?', 'hybrid'], ['électriques?', 'electric'], ['él\\.', 'elec.'],
+    ['essence', 'petrol'], ['GPL', 'LPG'], ['gazole', 'diesel'],
+    ['propulsion', 'RWD'], ['traction', 'FWD'], ['intégrale', 'AWD'], ['permanent', 'permanent'], ['débrayable', 'disengageable'],
+    ['transversale?', 'transverse'], ['longitudinale?', 'longitudinal'], ['centrale?', 'mid-mounted'], ['arrière', 'rear'], ['avant', 'front'],
+    ['cylindres', 'cylinders'], ['cylindre', 'cylinder'], ['soupapes', 'valves'], ['rotatif', 'rotary'], ['birotor', 'twin-rotor'], ['trirotor', 'three-rotor'], ['quadrirotor', 'four-rotor'],
+    ['refroidie? par air', 'air-cooled'], ['refroidie? par eau', 'water-cooled'],
+    ['de série', 'standard'], ['en option', 'optional'],
+    ['dérivée?s?', 'derived'], ['issue?s? de la', 'from'], ['course', 'racing'], ['route', 'road'], ['série', 'production'],
+    ['puis', 'then'], ['jadis', 'formerly'], ['selon', 'depending on'],
+    ['jusqu’à', 'up to'], ["jusqu'à", 'up to'], ['dès', 'from'], ['sauf', 'except'], ['avec', 'with'], ['sans', 'without'], ['sur', 'on'],
+    ['ni', 'nor', 1], ['par', 'by', 1], ['un', 'one', 1], ['une', 'one', 1], ['ET', 'AND', 1], ['Amérique', 'America', 1],
+    ['hémisphérique', 'hemispherical'], ['séquentiel(?:le)?', 'sequential'], ['généralisée?', 'across the range'], ['roues?', 'wheel'],
+    ['préparation', 'tuning'], ['préparée?s?', 'tuned'], ['retravaillée?s?', 'reworked'], ['accouplée?s?', 'coupled'], ['réseau', 'system'],
+    ['méthane', 'methane'], ['hybridée?s?', 'hybridised'], ['volumétrique', 'positive-displacement'], ['co-développée?', 'co-developed'],
+    ['développée?', 'developed'], ['révisée?', 'revised'], ['étroit', 'narrow-angle'], ['vilebrequin', 'crankshaft'], ['bielles', 'con-rods'],
+    ['renforcée?s?', 'reinforced'], ['annoncée?s?', 'announced'], ['dépolluée?', 'emissions-compliant'], ['latérales?', 'side'], ['rapports', 'speeds'],
+    ['châssis', 'chassis'], ['moto', 'motorcycle'],
+    ['et', 'and', 1], ['ou', 'or', 1], ['de', 'of', 1], ['du', 'of the', 1], ['des', 'of the', 1], ['la', 'the', 1], ['le', 'the', 1], ['les', 'the', 1], ['en', 'in', 1],
+    ['cumulée?s?', 'combined'], ['officiel(?:le)?s?', 'official'], ['bridée?s?', 'limited'], ['estimée?s?', 'estimated'], ['environ', 'about'],
+    ['moteurs', 'engines'], ['moteur', 'engine'], ['Gamme', 'Range', 1], ['Historique', 'Classic', 1], ['Moderne', 'Modern', 1],
+    ['1re génération', '1st generation'], ['2e génération', '2nd generation'], ['génération', 'generation'],
+  ].map(([fr, en, sensible]) => [sensible ? new RegExp(L + fr + R, 'gu') : mot(fr), en]);   // 1 : sensible à la casse (« LE », « DE » sont des codes)
+  /* Respecte la casse de la source : « Essence » → « Petrol », « essence » → « petrol ». */
+  const casse = (src, en) => (src[0] && src[0] === src[0].toUpperCase() && src[0] !== src[0].toLowerCase()) ? en.charAt(0).toUpperCase() + en.slice(1) : en;
+  function techEn(v) {
+    if (v == null || v === '') return v;
+    let s = String(v);
+    for (const [re, en] of TECH_EN) s = s.replace(re, (m) => casse(m, typeof en === 'function' ? en(m) : en));
+    /* « à » : régime (« 865 ch à 18 300 tr/min » → at), fourchette (« 5.0 à 7.0 », « 4 cyl. à V8 »,
+       « biturbo à 3.0 turbo » → to), sinon équipement (« à injection » → with). */
+    s = s.replace(/ à (?=[\d\s]+ ?tr\/min)/g, ' at ').replace(/(?<=[\d)]|turbo|cyl\.) à (?=[VW]?\d)/g, ' to ').replace(/(?<![\p{L}])à(?![\p{L}])/gu, 'with')
+         .replace(/(\d) inline/g, 'inline-$1').replace(/\(base ([^)]+)\)/g, '($1-based)').replace(/, base (?=\p{Lu})/gu, ', based on ')
+         .replace(/(\d) cyl\./g, '$1-cyl.')
+         .replace(/(\d),(\d)/g, '$1.$2')
+         .replace(/(\d\+?|[)\]]) ?ch\b/g, (m, a) => a + ' PS').replace(/\bch\/(t|L)\b/g, 'PS/$1').replace(/kg\/ch\b/g, 'kg/PS')
+         .replace(/tr\/min/g, 'rpm').replace(/ex\.(?=\s|$|\))/g, 'built')
+         .replace(/ : /g, ': ').replace(/« /g, '“').replace(/ »/g, '”').replace(/ ;/g, ';').replace(/ !/g, '!').replace(/ \?/g, '?');
+    return s;
+  }
+  /** Valeur technique dans la langue de l'écran (le français est la source : inchangé). */
+  const tech = (v) => (LANGUE === 'en' ? techEn(v) : v);
+  /* Prose restée en français (notes de fiche, notes de génération : 1 300 textes, pas encore
+     traduits) : sur un écran anglais, on la BALISE lang="fr" — lecteurs d'écran et traduction
+     du navigateur savent alors ce qu'ils lisent — au lieu de la faire passer pour de l'anglais. */
+  const langFr = LANGUE === 'fr' ? '' : ' lang="fr"';
+  /* Contenu éditorial traduit (collections, familles de moteurs) : mêmes identifiants que la
+     source ; banc-i18n.js refuse une entrée manquante ou orpheline. */
+  const COLLECS_EN = {
+    "mezger": { n: "The Mezger club", d: "The flat-six with a crankshaft from the Le Mans 962. From the 996 GT3 to the GT2 RS, the engine Porsche fans worship." },
+    "prv": { n: "The PRV tour", d: "Peugeot-Renault-Volvo. The same V6 at Citroën, DeLorean, Alpine, Venturi and Lancia: five brands, no commercial kinship." },
+    "busso": { n: "The Busso choir", d: "Twenty-eight years of Alfa Romeo V6. Often cited as the most melodious six-cylinder ever built." },
+    "rotary": { n: "Rotary Club", d: "The Wankel engine. No pistons, no valves, a sound nothing else makes." },
+    "cinq": { n: "Inline five", d: "The odd one out between the four and the six. An offset firing order, a voice you'd recognise anywhere." },
+    "douze": { n: "Twelve cylinders", d: "V12, W12, flat-12. The luxury of a combustion justified by nothing but pleasure." },
+    "dix": { n: "The V10 clan", d: "A rare architecture, born in Formula 1 and gone with it." },
+    "neufmille": { n: "The 9,000 rpm wall", d: "Nine thousand revs per minute or more. A line very few road engines have crossed." },
+    "atmo": { n: "Last breath", d: "More than 400 PS without any forced induction. A species facing regulatory extinction." },
+    "central": { n: "Engine in the middle", d: "The engine sits between the driver and the rear axle. The racing-car layout, brought to the road." },
+    "arriere": { n: "All at the back", d: "The engine hung out behind the rear axle. Against all dynamic logic, and yet." },
+    "compresseur": { n: "The supercharger era", d: "Mechanical forced induction. No lag, a continuous whine, and unapologetic fuel consumption." },
+    "groupeb": { n: "Group B", d: "1982-1986. Four seasons, no technical limits, and a ban written in blood." },
+    "homolog": { n: "Born to homologate", d: "Built only to win the right to race. Short runs, missing equipment, unreasonable values." },
+    "mille": { n: "The thousand club", d: "A thousand horsepower or more. A bar only a handful of makers have cleared." },
+    "rarissime": { n: "Fewer than five hundred", d: "Total production under five hundred units. Spotting one is pure luck." },
+    "manuelle": { n: "Manual resistance", d: "Three pedals and a lever, on cars built after 2015. A militant choice." },
+    "vilebrequinplat": { n: "Flat-plane crank", d: "Crankpins at 180°. A V8 that screams like a racing V8 instead of rumbling." },
+    "quadri": { n: "Four turbos", d: "Quad-turbo. An engineer's answer to a question nobody asked." },
+    "diesel": { n: "The diesel that wins", d: "Diesel in competition. Audi, then Peugeot, won Le Mans with it, before the rules closed the door." },
+    "hybride": { n: "Cutting-edge hybrids", d: "Electricity in the service of performance, not economy." },
+    "lemans": { n: "Le Mans winners", d: "They won the 24 Hours. All classes, all eras." },
+    "nurburgring": { n: "The Nordschleife lap time", d: "They held a Nürburgring record, in their class or overall." },
+    "grille": { n: "The gated gearbox", d: "A metal lever in an open gate. The most copied and least replaced gesture in motoring." },
+    "escamotables": { n: "Pop-up headlights", d: "Effectively banned since the 2004 pedestrian-safety rules. A whole aesthetic abolished by decree." },
+    "kei": { n: "Kei cars", d: "Capped at 64 PS and 660 cm³ by Japanese law. Constraint as a driver of creativity." },
+    "f1route": { n: "An F1 engine on the road", d: "Engines derived directly from Formula 1, homologated for road use." },
+    "pikespeak": { n: "Pikes Peak", d: "Colorado's hill climb. Twenty kilometres, one hundred and fifty-six bends, four thousand metres of altitude." },
+    "annee": { n: "Car of the Year", d: "Chosen by the European jury. The most coveted title, and sometimes the most debated." },
+    "aeroactive": { n: "Active aerodynamics", d: "Wings, flaps and ducts that move on the go. The car changes shape depending on what you ask of it." },
+    "record": { n: "World speed record", d: "At some point, each held the title of fastest production car in the world." },
+    "carbone": { n: "Carbon monocoque", d: "A carbon-fibre chassis. Born in Formula 1 in 1981, brought to the road by the McLaren F1." },
+    "tonne": { n: "Under a tonne", d: "Less than a thousand kilos. Lightness as a doctrine, not a marketing claim." },
+    "sequentiel": { n: "Sequential turbos", d: "Two turbos taking turns: the small one at low revs, the big one afterwards. Complexity in the service of linearity." },
+    "orphelines": { n: "The orphans", d: "Brands that died, were absorbed or left the market. Every one you spot is a survivor." },
+    "air": { n: "Air-cooled", d: "No radiator, no coolant. A whole mechanical doctrine, killed off by noise and emissions rules." },
+    "papillon": { n: "Gullwing and scissor doors", d: "They open upwards. Sometimes a technical argument, always a theatrical one." },
+    "troisplaces": { n: "Three abreast", d: "The driver in the middle. The McLaren F1 made it famous, but Matra did it twenty years earlier." },
+    "quatredirect": { n: "Four-wheel steering", d: "The rear wheels steer too. Invented in Japan in the 1980s, common again forty years later." },
+    "ferrarihors": { n: "A Ferrari engine, not a Ferrari", d: "Maranello supplied engines to other brands. A Lancia saloon with a 308 V8, a Maserati with an Enzo V12." },
+    "concepts": { n: "Concepts that stayed concepts", d: "Built, driveable, unveiled, and never sold. What could have been." },
+    "proto": { n: "Prototypes that stayed prototypes", d: "Unveiled, driveable, applauded, and never sold. One or two exist, and they're in a museum." },
+    "piste": { n: "Track only", d: "Derived from a road car but never homologated: racing brakes, roll cage, harnesses. They will never drive on an open road." },
+    "transaxle": { n: "Transaxle", d: "The gearbox mounted at the rear axle. Mechanical complexity purely for the sake of weight distribution." },
+  };
+  const MOTEURS_EN = {
+    "2jz": "Cast-iron inline six, famed for handling twice its power without being opened up.",
+    "1jz": "The 2JZ's little 2.5 L brother, king of the rear-wheel-drive Japanese saloon.",
+    "4age": "The sixteen-valve engine of the AE86, built for fifteen years.",
+    "3sgte": "The turbo engine of the Celica GT-Four and MR2, forged in the World Rally Championship.",
+    "2zz": "A cylinder head co-developed with Yamaha. The engine of the Lotus Elise and Exige.",
+    "2gr": "A 3.5 L V6, supercharged at Lotus.",
+    "rb26": "The engine of the R32, R33 and R34 Skyline GT-R.",
+    "sr20": "The engine of the drift scene: Silvia, 180SX, Pulsar GTI-R.",
+    "vq": "Named one of the world's ten best engines fourteen years in a row.",
+    "vr38": "Assembled by hand by a single takumi, whose name is on a plate.",
+    "vg30": "The V6 of the 300ZX, the first mass-market Japanese twin-turbo.",
+    "4g63": "Twenty-three years of Lancer Evo, from the Galant VR-4 to the Evo IX.",
+    "ej": "The flat-four with unequal-length headers: the Subaru rumble.",
+    "13b": "Wankel twin-rotor. No other engine makes this sound.",
+    "kseries": "The VTEC of the Civic Type R and Integra DC5.",
+    "bseries": "The original VTEC: B16B, B18C. More than 115 PS per litre, naturally aspirated.",
+    "f20c": "9,000 rpm and 120 PS/L: the record for naturally aspirated specific output.",
+    "h22": "The four-cylinder of the Prelude VTEC.",
+    "c30": "The NSX's all-aluminium V6, hand-balanced on the Type R.",
+    "mezger": "A crankshaft from the Le Mans 962. The flat-six of the GT3, GT2 and Turbo until 2012.",
+    "prv": "Peugeot-Renault-Volvo. The same V6 at Citroën, DeLorean, Alpine, Venturi and Lancia.",
+    "busso": "Often cited as the most melodious V6 ever built. A twenty-eight-year career.",
+    "vr6": "Six cylinders at 15°, in the space of a four-cylinder.",
+    "ea113": "From the Golf IV GTI to the Audi TT and Leon Cupra R: the engine of a whole generation of tuners.",
+    "ea888": "The VW Group's four-cylinder, from 200 to 310 PS depending on the version.",
+    "audi5": "Firing order 1-2-4-5-3: the sound signature inherited from Group B.",
+    "s54": "Six individual throttle bodies, 8,000 rpm. The engine of the E46 M3 and the Z3 M.",
+    "s65": "A V8 derived from the E60 M5's V10. Rev limit at 8,400 rpm.",
+    "s55": "The twin-turbo inline six of the F80 M3, F82 M4 and M2 Competition.",
+    "s58": "A closed-deck engine derived from the B58. From the G87 M2 to the M4 CSL.",
+    "s63": "The \"hot-inside-V\" twin-turbo V8 of the M5 and X5 M.",
+    "b58": "BMW's turbo inline six, also under the bonnet of the Toyota GR Supra.",
+    "m156": "The last great naturally aspirated 6.2 L V8 designed by AMG.",
+    "m177": "A 4.0 twin-turbo V8 with its turbos nestled in the V. From the C63 to the Aston Vantage.",
+    "m139": "421 PS from 2.0 L: a record still unmatched for a production four-cylinder.",
+    "v12amg": "The Mercedes V12 that has powered every Pagani since 1999.",
+    "ls": "From the C5 Corvette's LS1 to the C8 Z06's flat-plane-crank LT6.",
+    "hemi": "Hemispherical chambers. From the 1964 426 to the Hellcats' supercharged 6.2.",
+    "coyote": "The V8 of modern Mustang GTs.",
+    "yb": "The engine of the Sierra and Escort Cosworth. More than 500 PS in Group A.",
+    "ecoboost23": "From the Focus RS Mk3 to the Mustang, by way of the Ranger Raptor.",
+    "dfv": "155 Grand Prix wins. The most successful F1 engine in history.",
+    "kseries_rover": "The light engine of the first Lotus Elise.",
+    "w16": "Four turbos, sixteen cylinders, ten radiators. From the Veyron to the Chiron.",
+    "flat12": "Twelve horizontally opposed cylinders. A very low centre of gravity, an enormous footprint.",
+    "w12": "Two VR6s side by side. Bentley, Audi and Volkswagen shared it for twenty-one years.",
+    "v6maserati": "The V6 of the Merak, also under the bonnet of the Citroën SM and the Ligier JS2.",
+    "xk": "Double overhead camshafts as early as 1949. Five Le Mans wins.",
+    "v12tdi": "The only V12 diesel in motoring history. Audi won Le Mans with it in the R10, then put it in a production Q7; Peugeot answered with the 908's V12 HDi.",
+    "v8amerique": "The Anglo-Italian recipe: a European chassis and a big, cheap, indestructible American V8.",
+  };
+  const MOTEURS_NOM_EN = {
+    "v8amerique": "American V8 under a European bonnet",
+  };
+  const collecLoc = (c) => (LANGUE === 'en' && c && COLLECS_EN[c.id]) ? COLLECS_EN[c.id] : { n: c && c.n, d: c && c.d };
+  const nomMoteur = (f) => (LANGUE === 'en' && MOTEURS_NOM_EN[f.c]) || f.n;
+  const descMoteur = (f) => (LANGUE === 'en' && MOTEURS_EN[f.c]) || f.d;
 
   /* ======================================================================
      1. DICTIONNAIRE DES CHAMPS
@@ -30,16 +415,16 @@
      ====================================================================== */
 
   const CHAMPS = {
-    ch      : { lib: 'Puissance',        u: 'ch',      sens:  1 },
-    tr      : { lib: 'à',                u: 'tr/min',  sens:  0 },
-    nm      : { lib: 'Couple',           u: 'Nm',      sens:  1 },
-    nmTr    : { lib: 'à',                u: 'tr/min',  sens:  0 },
-    kg      : { lib: 'Masse',            u: 'kg',      sens: -1 },
-    cyl     : { lib: 'Cylindrée',        u: 'L',       sens:  0 },
-    rupteur : { lib: 'Zone rouge',       u: 'tr/min',  sens:  1 },
-    v       : { lib: 'Vitesse max',      u: 'km/h',    sens:  1 },
-    acc     : { lib: '0 à 100 km/h',     u: 's',       sens: -1 },
-    prod    : { lib: 'Production',       u: 'ex.',     sens: -1 }
+    ch      : { lib: tr('specs.champ.ch'),      u: tr('specs.u.ch'),     sens:  1 },
+    tr      : { lib: tr('specs.champ.a'),       u: tr('specs.u.trmin'),  sens:  0 },
+    nm      : { lib: tr('specs.champ.nm'),      u: 'Nm',                 sens:  1 },
+    nmTr    : { lib: tr('specs.champ.a'),       u: tr('specs.u.trmin'),  sens:  0 },
+    kg      : { lib: tr('specs.champ.kg'),      u: 'kg',                 sens: -1 },
+    cyl     : { lib: tr('specs.champ.cyl'),     u: 'L',                  sens:  0 },
+    rupteur : { lib: tr('specs.champ.rupteur'), u: tr('specs.u.trmin'),  sens:  1 },
+    v       : { lib: tr('specs.champ.v'),       u: 'km/h',               sens:  1 },
+    acc     : { lib: tr('specs.champ.acc'),     u: 's',                  sens: -1 },
+    prod    : { lib: tr('specs.champ.prod'),    u: tr('specs.u.ex'),     sens: -1 }
   };
 
   /* Indicateurs dérivés — calculés, jamais stockés. */
@@ -47,26 +432,26 @@
     /* `dep` : les champs dont le ratio est calculé. Un ratio hérite de
        l'incertitude de ses entrées — kg/ch d'une masse « ≈ » est lui aussi
        approximatif, et l'afficher ferme contredirait §4.1. */
-    kgch : { lib: 'Poids / puissance',   u: 'kg/ch',   sens: -1, dec: 2, dep: ['kg', 'ch'],
+    kgch : { lib: tr('specs.derive.kgch'), u: tr('specs.u.kgch'),   sens: -1, dec: 2, dep: ['kg', 'ch'],
              calc: f => f.kg && f.ch ? f.kg / f.ch : null },
-    chT  : { lib: 'Puissance / tonne',   u: 'ch/t',    sens:  1, dec: 0, dep: ['kg', 'ch'],
+    chT  : { lib: tr('specs.derive.chT'), u: tr('specs.u.chT'),    sens:  1, dec: 0, dep: ['kg', 'ch'],
              calc: f => f.kg && f.ch ? f.ch / f.kg * 1000 : null },
-    chL  : { lib: 'Puissance spécifique',u: 'ch/L',    sens:  1, dec: 0, dep: ['cyl', 'ch'],
+    chL  : { lib: tr('specs.derive.chL'), u: tr('specs.u.chL'),    sens:  1, dec: 0, dep: ['cyl', 'ch'],
              calc: f => f.cyl && f.ch ? f.ch / f.cyl : null },
-    nmL  : { lib: 'Couple spécifique',   u: 'Nm/L',    sens:  1, dec: 0, dep: ['cyl', 'nm'],
+    nmL  : { lib: tr('specs.derive.nmL'), u: 'Nm/L',    sens:  1, dec: 0, dep: ['cyl', 'nm'],
              calc: f => f.cyl && f.nm ? f.nm / f.cyl : null },
-    kgnm : { lib: 'Poids / couple',      u: 'kg/Nm',   sens: -1, dec: 2, dep: ['kg', 'nm'],
+    kgnm : { lib: tr('specs.derive.kgnm'), u: 'kg/Nm',   sens: -1, dec: 2, dep: ['kg', 'nm'],
              calc: f => f.kg && f.nm ? f.kg / f.nm : null }
   };
 
   /* Rareté dérivée du volume de production, échelle logarithmique.
      Les paliers suivent tes cinq niveaux existants. */
   const PALIERS_RARETE = [
-    { max: 150,      cle: 'legendaire', lib: 'Légendaire' },
-    { max: 1500,     cle: 'epique',     lib: 'Épique'     },
-    { max: 15000,    cle: 'rare',       lib: 'Rare'       },
-    { max: 250000,   cle: 'peucommun',  lib: 'Peu commun' },
-    { max: Infinity, cle: 'commun',     lib: 'Commun'     }
+    { max: 150,      cle: 'legendaire', lib: tr('specs.rarete.legendaire') },
+    { max: 1500,     cle: 'epique',     lib: tr('specs.rarete.epique') },
+    { max: 15000,    cle: 'rare',       lib: tr('specs.rarete.rare') },
+    { max: 250000,   cle: 'peucommun',  lib: tr('specs.rarete.peucommun') },
+    { max: Infinity, cle: 'commun',     lib: tr('specs.rarete.commun') }
   ];
 
   /* ======================================================================
@@ -3722,7 +4107,7 @@
     (f.flou.includes(champ) || (DERIVES[champ]?.dep || []).some(c => f.flou.includes(c)));
 
   function fmtNombre(v, dec = 0) {
-    return v.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    return v.toLocaleString(LOCALE, { minimumFractionDigits: dec, maximumFractionDigits: dec });
   }
 
   /** Valeur formatée, préfixée de « ≈ » si la fiche la déclare incertaine. */
@@ -3741,12 +4126,12 @@
   /** Phrase de signature mécanique — construite, pas stockée. */
   function signature(f) {
     const bouts = [];
-    if (f.arch) bouts.push(f.arch);
-    if (f.adm) bouts.push(f.adm);
+    if (f.arch) bouts.push(tech(f.arch));
+    if (f.adm) bouts.push(tech(f.adm));
     let s = bouts.join(' ');
-    if (f.rupteur) s += `, rupteur à ${fmtNombre(f.rupteur)} tr/min`;
-    if (f.pos) s += ` · moteur ${f.pos}`;
-    if (f.tx) s += ` · ${f.tx}`;
+    if (f.rupteur) s += tr('specs.sig.rupteur', { n: fmtNombre(f.rupteur) });
+    if (f.pos) s += tr('specs.sig.moteur', { pos: tech(f.pos) });
+    if (f.tx) s += ` · ${tech(f.tx)}`;
     return s || null;
   }
 
@@ -10675,9 +11060,9 @@
         nbMotos += gen.m.length;
         const motos = gen.m.map(([nom, meca, ch, tx, note]) => `
           <div class="gm">
-            <div class="gm-t"><b>${esc(nom)}</b><span>${esc(ch)}</span></div>
-            <p>${esc(meca)}${tx ? ' · ' + esc(tx) : ''}</p>
-            ${note ? `<small>${esc(note)}</small>` : ''}
+            <div class="gm-t"><b>${esc(nom)}</b><span>${esc(tech(ch))}</span></div>
+            <p>${esc(tech(meca))}${tx ? ' · ' + esc(tech(tx)) : ''}</p>
+            ${note ? `<small${langFr}>${esc(note)}</small>` : ''}
           </div>`).join('');
         return `<div class="gg gg-d">
           <div class="gg-tete"><b>${esc(gen.c)}</b><i>${esc(gen.a)}</i></div>
@@ -10691,16 +11076,16 @@
         <b>${esc(code)}</b>
         <div class="gt">
           <i>${esc(an)}</i>
-          <p>${esc([meca, ch].filter(Boolean).join(' · '))}</p>
-          ${note ? `<small>${esc(note)}</small>` : ''}
+          <p>${esc([meca, ch].filter(Boolean).map(tech).join(' · '))}</p>
+          ${note ? `<small${langFr}>${esc(note)}</small>` : ''}
         </div>
       </div>`;
     }).join('');
 
     const detaille = g.some(x => x && !Array.isArray(x) && Array.isArray(x.m));
     return `<div class="gsp gsp-gens">
-      <div class="gsp-h"><span>Générations &amp; motorisations</span>
-        <em>${g.length} gén.${detaille ? ` · ${nbMotos} version${nbMotos > 1 ? 's' : ''}` : ''}</em></div>
+      <div class="gsp-h"><span>${tr('specs.gens.titre')}</span>
+        <em>${tr('specs.gens.n', { n: g.length })}${detaille ? tr('specs.gens.versions', { n: nbMotos }) : ''}</em></div>
       ${lignes}
     </div>`;
   }
@@ -10736,8 +11121,8 @@
     return `<div class="gsp">
       ${distinctionsHTML(idCatalogue)}
       <div class="gsp-h">
-        <span>Fiche technique</span>
-        ${f.surnom ? `<em>« ${esc(f.surnom)} »</em>` : ''}
+        <span>${tr('specs.fiche.titre')}</span>
+        ${f.surnom ? `<em${langFr}>${LANGUE === 'fr' ? `« ${esc(f.surnom)} »` : `“${esc(f.surnom)}”`}</em>` : ''}
       </div>
 
       ${signature(f) ? `<p class="gsp-sig">${esc(signature(f))}</p>` : ''}
@@ -10745,16 +11130,16 @@
       ${rows ? `<div class="specs specs-info">${rows}</div>` : ''}
 
       ${r ? `<div class="gsp-rar" style="color:var(${RAR_VAR[r.cle]});border-color:color-mix(in srgb,var(${RAR_VAR[r.cle]}) 40%,transparent)"
-              title="Palier dérivé du volume de production : ${esc(r.lib)}">
-              ${fmtNombre(f.prod)} exemplaire${f.prod > 1 ? 's' : ''} produit${f.prod > 1 ? 's' : ''}</div>` : ''}
+              title="${esc(tr('specs.fiche.palier', { palier: r.lib }))}">
+              ${tr('specs.fiche.produits', { n: f.prod, nombre: fmtNombre(f.prod) })}</div>` : ''}
 
       ${f.son ? `<div class="fact" style="border-left-color:var(--peucommun)">
-                   <div class="fact-k" style="color:var(--peucommun)">Signature sonore</div>
-                   <p>${esc(f.son)}</p></div>` : ''}
+                   <div class="fact-k" style="color:var(--peucommun)">${tr('specs.fiche.son')}${langFr ? tr('specs.fiche.enFrancais') : ''}</div>
+                   <p${langFr}>${esc(f.son)}</p></div>` : ''}
 
-      ${f.note ? `<div class="fact"><div class="fact-k">À savoir</div><p>${esc(f.note)}</p></div>` : ''}
+      ${f.note ? `<div class="fact"><div class="fact-k">${tr('specs.fiche.aSavoir')}${langFr ? tr('specs.fiche.enFrancais') : ''}</div><p${langFr}>${esc(f.note)}</p></div>` : ''}
 
-      ${flous.length ? `<p class="gsp-flou">Valeurs approximatives (≈) : ${esc(flous.join(', ').toLowerCase())}.</p>` : ''}
+      ${flous.length ? `<p class="gsp-flou">${esc(tr('specs.fiche.flou', { liste: flous.join(', ').toLowerCase() }))}</p>` : ''}
     </div>`;
   }
 
@@ -10958,13 +11343,13 @@
     if (!fam.length) return '';
     const blocs = fam.map(f => `
       <details class="gmm">
-        <summary><b>${esc(f.n)}</b><span>${f.autres.length} autre${f.autres.length > 1 ? 's' : ''}</span></summary>
-        <p class="gmm-d">${esc(f.d)}</p>
+        <summary><b>${esc(nomMoteur(f))}</b><span>${tr('specs.moteurs.autres', { n: f.autres.length })}</span></summary>
+        <p class="gmm-d">${esc(descMoteur(f))}</p>
         <div class="gmm-l">${f.autres.map(a =>
           `<button data-car="${esc(a.id)}">${esc(a.nom)}</button>`).join('')}</div>
       </details>`).join('');
     return `<div class="gsp gsp-mot">
-      <div class="gsp-h"><span>Le même bloc ailleurs</span><em>${fam.length}</em></div>
+      <div class="gsp-h"><span>${tr('specs.moteurs.titre')}</span><em>${fam.length}</em></div>
       ${blocs}
     </div>`;
   }
@@ -11409,18 +11794,14 @@
     const el = document.createElement('div');
     el.id = 'gpt-ask';
     el.innerHTML = `<div class="gpt-box">
-      <b>Aider à compléter le catalogue ?</b>
-      <p>Tu as ${nbEnAttente} voiture${nbEnAttente > 1 ? 's' : ''} non classée${nbEnAttente > 1 ? 's' : ''}.
-      Si tu es d'accord, la <strong>photo</strong>, le <strong>nom saisi</strong> et la
-      <strong>date</strong> seront envoyés au créateur de l'app pour qu'il évalue si le
-      modèle mérite d'être ajouté au catalogue.</p>
-      <p class="gpt-min">Jamais ta position. Jamais tes notes personnelles. Rien n'est
-      ajouté au catalogue sans qu'il vérifie d'abord.</p>
-      <p class="gpt-min">Ton choix ne change rien à l'usage de l'app, et se modifie à
-      tout moment dans Réglages.</p>
+      <b>${tr('specs.part.q')}</b>
+      <p>${tr('specs.part.n', { n: nbEnAttente })}
+      ${tr('specs.part.texte')}</p>
+      <p class="gpt-min">${tr('specs.part.jamais')}</p>
+      <p class="gpt-min">${tr('specs.part.choix')}</p>
       <div class="gpt-ra">
-        <button class="btn" data-gpt="refuse">Non merci</button>
-        <button class="btn red" data-gpt="accepte">J'autorise</button>
+        <button class="btn" data-gpt="refuse">${tr('specs.part.non')}</button>
+        <button class="btn red" data-gpt="accepte">${tr('specs.part.oui')}</button>
       </div></div>`;
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-gpt]'); if (!b) return;
@@ -12631,7 +13012,7 @@
     for (const c of COLLECS) {
       const membres = [];
       for (const id of ids) { try { if (c.t(id)) membres.push(id); } catch (_) {} }
-      if (membres.length >= 2) out.push({ ...c, membres });
+      if (membres.length >= 2) out.push({ ...c, ...collecLoc(c), membres });   // titre et texte dans la langue de l'écran
     }
     return (_collecsCache = out.sort((a, b) => b.membres.length - a.membres.length));
   }
@@ -12644,7 +13025,7 @@
        ouvrent donc la fiche du modèle sans qu'aucun écouteur soit ajouté ici.
        On se branche sur le mécanisme existant plutôt que d'en créer un second. */
     const puces = c.membres
-      .sort((a, b) => (possedes.has(b) - possedes.has(a)) || nomCatalogue(a).localeCompare(nomCatalogue(b)))
+      .sort((a, b) => (possedes.has(b) - possedes.has(a)) || nomCatalogue(a).localeCompare(nomCatalogue(b), LOCALE))
       .map(id => `<button class="gcl-p${possedes.has(id) ? ' on' : ''}" data-car="${esc(id)}">${esc(nomCatalogue(id))}</button>`)
       .join('');
     return `<details class="gcl${complet ? ' fait' : ''}">
@@ -12665,10 +13046,10 @@
     const finies = l.filter(c => c.membres.every(id => possedes.has(id))).length;
     return `<div class="section panel gcl-wrap">
       <div class="gcl-head">
-        <div class="h2">Collections mécaniques</div>
-        <span>${finies}/${l.length} bouclées · ${acquis}/${totalM} pièces</span>
+        <div class="h2">${tr('specs.collec.titre')}</div>
+        <span>${tr('specs.collec.compte', { finies, total: l.length, acquis, pieces: totalM })}</span>
       </div>
-      <p class="gcl-intro">Ton catalogue range par marque et par pays. Un passionné range par architecture. Voici l'autre classement.</p>
+      <p class="gcl-intro">${tr('specs.collec.intro')}</p>
       ${l.map(c => carteCollec(c, possedes)).join('')}
     </div>`;
   }
@@ -12715,13 +13096,13 @@
      ====================================================================== */
 
   const PALMARES = [
-    { c:'kgch',  lib:'meilleur rapport poids/puissance', sens:-1, val:f => deriver(f).kgch },
-    { c:'chT',   lib:'puissance par tonne',              sens: 1, val:f => deriver(f).chT  },
-    { c:'chL',   lib:'puissance spécifique',             sens: 1, val:f => deriver(f).chL  },
-    { c:'kg',    lib:'plus légère',                      sens:-1, val:f => f.kg            },
-    { c:'ch',    lib:'plus puissante',                   sens: 1, val:f => f.ch            },
-    { c:'rupteur', lib:'plus haut régime',               sens: 1, val:f => f.rupteur       },
-    { c:'prod',  lib:'plus rare',                        sens:-1, val:f => f.prod          },
+    { c:'kgch',  lib:tr('specs.palm.kgch'), sens:-1, val:f => deriver(f).kgch },
+    { c:'chT',   lib:tr('specs.palm.chT'), sens: 1, val:f => deriver(f).chT  },
+    { c:'chL',   lib:tr('specs.palm.chL'), sens: 1, val:f => deriver(f).chL  },
+    { c:'kg',    lib:tr('specs.palm.kg'), sens:-1, val:f => f.kg            },
+    { c:'ch',    lib:tr('specs.palm.ch'), sens: 1, val:f => f.ch            },
+    { c:'rupteur', lib:tr('specs.palm.rupteur'), sens: 1, val:f => f.rupteur       },
+    { c:'prod',  lib:tr('specs.palm.prod'), sens:-1, val:f => f.prod          },
   ];
 
   let _palmCache = null;
@@ -12743,7 +13124,7 @@
     return (_palmCache = out);
   }
 
-  const ORDINAUX = ['', '', '2ᵉ', '3ᵉ'];
+  const ORDINAUX = ['', '', tr('specs.palm.2'), tr('specs.palm.3')];
 
   function distinctionsHTML(idCatalogue) {
     const cle = MAP[idCatalogue];
@@ -12754,8 +13135,8 @@
       const rang = cl[p.c].indexOf(cle);
       if (rang < 0 || rang > 2 || cl[p.c].length < 12) continue;
       mentions.push(rang === 0
-        ? `<span class="gdi or">🏆 ${esc(p.lib)} du catalogue</span>`
-        : `<span class="gdi">${ORDINAUX[rang + 1]} ${esc(p.lib)}</span>`);
+        ? `<span class="gdi or">${esc(tr('specs.palm.premier', { lib: p.lib }))}</span>`
+        : `<span class="gdi">${esc(tr('specs.palm.rang', { rang: ORDINAUX[rang + 1], lib: p.lib }))}</span>`);
     }
     if (!mentions.length) return '';
     return `<div class="gdi-l">${mentions.join('')}</div>`;
@@ -12982,17 +13363,17 @@
       return a < b ? { e: '🔼', t: '↑' } : { e: '🔽', t: '↓' };
     };
     return [
-      { k: 'Marque',  v: prop.marque || '?',
+      { k: 'marque',  v: prop.marque || '?',
         ...(vide(prop.marque, sol.marque) ? { e: '⬜', t: '?' } : eq(prop.marque, sol.marque) ? { e: '🟩', t: '=' } : { e: '⬛', t: '≠' }) },
-      { k: 'Pays',    v: prop.pays || '?',
+      { k: 'pays',    v: prop.pays || '?',
         ...(vide(prop.pays, sol.pays)     ? { e: '⬜', t: '?' } : eq(prop.pays, sol.pays)     ? { e: '🟩', t: '=' } : { e: '⬛', t: '≠' }) },
-      { k: 'Archi',   v: prop.archi || '?',
+      { k: 'archi',   v: prop.archi || '?',
         ...(vide(prop.archi, sol.archi)   ? { e: '⬜', t: '?' } : eq(prop.archi, sol.archi)   ? { e: '🟩', t: '=' } : { e: '⬛', t: '≠' }) },
       /* Décennie plutôt qu'année : deviner « 1987 » au lieu de « 1985 » n'a
          aucun intérêt ludique, et la tolérance rend la déduction possible. */
-      { k: 'Époque',  v: prop.annee ? `${Math.floor(prop.annee / 10) * 10}s` : '?', ...fleche(prop.annee, sol.annee, 5) },
-      { k: 'Puissance', v: prop.ch ? `${prop.ch} ch` : '?', ...fleche(prop.ch, sol.ch, Math.max(15, sol.ch * 0.08)) },
-      { k: 'Rareté',  v: ORDRE_RARETE[prop.rarete], ...fleche(prop.rarete, sol.rarete, 0) },
+      { k: 'epoque',  v: prop.annee ? `${Math.floor(prop.annee / 10) * 10}s` : '?', ...fleche(prop.annee, sol.annee, 5) },
+      { k: 'puissance', v: prop.ch || '?', ...fleche(prop.ch, sol.ch, Math.max(15, sol.ch * 0.08)) },
+      { k: 'rarete',  v: ORDRE_RARETE[prop.rarete], ...fleche(prop.rarete, sol.rarete, 0) },
     ];
   }
 
@@ -13001,12 +13382,12 @@
   function indicesDe(sol) {
     const dec = Math.floor(sol.annee / 10) * 10;
     return [
-      { t: 'Catégorie',    v: sol.cat || '—' },
-      { t: 'Époque',       v: `années ${dec}` },
-      { t: 'Architecture', v: sol.archi },
-      { t: 'Pays',         v: sol.pays },
-      { t: 'Puissance',    v: `environ ${Math.round(sol.ch / 25) * 25} ch` },
-      { t: 'Initiales',    v: `${sol.marque[0]}. ${sol.modele[0]}.` },
+      { t: tr('specs.mys.k.categorie'),    v: sol.cat ? libCat(sol.cat) : '—' },
+      { t: tr('specs.mys.k.epoque'),       v: tr('specs.mys.annees', { dec }) },
+      { t: tr('specs.mys.k.architecture'), v: tech(sol.archi) },
+      { t: tr('specs.mys.k.pays'),         v: sol.pays },
+      { t: tr('specs.mys.k.puissance'),    v: tr('specs.mys.environ', { n: Math.round(sol.ch / 25) * 25 }) },
+      { t: tr('specs.mys.k.initiales'),    v: `${sol.marque[0]}. ${sol.modele[0]}.` },
     ];
   }
 
@@ -13085,8 +13466,8 @@
     const n = numeroMystere();
     const score = MYS.etat.gagne ? `${MYS.etat.essais.length}/6` : 'X/6';
     const grille = MYS.etat.essais.map(e => e.cases.map(c => c.e).join('')).join('\n');
-    return `Garage Manifest — Mystère #${n} : ${score}\n${grille}\n` +
-           (MYS.serie > 1 ? `Série en cours : ${MYS.serie} 🔥\n` : '');
+    return `${tr('specs.mys.partage', { n, score })}\n${grille}\n` +
+           (MYS.serie > 1 ? `${tr('specs.mys.partageSerie', { n: MYS.serie })}\n` : '');
   }
 
   /* --- Interface -------------------------------------------------------- */
@@ -13102,6 +13483,21 @@
       .slice(0, 7);
   }
 
+  /* Cases du mystère : la partie du jour est ENREGISTRÉE (IndexedDB). Avant le 04/12, chaque case
+     portait son libellé en français (« Marque ») ; elle porte désormais une clé neutre (« marque »).
+     L'affichage accepte les deux : une partie commencée avant la mise à jour se relit, dans
+     n'importe quelle langue. La valeur suit la même règle (puissance en nombre, ou « 250 ch »). */
+  const ANCIENNES_CASES = { 'Marque': 'marque', 'Pays': 'pays', 'Archi': 'archi', 'Époque': 'epoque', 'Puissance': 'puissance', 'Rareté': 'rarete' };
+  const cleCase = (k) => ANCIENNES_CASES[k] || k;
+  const libCase = (k) => { const c = cleCase(k); return TEXTES['specs.mys.k.' + c] ? tr('specs.mys.k.' + c) : k; };
+  function valCase(c) {
+    const k = cleCase(c.k), v = c.v;
+    if (v == null || v === '?') return '?';
+    if (k === 'puissance' && typeof v === 'number') return tr('specs.mys.ch', { n: v });
+    if (k === 'rarete' && TEXTES['specs.rarete.' + v]) return tr('specs.rarete.' + v);
+    if (k === 'archi' || k === 'puissance') return tech(v);
+    return v;
+  }
   function mystereHTML() {
     if (!MYS.pret || !MYS.sol) return '';
     const e = MYS.etat, n = numeroMystere();
@@ -13112,7 +13508,7 @@
         <div class="gmy-n">${esc(x.nom)}</div>
         <div class="gmy-c">${x.cases.map(c => `
           <span class="gmy-k" data-e="${c.e === '🟩' ? 'ok' : (c.e === '⬛' ? 'no' : 'pp')}">
-            <i>${esc(c.k)}</i><b>${esc(String(c.v ?? '?'))}</b>
+            <i>${esc(libCase(c.k))}</i><b>${esc(String(valCase(c)))}</b>
             ${c.t === '↑' || c.t === '↓' ? `<u>${c.t}</u>` : ''}
           </span>`).join('')}</div>
       </div>`).join('');
@@ -13124,33 +13520,33 @@
 
     const saisie = e.fini ? '' : `
       <div class="gmy-s">
-        <input id="gmy-q" placeholder="Quelle voiture ? — tape une marque…" autocomplete="off" />
+        <input id="gmy-q" placeholder="${tr('specs.mys.saisie')}" autocomplete="off" />
         <div class="gmy-sug" id="gmy-sug"></div>
       </div>`;
 
     const fin = e.fini ? `
       <div class="gmy-fin ${e.gagne ? 'ok' : 'ko'}">
-        <b>${e.gagne ? `Trouvé en ${e.essais.length} essai${e.essais.length > 1 ? 's' : ''} !` : 'Raté pour aujourd\'hui'}</b>
-        <span>C'était la <strong>${esc(MYS.sol.marque)} ${esc(MYS.sol.modele)}</strong></span>
+        <b>${e.gagne ? tr('specs.mys.trouve', { n: e.essais.length }) : tr('specs.mys.rate')}</b>
+        <span>${tr('specs.mys.cetait', { voiture: `<strong>${esc(MYS.sol.marque)} ${esc(MYS.sol.modele)}</strong>` })}</span>
         <div class="gmy-fa">
-          <button class="btn" data-my="fiche">Voir la fiche</button>
-          <button class="btn red" data-my="partage">Partager</button>
+          <button class="btn" data-my="fiche">${tr('specs.mys.voirFiche')}</button>
+          <button class="btn red" data-my="partage">${tr('specs.mys.partager')}</button>
         </div>
         <div class="gmy-st">
-          <span><b>${MYS.joues || 0}</b>jouées</span>
-          <span><b>${MYS.joues ? Math.round((MYS.gagnes || 0) / MYS.joues * 100) : 0}%</b>réussite</span>
-          <span><b>${MYS.serie}</b>série</span>
-          <span><b>${MYS.meilleure}</b>record</span>
+          <span><b>${MYS.joues || 0}</b>${tr('specs.mys.jouees')}</span>
+          <span><b>${MYS.joues ? Math.round((MYS.gagnes || 0) / MYS.joues * 100) : 0}%</b>${tr('specs.mys.reussite')}</span>
+          <span><b>${MYS.serie}</b>${tr('specs.mys.serie')}</span>
+          <span><b>${MYS.meilleure}</b>${tr('specs.mys.record')}</span>
         </div>
-        <p class="gmy-demain">Nouveau mystère à minuit.</p>
+        <p class="gmy-demain">${tr('specs.mys.demain')}</p>
       </div>` : '';
 
     return `<div class="section panel gmy-wrap">
       <div class="gmy-head">
-        <div class="h2">Le mystère du jour</div>
-        <span>#${n} · ${e.fini ? (e.gagne ? '✓' : '✗') : `${restants} essai${restants > 1 ? 's' : ''}`}${MYS.serie ? ` · série ${MYS.serie} 🔥` : ''}</span>
+        <div class="h2">${tr('specs.mys.titre')}</div>
+        <span>#${n} · ${e.fini ? (e.gagne ? '✓' : '✗') : tr('specs.mys.essais', { n: restants })}${MYS.serie ? tr('specs.mys.serieN', { n: MYS.serie }) : ''}</span>
       </div>
-      <p class="gmy-intro">Une voiture du catalogue, la même pour tout le monde. Chaque proposition te dit ce qui colle et ce qui ne colle pas.</p>
+      <p class="gmy-intro">${tr('specs.mys.intro')}</p>
       ${indices}
       ${lignes}
       ${saisie}
@@ -13207,7 +13603,7 @@
         const t = partageMystere();
         if (navigator.share) navigator.share({ text: t }).catch(() => {});
         else navigator.clipboard?.writeText(t).then(() => {
-          b.textContent = 'Copié ✓'; setTimeout(() => { b.textContent = 'Partager'; }, 1800);
+          b.textContent = tr('specs.copie'); setTimeout(() => { b.textContent = tr('specs.mys.partager'); }, 1800);
         }).catch(() => {});
       }
     });
@@ -13241,7 +13637,7 @@
     const b = document.createElement('button');
     b.className = 'gsup-btn';
     b.type = 'button';
-    b.title = 'Supprimer cette photo';
+    b.title = tr('specs.photo.supprimer');
     b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
     b.addEventListener('click', async (e) => {
       e.stopPropagation();
@@ -13323,8 +13719,8 @@
     const b = document.createElement('button');
     b.className = 'genr-btn';
     b.type = 'button';
-    b.title = 'Enregistrer cette photo sur le téléphone';
-    b.setAttribute('aria-label', 'Enregistrer cette photo sur le téléphone');
+    b.title = tr('specs.photo.enregistrer');
+    b.setAttribute('aria-label', tr('specs.photo.enregistrer'));
     b.innerHTML = ICONE_ENR;
     b.addEventListener('click', async (e) => {
       e.stopPropagation();
@@ -13338,8 +13734,8 @@
       if (!r.ok) return;
       // Retour visible là où le doigt vient de toucher (leçon F-9 : un message hors de l'écran n'existe pas).
       b.classList.add('genr-ok'); b.innerHTML = ICONE_OK;
-      b.setAttribute('aria-label', r.voie === 'partage' ? 'Photo partagée' : 'Photo téléchargée');
-      setTimeout(() => { b.classList.remove('genr-ok'); b.innerHTML = ICONE_ENR; b.setAttribute('aria-label', 'Enregistrer cette photo sur le téléphone'); }, 1800);
+      b.setAttribute('aria-label', r.voie === 'partage' ? tr('specs.photo.partagee') : tr('specs.photo.telechargee'));
+      setTimeout(() => { b.classList.remove('genr-ok'); b.innerHTML = ICONE_ENR; b.setAttribute('aria-label', tr('specs.photo.enregistrer')); }, 1800);
     });
     hero.appendChild(b);
   }
@@ -13393,7 +13789,7 @@
      plutôt que de refuser en silence. */
   function signalerDernierePhoto(bouton) {
     const t0 = bouton.title;
-    bouton.title = 'Dernière photo — utilise la corbeille pour retirer la voiture';
+    bouton.title = tr('specs.photo.derniere');
     bouton.classList.add('gsup-non');
     setTimeout(() => { bouton.title = t0; bouton.classList.remove('gsup-non'); }, 2600);
   }
@@ -13429,7 +13825,7 @@
     const b = document.createElement('button');
     b.className = 'gfl-ouvrir';
     b.type = 'button';
-    b.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 8v8M11 8v8M15 8v8"/></svg><span>Flouter la plaque</span>';
+    b.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 8v8M11 8v8M15 8v8"/></svg><span>' + tr('specs.flou.bouton') + '</span>';
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       const hv = document.querySelector('#overlay .detail-hero') || hero;
@@ -13448,16 +13844,16 @@
     ov.id = 'gfl-full';
     ov.innerHTML = `
       <div class="gcz-top">
-        <button class="gcz-x" type="button" data-gfl="annul" aria-label="Annuler">✕</button>
-        <b>Flouter la plaque</b>
-        <button class="gcz-ok" type="button" data-gfl="ok" disabled>Valider</button>
+        <button class="gcz-x" type="button" data-gfl="annul" aria-label="${tr('specs.commun.annuler')}">✕</button>
+        <b>${tr('specs.flou.bouton')}</b>
+        <button class="gcz-ok" type="button" data-gfl="ok" disabled>${tr('specs.commun.valider')}</button>
       </div>
       <div class="gfl-scene">
         <img alt="">
         <canvas class="gfl-select"></canvas>
       </div>
       <div class="gcz-bas">
-        <span class="gcz-aide">Trace un rectangle sur la plaque, avec le doigt</span>
+        <span class="gcz-aide">${tr('specs.flou.aide')}</span>
       </div>`;
     document.body.appendChild(ov);
     document.body.style.overflow = 'hidden';
@@ -13526,7 +13922,7 @@
       if (b.dataset.gfl === 'annul') { fermer(); return; }
 
       if (b.dataset.gfl === 'ok' && rect) {
-        b.disabled = true; b.textContent = 'Application…';
+        b.disabled = true; b.textContent = tr('specs.application');
         try {
           /* Conversion des coordonnées écran vers les pixels réels de l'image :
              la photo est affichée en `object-fit:contain` implicite dans la
@@ -13555,7 +13951,7 @@
                dormait encore dans la base des cadrages. « Permanent une fois
                validé » vaut aussi pour lui. */
             await oublierOriginal(empreintePhoto(src));
-            b.textContent = 'Plaque floutée ✓';
+            b.textContent = tr('specs.flou.ok');
             await new Promise(r => setTimeout(r, 400));
             fermer();
             const cid = cidOuvert || await idDepuisPhoto(neuve);
@@ -13563,7 +13959,7 @@
             return;
           }
         } catch (err) { console.warn('[GMSpecs] floutage impossible', err); }
-        b.disabled = false; b.textContent = 'Valider';
+        b.disabled = false; b.textContent = tr('specs.commun.valider');
       }
     });
   }
@@ -13734,7 +14130,7 @@
         const lab = (t.querySelector('.lab span') || {}).textContent || '';
         const val = (t.querySelector('b') || {}).textContent || '';
         const m = val.replace(/\s/g, '').match(/^(\d+)\/(\d+)$/);
-        if (!m || lab.toLowerCase().includes('tous')) return;
+        if (!m || t.dataset.rarity === 'all' || lab.toLowerCase().includes('tous')) return;   // tuile « Tous / All »
         const [, a, b] = m.map(Number);
         if (!b) return;
         const pct = a / b;
@@ -13749,21 +14145,20 @@
       try {
         const titre = (bl.querySelector('.h2') || {}).textContent || '';
         const finis = bl.querySelectorAll('.rail-head .v.done').length;
-        const quoi = /marque/i.test(titre) ? 'marque' : /pays/i.test(titre) ? 'pays' : null;
+        /* Le bloc se reconnaît à son bouton (data-toggle), pas à son titre : le titre est traduit
+           (« Completion by brand »), et le test sur « marque » ratait tout en anglais. */
+        const quoi = bl.querySelector('[data-toggle="brands"]') ? 'marque' : bl.querySelector('[data-toggle="countries"]') ? 'pays'
+          : /marque/i.test(titre) ? 'marque' : /pays/i.test(titre) ? 'pays' : null;
         if (!quoi) return;
         if (!finis) return;
         /* Accord en genre et en nombre : « marque » est féminin, « pays »
            masculin et invariable. Une app en français qui écrit « 1 pays
            bouclée » se fait remarquer pour la mauvaise raison. */
-        const pluriel = finis > 1;
-        const mot = quoi === 'marque' ? (pluriel ? 'marques' : 'marque') : 'pays';
-        const part = quoi === 'marque' ? (pluriel ? 'bouclées' : 'bouclée')
-                                       : (pluriel ? 'bouclés' : 'bouclé');
-        bouts.push(`${finis} ${mot} ${part}`);
+        bouts.push(tr(quoi === 'marque' ? 'specs.prog.marques' : 'specs.prog.pays', { n: finis }));
       } catch (_) {}
     });
 
-    return bouts.length ? bouts.join(' · ') : 'progression par rareté, marque et pays';
+    return bouts.length ? bouts.join(' · ') : tr('specs.prog.defaut');
   }
 
   function grefferGarage() {
@@ -13790,9 +14185,9 @@
     box.className = 'gst';
     box.innerHTML =
       `<button class="gst-b" type="button" data-gst="1" aria-expanded="${ouvert}">
-         <span class="gst-t">Progression</span>
+         <span class="gst-t">${tr('specs.prog.titre')}</span>
          <span class="gst-r">${resumeStats(tiles, blocs)}</span>
-         <span class="gst-c">${ouvert ? '▲' : '▼'}</span>
+         <span class="gst-c" aria-hidden="true"></span>
        </button>
        <div class="gst-in"></div>`;
 
@@ -13812,8 +14207,7 @@
       const dedans = box.querySelector('.gst-in');
       const ouvre = dedans.hidden;
       dedans.hidden = !ouvre;
-      b.setAttribute('aria-expanded', ouvre);
-      box.querySelector('.gst-c').textContent = ouvre ? '▲' : '▼';
+      b.setAttribute('aria-expanded', ouvre);         // le chevron pivote en CSS sur cet attribut
       ecritPrefStats(ouvre);
     });
   }
@@ -13887,16 +14281,16 @@
     const el = document.createElement('div');
     el.id = 'gsp-bandeau';
     el.innerHTML = configure ? `
-      <a href="${esc(s.lien)}" target="_blank" rel="noopener sponsored" aria-label="Publicité — ${esc(s.nom)}">
+      <a href="${esc(s.lien)}" target="_blank" rel="noopener sponsored" aria-label="${esc(tr('specs.pub.aria', { nom: s.nom }))}">
         <img src="${esc(s.image)}" alt="${esc(s.nom)}" loading="lazy">
-        <span class="gsp-tag">Publicité</span>
+        <span class="gsp-tag">${tr('specs.pub.tag')}</span>
       </a>
-      <button type="button" class="gsp-x" data-gsp="fermer" aria-label="Masquer la publicité">✕</button>` : `
-      <div class="gsp-vide" role="note" aria-label="Espace partenaire">
-        <span class="gsp-tag">Partenaire</span>
-        <span class="gsp-vide-t">Espace partenaire</span>
+      <button type="button" class="gsp-x" data-gsp="fermer" aria-label="${tr('specs.pub.masquer')}">✕</button>` : `
+      <div class="gsp-vide" role="note" aria-label="${tr('specs.pub.espace')}">
+        <span class="gsp-tag">${tr('specs.pub.partenaire')}</span>
+        <span class="gsp-vide-t">${tr('specs.pub.espace')}</span>
       </div>
-      <button type="button" class="gsp-x" data-gsp="fermer" aria-label="Masquer l'espace partenaire">✕</button>`;
+      <button type="button" class="gsp-x" data-gsp="fermer" aria-label="${tr('specs.pub.masquerEspace')}">✕</button>`;
     document.body.appendChild(el);
     /* Le contenu, les toasts et l'avis de mise à jour remontent de la hauteur
        du bandeau : sans cette classe, le bandeau fixe recouvrait le bas des
@@ -13933,29 +14327,25 @@
     const el = document.createElement('div');
     el.className = 'section panel gvr';
     el.innerHTML =
-      `<div class="h2" style="margin-bottom:10px">Modules complémentaires</div>
+      `<div class="h2" style="margin-bottom:10px">${tr('specs.modules.titre')}</div>
        <div class="gvr-l">
-         <div><b>gm-specs.js</b><small>Fiches techniques, générations, collections, mystère du jour</small></div>
+         <div><b>gm-specs.js</b><small>${tr('specs.modules.desc')}</small></div>
          <span class="gvr-v">v${esc(VERSION_MODULE)}</span>
        </div>
-       <button class="btn" data-gvr="purge" style="width:100%;margin-top:12px">Forcer la mise à jour des modules</button>
-       <p class="gvr-n">Si une correction ne semble pas appliquée, ce bouton efface la copie
-       en cache des modules et recharge. Tes prises et tes photos ne sont pas touchées.</p>
-       <button class="btn" data-gvr="rattacher" style="width:100%;margin-top:8px">Rattacher les voitures non classées</button>
-       <p class="gvr-n">Cherche, parmi tes « Non classé », celles dont le modèle a rejoint le
-       catalogue. Chaque proposition attend ton accord.</p>`
+       <button class="btn" data-gvr="purge" style="width:100%;margin-top:12px">${tr('specs.modules.forcer')}</button>
+       <p class="gvr-n">${tr('specs.modules.forcer.n')}</p>
+       <button class="btn" data-gvr="rattacher" style="width:100%;margin-top:8px">${tr('specs.modules.rattacher')}</button>
+       <p class="gvr-n">${tr('specs.modules.rattacher.n')}</p>`
       /* « Partage des non classées » : affiché seulement quand l'envoi est possible.
          Tant que NOTIFY_ENDPOINT est vide, rien ne part : proposer « Partager », et
          répondre « Partage activé ✓ », promettait un envoi qui n'avait pas lieu. */
       + (NOTIFY_ENDPOINT ? `
-       <div class="h2" style="margin:18px 0 10px">Partage des non classées</div>
-       <p class="gvr-n" style="margin-top:0">Avec ton accord, les voitures non classées (photo,
-       nom saisi, date — jamais ta position ni tes notes) sont envoyées au créateur de l'app
-       pour l'aider à compléter le catalogue. Ça ne change rien à l'usage de l'app.</p>
+       <div class="h2" style="margin:18px 0 10px">${tr('specs.partage.titre')}</div>
+       <p class="gvr-n" style="margin-top:0">${tr('specs.partage.texte')}</p>
        <div class="gpt-etat" id="gpt-etat"></div>
        <div class="gpt-chg">
-         <button class="btn" data-gvr="part-non">Ne pas partager</button>
-         <button class="btn red" data-gvr="part-oui">Partager</button>
+         <button class="btn" data-gvr="part-non">${tr('specs.partage.non')}</button>
+         <button class="btn red" data-gvr="part-oui">${tr('specs.partage.oui')}</button>
        </div>` : '');
     vue.appendChild(el);
     majEtatPartage();
@@ -13964,7 +14354,7 @@
   function majEtatPartage() {
     const el = document.getElementById('gpt-etat');
     if (!el) return;
-    const lib = { accepte: 'Partage activé ✓', refuse: 'Partage désactivé', inconnu: 'Pas encore demandé' }[PART.consentement];
+    const lib = { accepte: tr('specs.partage.active'), refuse: tr('specs.partage.desactive'), inconnu: tr('specs.partage.inconnu') }[PART.consentement];
     el.textContent = lib;
   }
 
@@ -13985,7 +14375,7 @@
       }
       if (b.dataset.gvr === 'rattacher') {
         const txt0 = b.textContent;
-        b.disabled = true; b.textContent = 'Recherche…';
+        b.disabled = true; b.textContent = tr('specs.recherche');
         /* Ce bouton appliquait TOUTES les correspondances d'un coup, sans rien
            montrer — exactement ce que le panneau ci-dessous a été écrit pour
            interdire (« Porsche Gt3 r » envoyée sur la 911 GT3 Touring, 93 % de
@@ -13994,7 +14384,7 @@
         let n = 0;
         try { n = await proposerRattachements(true); } catch (_) {}
         if (!n) {
-          b.textContent = 'Aucune correspondance trouvée';
+          b.textContent = tr('specs.aucuneCorrespondance');
           setTimeout(() => { b.disabled = false; b.textContent = txt0; }, 2600);
           return;
         }
@@ -14002,7 +14392,7 @@
         return;
       }
 
-      b.disabled = true; b.textContent = 'Nettoyage…';
+      b.disabled = true; b.textContent = tr('specs.nettoyage');
       try {
         /* On efface directement les entrées de cache correspondant aux modules,
            sans dépendre du service worker : si c'est justement lui qui est
@@ -14017,7 +14407,7 @@
         reg?.active?.postMessage({ type: 'PURGE_MODULES' });
         await reg?.update();
       } catch (_) {}
-      b.textContent = 'Rechargement…';
+      b.textContent = tr('specs.rechargement');
       try { sessionStorage.setItem('gm-retour-tab', 'settings'); } catch (_) {}
       setTimeout(() => location.reload(), 350);
     });
@@ -14231,9 +14621,9 @@
     ov.id = 'gcz-full';
     ov.innerHTML =
       `<div class="gcz-top">
-         <button class="gcz-x" type="button" data-cz="annul" aria-label="Annuler">✕</button>
-         <b>Cadrer la photo</b>
-         <button class="gcz-ok" type="button" data-cz="ok">Valider</button>
+         <button class="gcz-x" type="button" data-cz="annul" aria-label="${tr('specs.commun.annuler')}">✕</button>
+         <b>${tr('specs.cadre.titre')}</b>
+         <button class="gcz-ok" type="button" data-cz="ok">${tr('specs.commun.valider')}</button>
        </div>
        <div class="gcz-scene">
          <div class="gcz-plan"><img alt=""></div>
@@ -14241,15 +14631,15 @@
        </div>
        <div class="gcz-bas">
          <div class="gcz-zoom">
-           <button class="gcz-zb" type="button" data-cz="moins" aria-label="Réduire">–</button>
-           <input class="gcz-zr" type="range" min="100" max="400" step="1" value="100" aria-label="Rognage">
-           <button class="gcz-zb" type="button" data-cz="plus" aria-label="Agrandir">+</button>
-           <span class="gcz-zv">×1,0</span>
+           <button class="gcz-zb" type="button" data-cz="moins" aria-label="${tr('specs.cadre.reduire')}">–</button>
+           <input class="gcz-zr" type="range" min="100" max="400" step="1" value="100" aria-label="${tr('specs.cadre.rognage')}">
+           <button class="gcz-zb" type="button" data-cz="plus" aria-label="${tr('specs.cadre.agrandir')}">+</button>
+           <span class="gcz-zv">×${(1).toLocaleString(LOCALE, { minimumFractionDigits: 1 })}</span>
          </div>
-         <span class="gcz-aide">Fais glisser la photo · pince ou utilise le curseur pour rogner</span>
+         <span class="gcz-aide">${tr('specs.cadre.aide')}</span>
          <div class="gcz-actions">
-           <button class="gcz-auto" type="button" data-cz="auto">Cadrage automatique</button>
-           <button class="gcz-auto" type="button" data-cz="orig" hidden>Photo d'origine</button>
+           <button class="gcz-auto" type="button" data-cz="auto">${tr('specs.cadre.auto')}</button>
+           <button class="gcz-auto" type="button" data-cz="orig" hidden>${tr('specs.cadre.origine')}</button>
          </div>
        </div>`;
     document.body.appendChild(ov);
@@ -14287,14 +14677,14 @@
       appliquer();
       const aide = ov.querySelector('.gcz-aide');
       if (aide) aide.textContent = (courseY < 2 && courseX < 2)
-        ? 'Cette photo remplit déjà le cadre : rogne pour choisir une zone.'
-        : 'Fais glisser la photo · pince ou utilise le curseur pour rogner';
+        ? tr('specs.cadre.plein')
+        : tr('specs.cadre.aide');
     }
 
     function appliquer() {
       plan.style.top  = (haut - courseY * (y / 100)) + 'px';
       plan.style.left = (-courseX * (x / 100)) + 'px';
-      zv.textContent = '×' + z.toFixed(1).replace('.', ',');
+      zv.textContent = '×' + z.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
       if (zr.value !== String(Math.round(z * 100))) zr.value = Math.round(z * 100);
     }
 
@@ -14408,7 +14798,7 @@
       }
 
       if (a === 'orig') {
-        b.disabled = true; b.textContent = 'Restauration…';
+        b.disabled = true; b.textContent = tr('specs.restauration');
         try {
           const orig = await lireOriginal(emp);
           const cid = idFicheOuverte();
@@ -14420,13 +14810,13 @@
             return;
           }
         } catch (_) {}
-        b.disabled = false; b.textContent = "Photo d'origine";
+        b.disabled = false; b.textContent = tr('specs.cadre.origine');
         return;
       }
 
       if (a === 'ok') {
         const r = Math.round(y);
-        b.disabled = true; b.textContent = 'Application…';
+        b.disabled = true; b.textContent = tr('specs.application');
         try {
           const neuve = await fabriquerRecadree(src, r, ratioCadre, z, Math.round(x));
           if (!neuve) { fermer(); return; }
@@ -14439,7 +14829,7 @@
           const n = await remplacerPhoto(src, neuve);
           if (n > 0) {
             if (empNeuve !== emp) await oublierOriginal(emp);
-            b.textContent = 'Photo recadrée ✓';
+            b.textContent = tr('specs.cadre.ok');
             await new Promise(rs => setTimeout(rs, 450));
             fermer();
             rechargerSurFiche(cid || await idDepuisPhoto(neuve));
@@ -14491,7 +14881,7 @@
     const b = document.createElement('button');
     b.className = 'gcz-ouvrir';
     b.type = 'button';
-    b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 3v14a2 2 0 0 0 2 2h12M3 7h14a2 2 0 0 1 2 2v12"/></svg><span>Cadrer</span>';
+    b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 3v14a2 2 0 0 0 2 2h12M3 7h14a2 2 0 0 1 2 2v12"/></svg><span>' + tr('specs.cadre.bouton') + '</span>';
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       /* Le src est relu AU CLIC : entre la greffe du bouton et l'appui, la
@@ -14571,7 +14961,7 @@
     const b = document.createElement('button');
     b.className = 'btn gcl-btn';
     b.type = 'button';
-    b.textContent = nonClasse ? 'Associer à un modèle du catalogue' : 'Changer de modèle';
+    b.textContent = nonClasse ? tr('specs.classer.associer') : tr('specs.classer.changer');
     /* L'id est lu AU CLIC, sur la fiche (data-car-id) : retrouver la capture par
        son NOM affiché désignait la mauvaise prise dès que deux voitures portaient
        le même libellé (une « Non classé » homonyme d'un modèle du catalogue). */
@@ -14627,13 +15017,12 @@
     ov.innerHTML =
       `<div class="gcls-box">
          <div class="gcls-head">
-           <b>Associer « ${esc(nom)} »</b>
-           <button class="gcz-x" type="button" data-gcs="fermer" aria-label="Fermer">✕</button>
+           <b>${esc(tr('specs.classer.titre', { nom }))}</b>
+           <button class="gcz-x" type="button" data-gcs="fermer" aria-label="${tr('specs.commun.fermer')}">✕</button>
          </div>
-         <input class="gcls-q" placeholder="Cherche la marque ou le modèle…" autocomplete="off">
+         <input class="gcls-q" placeholder="${tr('specs.classer.q')}" autocomplete="off">
          <div class="gcls-l"></div>
-         <p class="gcls-n">Tes photos, ta date et ta note sont conservées. Si le modèle est
-         déjà dans ton garage, les deux fiches sont fusionnées.</p>
+         <p class="gcls-n">${tr('specs.classer.n')}</p>
        </div>`;
     document.body.appendChild(ov);
     const q = ov.querySelector('.gcls-q');
@@ -14654,7 +15043,7 @@
         ? res.map(c => `<button class="gcls-o" data-gcs="pick" data-id="${esc(c.id)}">
              <span>${esc(c.brand)} <b>${esc(c.model)}</b></span>
              <i>${esc(c.cat || '')}${c.yr ? ' · ' + esc(c.yr) : ''}</i></button>`).join('')
-        : `<p class="gcls-v">Aucun modèle ne correspond. Essaie juste la marque.</p>`;
+        : `<p class="gcls-v">${tr('specs.classer.aucun')}</p>`;
     };
     peindre('');
     q.addEventListener('input', () => peindre(q.value));
@@ -14670,7 +15059,7 @@
       if (!ok) {
         b.disabled = false; b.style.opacity = 1;
         liste.insertAdjacentHTML('afterbegin',
-          `<p class="gcls-v">Capture introuvable en base. Lance GMSpecs.diagRattachement() pour comprendre.</p>`);
+          `<p class="gcls-v">${tr('specs.classer.introuvable')}</p>`);
         return;
       }
       ov.remove();
@@ -14953,20 +15342,19 @@
         <div class="gmr-de">${esc(p.custom.brand)} ${esc(p.custom.model)}</div>
         <div class="gmr-vers">→ <b>${esc(p.cible.brand)} ${esc(p.cible.model)}</b><span>${p.score} %</span></div>
         <div class="gmr-lb">
-          <button class="gmr-a ok" data-rat="ok" data-i="${i}">Associer</button>
-          <button class="gmr-a" data-rat="autre" data-i="${i}">Choisir…</button>
-          <button class="gmr-a" data-rat="skip" data-i="${i}">Ignorer</button>
+          <button class="gmr-a ok" data-rat="ok" data-i="${i}">${tr('specs.rat.associer')}</button>
+          <button class="gmr-a" data-rat="autre" data-i="${i}">${tr('specs.rat.choisir')}</button>
+          <button class="gmr-a" data-rat="skip" data-i="${i}">${tr('specs.rat.ignorer')}</button>
         </div>
       </div>`;
 
     const el = document.createElement('div');
     el.id = 'gmr-rat';
     el.innerHTML = `<div class="gmr-rc">
-      <b>${props.length} voiture${props.length > 1 ? 's' : ''} non classée${props.length > 1 ? 's' : ''} peu${props.length > 1 ? 'vent' : 't'} rejoindre le catalogue</b>
-      <em>Vérifie chaque proposition : deux modèles peuvent porter un nom très proche
-      sans avoir de rapport. Rien n'est appliqué sans ton accord.</em>
+      <b>${tr('specs.rat.titre', { n: props.length })}</b>
+      <em>${tr('specs.rat.verifie')}</em>
       <div class="gmr-liste">${props.map(ligne).join('')}</div>
-      <button class="btn" data-rat="fermer" style="width:100%;margin-top:10px">Fermer</button>
+      <button class="btn" data-rat="fermer" style="width:100%;margin-top:10px">${tr('specs.commun.fermer')}</button>
     </div>`;
 
     el.addEventListener('click', async (e) => {
@@ -14990,7 +15378,7 @@
 
       if (a === 'ok') {
         bloc.querySelectorAll('button').forEach(x => { x.disabled = true; });
-        b.textContent = 'Association…';
+        b.textContent = tr('specs.rat.enCours');
         try { await appliquerRattachements([p]); } catch (_) {}
         bloc.remove();
         if (!el.querySelector('.gmr-li')) { el.remove(); rechargerSurFiche(p.cible.id); }
@@ -15361,6 +15749,19 @@
   .gst-c{ flex:none; font-size:10px; color:var(--muted2); }
   .gst-b:active{ border-color:var(--line2); }
   .gst-in[hidden]{ display:none; }
+  /* Repliables (04/12, « les menus déroulants font cheap ») : le résumé « Progression » prend
+     le dessin des cartes de l'accueil, et les trois repliables partagent UN chevron, dessiné en
+     CSS aux couleurs des jetons, qui pivote à l'ouverture. Avant : des caractères ▼ ▲ pour
+     « Progression », et AUCUN indicateur sur « Le même bloc ailleurs » ni sur les collections
+     de la fiche — rien ne disait qu'ils se dépliaient. */
+  .gst-b{ padding:14px; border-radius:14px; background:var(--panel); }
+  .gst-t{ font:600 10.5px/1 var(--mono); letter-spacing:.2em; color:var(--muted); }
+  .gmm summary{ justify-content:flex-start; }
+  .gmm summary span{ margin-left:auto; }
+  .gst-c, .gmm summary::after, .gcl summary::after{ content:""; flex:none; align-self:center; width:7px; height:7px; margin:0 3px 3px 8px;
+    border-right:2px solid var(--muted2); border-bottom:2px solid var(--muted2); transform:rotate(45deg); transition:transform .2s ease; }
+  .gst-b[aria-expanded="true"] .gst-c, .gmm[open] summary::after, .gcl[open] summary::after{ transform:rotate(-135deg); margin-bottom:-3px; }
+  @media (prefers-reduced-motion: reduce){ .gst-c, .gmm summary::after, .gcl summary::after{ transition:none; } }
 
   .gcl-btn{ display:block; width:100%; margin-top:12px; text-align:center; }
   #gcls{ position:fixed; inset:0; z-index:320; background:rgba(6,6,8,.86);
@@ -17548,6 +17949,12 @@
 
   const API = {
     CHAMPS, DERIVES, SPECS, MAP, GENS, MOTOR_SPECS, SERIES_SPECIALES,
+
+    /** Valeur technique courte (boîte, transmission, type de motorisation…) dans la langue de
+        l'écran : index.html l'utilise pour son sélecteur de motorisation. Source inchangée. */
+    tech,
+    /** Titre et texte d'une collection (entrée de COLLECS) dans la langue de l'écran. */
+    texteCollection: (c) => collecLoc(c),
 
     /** Séries spéciales d'une voiture de base (table SERIES_SPECIALES), entrées du catalogue
         fusionné : [{ id, brand, model, yr, rarete, prod }]. Tableau vide sinon. `rarete` est

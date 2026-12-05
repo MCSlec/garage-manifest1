@@ -410,6 +410,21 @@ Capacitor autour du même code) :
 
 ## 5. 🟡 Décisions produit en attente
 
+- [ ] 🟡 **Version anglaise** (04/12, ta demande) : faite sur la branche `claude/traduction-anglais`,
+  **demande de fusion ouverte, non fusionnée** (vers la branche de travail). À essayer, puis
+  « merge » : elle n'est en ligne qu'une fois arrivée sur `main`. Adresse à partager :
+  **https://mcslec.github.io/garage-manifest1/en/**. À cocher quand tu l’auras vue sur ton téléphone.
+- [ ] 🟡 **Ce qui reste en français dans l'app anglaise** (à décider, rien ne presse) :
+  1. les **notes « À savoir »** des fiches techniques et des générations (1 310 textes,
+     264 000 caractères, ≈ 8 fois les anecdotes « Le saviez-vous », elles traduites) : affichées
+     en français, signalées « in French ». Les traduire est un chantier à part (même méthode :
+     une table anglaise, contrôlée par `banc-i18n.js`) ;
+  2. les **pages des stores** (`pages/` : confidentialité, aide, suppression de compte) et le
+     **manifeste** (nom court, description) : utiles seulement pour publier sur un store
+     anglophone ;
+  3. l'**e-mail du code de connexion** (envoyé par le serveur de comptes, en français) : le
+     traduire demande de recoller le Worker.
+
 - [x] Spécification P0 reçue de ChatGPT (`design/SPEC-P0-CHATGPT.md`), confrontée au code
   (`design/SPEC-P0-ARBITRAGES.md`).
 - [x] Arbitrages P0 rendus et parcours implémenté (v20.195.0, captures dans

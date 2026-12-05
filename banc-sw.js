@@ -17,7 +17,7 @@
         HTTP du navigateur (défaut trouvé à la seconde relecture) ;
      4. le joueur est prévenu (« Nouvelle version disponible ») et le bouton
         fonctionne ;
-     5. hors ligne, l'app démarre, sur la nouvelle coquille.
+     5. hors ligne, l'app démarre, sur la nouvelle coquille ; le lien /en/ l'ouvre en anglais.
 
    ⚠️ Aucune interception réseau ici (ctx.route) : Playwright désactive le
    cache HTTP dès qu'on en pose une, et c'est justement lui qu'on éprouve.
@@ -29,13 +29,14 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const RACINE = __dirname, PORT = 8133;
 const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 let deploiement = 1;                                  // numéro du déploiement en ligne
+let retouche = 0;                                     // index.html modifié SANS nouvelle version de sw.js (§1 bis)
 const serveur = http.createServer((req, res) => {
-  let p = decodeURIComponent(req.url.split('?')[0]); if (p === '/') p = '/index.html';
+  let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';   // « / » et « /en/ » (04/12)
   const f = path.join(RACINE, p);
   if (!f.startsWith(RACINE) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
   let corps = fs.readFileSync(f);
   // Chaque déploiement change index.html (marqueur lisible par la page) et la version du service worker.
-  if (p === '/index.html') corps = Buffer.from(corps.toString('utf8') + `\n<script>window.__deploiement = ${deploiement};</script>\n`);
+  if (p === '/index.html') corps = Buffer.from(corps.toString('utf8') + `\n<script>window.__deploiement = ${deploiement}; window.__retouche = ${retouche};</script>\n`);
   if (p === '/sw.js') corps = Buffer.from(corps.toString('utf8').replace(/const VERSION = "[^"]+";/, `const VERSION = "garage-banc-${deploiement}";`));
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'text/plain', 'Cache-Control': 'max-age=600' });   // comme GitHub Pages
   res.end(corps);
@@ -45,7 +46,7 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
 (async () => {
   await new Promise(r => serveur.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   const erreurs = []; page.on('pageerror', e => erreurs.push(String(e)));
   const URL_APP = `http://localhost:${PORT}/index.html`;
@@ -72,6 +73,21 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
   const modules = await page.evaluate(async () => { const c = await caches.open('garage-banc-1'); return (await c.keys()).map(r => new URL(r.url).pathname); });
   v('… avec les modules et la carte (hors-ligne complet), et AUCUN banc', ['/gm-specs.js', '/gm-matcher.js', '/gm-compte.js', '/vendor/leaflet/leaflet.js'].every(m => modules.includes(m)) && !modules.some(m => /\/banc[-.]/.test(m)), modules.length);
   v('première visite : pas d\'invitation à mettre à jour (rien à mettre à jour)', !(await page.$('#swUpdate')));
+
+  /* 1 bis. Navigation « RÉSEAU D'ABORD » (04/12). Une livraison qui modifie index.html sans
+        monter VERSION (l'oubli que CLAUDE.md §5 redoute) doit quand même atteindre le joueur
+        au rechargement, en ligne : c'est le filet de sécurité de la stratégie « réseau d'abord »
+        de sw.js. Trou de couverture trouvé par mutation le 04/12 : des navigations servies
+        DEPUIS LE CACHE passaient les 15 tests, alors que la retouche serait restée invisible
+        jusqu'à la version suivante. sw.js est identique octet pour octet : aucune mise à jour
+        ne doit être proposée. */
+  retouche = 1;
+  await page.reload({ waitUntil: 'networkidle' }); await pret();
+  const rechargee = await page.evaluate(() => ({ retouche: window.__retouche, deploiement: window.__deploiement, controle: !!navigator.serviceWorker.controller }));
+  v('en ligne, un rechargement sert l\'index.html du SERVEUR même sans nouvelle version du service worker (navigation « réseau d\'abord »)',
+    rechargee.retouche === 1 && rechargee.deploiement === 1 && rechargee.controle, JSON.stringify(rechargee));
+  await page.waitForTimeout(800);
+  v('… sans fausse invitation à mettre à jour (le service worker n\'a pas changé)', !(await page.$('#swUpdate')));
 
   /* 2. Nouveau déploiement, moins de dix minutes après la visite : le cache HTTP du
         navigateur tient encore l'ANCIEN index.html pour frais. */
@@ -114,14 +130,45 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
   const appALaPlace = await pageStore.evaluate(() => typeof window.__deploiement === 'number' || !!document.getElementById('view')).catch(() => false);
   v('hors ligne : une page web des stores (pages/) n\'est pas remplacée par l\'app', !appALaPlace);
   await pageStore.close();
+  /* /en/ hors ligne (04/12) : la page de redirection est en cache, et la navigation vers
+     ./?lang=en retrouve la coquille. Avant ce repli, /en/ hors ligne aurait reçu la coquille À
+     L'ADRESSE /en/ : ses modules (gm-specs.js…) auraient été cherchés sous /en/, introuvables.
+     Le navigateur du banc est en français : l'anglais prouve que /en/ a bien forcé la langue. */
+  const pageEn = await ctx.newPage();
+  await pageEn.goto(`http://localhost:${PORT}/en/`, { waitUntil: 'domcontentloaded', timeout: 8000 }).catch(() => null);
+  const en = await pageEn.waitForFunction(() => window.GMSpecs && window.GMGarage && window.GMI18n, { timeout: 10000 })
+    .then(() => pageEn.evaluate(() => ({ langue: GMI18n.langue, url: location.pathname + location.search, deploiement: window.__deploiement })), () => null);
+  v('hors ligne : le lien /en/ ouvre l\'app EN ANGLAIS (redirection en cache, coquille et modules trouvés)', en && en.langue === 'en' && /\?lang=en/.test(en.url) && en.deploiement === 2, JSON.stringify(en));
+  await pageEn.close();
   await ctx.setOffline(false);
 
   /* 5. « Plus tard », un AUTRE onglet de l'app reste ouvert, puis réouverture : la nouvelle
         version ne peut pas s'activer (un onglet utilise encore l'ancienne). L'invitation
         doit revenir, et son bouton fonctionner. Déterministe : c'est le cas qui, sinon,
         ne se produit que sous charge (réouverture plus rapide que la fermeture). */
-  const attendreUnSeul = async (p, nom) => { for (let i = 0; i < 40; i++) { const k = await p.evaluate(() => caches.keys()); if (k.length === 1 && k[0] === nom) return k; await new Promise(r => setTimeout(r, 200)); } return p.evaluate(() => caches.keys()); };
-  const ouvrir = async () => { const p = await ctx.newPage(); p.on('pageerror', e => erreurs.push(String(e))); await p.goto(URL_APP, { waitUntil: 'networkidle' }).catch(() => null); await p.waitForFunction(() => window.GMSpecs && window.GMGarage, { timeout: 20000 }).catch(() => null); return p; };
+  /* Réouverture d'un onglet (04/12). Chromium PERD parfois la navigation d'un onglet ouvert à
+     l'instant précis où il arrête le processus de l'ancienne version du service worker (environ
+     1 passage sur 30, constaté 4 fois) : l'onglet reste sur about:blank et la requête n'atteint
+     JAMAIS le serveur, alors qu'un autre onglet ouvert au même moment navigue en 28 ms (état
+     relevé par le protocole de débogage : ancienne version « arrêtée → démarrage », nouvelle
+     « installée »). Aucune ligne de sw.js ne s'exécute avant que la requête existe : c'est une
+     course du navigateur, pas de l'app. On fait ce que fait le joueur — rouvrir — et on le compte.
+     Avant, `page.evaluate` attendait sans fin un contexte qui ne venait pas : banc figé 15 min. */
+  let relances = 0;
+  const borne = (pr, ms, quoi) => Promise.race([pr, new Promise((_, ko) => setTimeout(() => ko(new Error(`${quoi} : aucune réponse en ${ms} ms`)), ms))]);
+  const attendreUnSeul = async (p, nom) => { for (let i = 0; i < 40; i++) { const k = await borne(p.evaluate(() => caches.keys()), 10000, 'caches.keys()'); if (k.length === 1 && k[0] === nom) return k; await new Promise(r => setTimeout(r, 200)); } return borne(p.evaluate(() => caches.keys()), 10000, 'caches.keys()'); };
+  const ouvrir = async () => {
+    for (let essai = 0; essai < 3; essai++) {
+      const p = await ctx.newPage(); p.on('pageerror', e => erreurs.push(String(e)));
+      if (await p.goto(URL_APP, { waitUntil: 'commit', timeout: 8000 }).then(() => true, () => false)) {
+        await p.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => null);
+        await p.waitForFunction(() => window.GMSpecs && window.GMGarage, { timeout: 20000 }).catch(() => null);
+        return p;
+      }
+      relances++; await p.close().catch(() => null);
+    }
+    throw new Error('onglet impossible à ouvrir en 3 essais');
+  };
   deploiement = 3;
   await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
   const invite3 = await page.waitForSelector('#swUpdate [data-swu="later"]', { timeout: 15000 }).catch(() => null);
@@ -158,6 +205,7 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
     } else issue = 'aucune issue';
   }
   if (process.env.TRACE) console.log('    issue après réouverture :', issue);
+  if (relances) console.log(`    (navigation perdue par Chromium à la réouverture, onglet rouvert : ${relances} fois)`);
   v('« Plus tard », app entièrement fermée puis rouverte : la nouvelle version est en place — jamais bloquée sur l\'ancienne',
     !!invite5 && JSON.stringify(finale) === '["garage-banc-4"]', `${issue} : ${JSON.stringify(finale)}`);
 

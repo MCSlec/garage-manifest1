@@ -79,7 +79,7 @@ const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
   const nav = await chromium.launch({
     executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium',
     args: ['--no-sandbox'] });
-  const ctx = await nav.newContext();
+  const ctx = await nav.newContext({ locale: 'fr-FR' });
   const page = await ctx.newPage();
   const errs = []; page.on('pageerror', e => errs.push(String(e)));
   await page.route('**/banc-rouleau-harnais.html', r => r.fulfill({ contentType: 'text/html', body: HARNAIS }));

@@ -5,16 +5,29 @@
 > Il dit **où on en est, ce qui est prouvé, ce qui reste, et les pièges déjà payés**.
 > Le détail vit ailleurs ; ici, on pointe vers lui.
 >
-> **Dernière mise à jour : 01/12/2026** (branche
-> `claude/create-claude-documentation-8eo2t7`, version `20.213.0`). **En ligne : v20.212.1**
-> (PR #9 fusionnée le 01/12 sur « merge », déploiement Pages `c7e3cc4` réussi, `main` relu :
-> `garage-v20.212.1`) : toute la **maquette v2** (Garage, marques, identification plein écran,
-> révélation), thème clair, liens légaux, politique sourcée. **Sur la branche, PAS en ligne
-> (v20.213.0)** — les décisions du propriétaire du 01/12 : interrupteur **« Reconnaissance
-> automatique »** (Réglages, activé par défaut), **âge** (compte dès 15 ans ou avec l'accord
-> d'un parent, mention sous le formulaire), **comptes inactifs supprimés après 2 ans** avec
-> préavis d'un mois (serveur `2026-12-01`, table `activite`), politique mise à jour ; et les
-> **onglets de la fiche alignés** (« Ma prise » décalée de 16 px, capture du propriétaire).
+> **Dernière mise à jour : 04/12/2026, soir** — **version anglaise** faite sur une branche à part,
+> `claude/traduction-anglais` (v`20.215.0`), **demande de fusion ouverte vers la branche de travail,
+> non fusionnée** (demande du propriétaire : « travaille dans une branche et ouvre une demande de
+> fusion, sans fusionner »). Contrat, pièges et limites : `CLAUDE.md` §3 ter ; ce qui reste en
+> français (notes de fiche, pages stores, e-mail du code) : `RESTE-A-FAIRE.md` §5. Adresse
+> anglaise une fois en ligne : **https://mcslec.github.io/garage-manifest1/en/**. Pour la mettre
+> en ligne : fusionner cette demande dans la branche de travail, puis la branche de travail dans
+> `main` — **deux « merge » du propriétaire**. Ce qui suit décrit la branche de travail
+> (`claude/create-claude-documentation-8eo2t7`, version `20.214.0`). **En ligne : v20.213.0**
+> (PR #10 fusionnée le 01/12 sur « merge », déploiement Pages `d1dadc6` réussi, `main` relu :
+> `garage-v20.213.0`) : maquette v2, interrupteur « Reconnaissance automatique », âge (15 ans
+> ou accord parental), comptes inactifs (serveur `2026-12-01`, **pas encore recollé**), onglets
+> de la fiche alignés. **Sur la branche, PAS en ligne (v20.214.0, 04/12)** — demande du
+> propriétaire (« les menus déroulants font cheap », « choisir ce qu'on affiche en haut ») :
+> **sélecteurs du catalogue** au style de l'accueil (marque, **pays**, type, tri : feuille de
+> l'app au lieu des `<select>` natifs), **« À la une » au choix** (dernière prise, la plus
+> exotique, ou choisie ; `META.vitrine`, synchronisé), **repliables** avec un chevron dessiné.
+> Et `banc-sw.js` fiabilisé : blocage intermittent (≈ 1/30) diagnostiqué — course de Chromium,
+> pas de l'app (`CLAUDE.md` §7) : 40 passages verts sur 40, 3 courses rattrapées. Suite complète
+> **22/22 verte** le 04/12, puis commit (le propriétaire veut tous les bancs verts avant de
+> commiter) ; la mise en ligne attend son « merge ». Trou de couverture trouvé par mutation le
+> 04/12 et **couvert** le jour même (« fais des tests et résous ça ») : `banc-sw.js` vérifie
+> désormais que la navigation reste **réseau d'abord** (17 tests, 3 mutations détectées sur 3).
 > **Prochaine étape** : **étape 21** de `TUTO-GRATUIT.md` (recoller `cloud/compte-worker.js`
 > sur `garage-comptes`, `/sante` → `2026-12-01`), sans urgence — l'étape 20 (table
 > `activite`) est faite par le connecteur le 01/12, et tout marche sans l'étape 21. ⚠️ Toujours ouvert : quota
