@@ -73,6 +73,24 @@ const MOTS_FR = /(?<![\p{L}])(voitures?|prises?|marques|Réglages|Défis|Fermer|
     await ctx.close();
   }
 
+  /* 1 bis. Arrivé par /en/, toucher « English » dans Réglages la GARDE (05/12) ----------
+     Avant : la langue imposée par l'adresse s'affichait déjà choisie, et la toucher ne faisait
+     rien — rien d'enregistré, l'app installée (start_url ./) repartait en français. */
+  {
+    const { ctx, page: p } = await ouvrir('fr-FR', '/en/');
+    await clic(p, 'data-tab', 'settings'); await p.waitForTimeout(300);
+    const indice = await p.evaluate(() => document.querySelector('#languePick')?.closest('.srow')?.querySelector('.l span')?.textContent || '');
+    v('Réglages › Language arrivé par /en/ : le sous-titre dit que la langue vient du lien', /link you opened/.test(indice), indice);
+    const recharge = await Promise.all([p.waitForNavigation({ timeout: 8000 }).then(() => true, () => false),
+      p.evaluate(() => document.querySelector('[data-langue-set="en"]').click())]).then(([x]) => x);
+    await p.waitForFunction(() => window.GMGarage && window.GMGarage.pret && window.GMGarage.pret());
+    v('… toucher « English » recharge la page (le choix est pris en compte)', recharge);
+    const g = await langue(p);
+    v('… toucher « English » l\'enregistre (réglage « en », plus de ?lang), et reste sur Réglages', g.langue === 'en' && g.source === 'reglage' && g.garde === 'en' && !/lang=/.test(g.url)
+      && await p.evaluate(() => !!document.querySelector('#languePick')), JSON.stringify(g));
+    await ctx.close();
+  }
+
   /* 2. /en/ force l'anglais sans rien enregistrer --------------------------- */
   const { ctx: ctxFr, page } = await ouvrir('fr-FR', '/en/');
   let l = await langue(page);
@@ -159,7 +177,39 @@ const MOTS_FR = /(?<![\p{L}])(voitures?|prises?|marques|Réglages|Défis|Fermer|
   const glos = await page.evaluate(() => ['manuelle 6', 'propulsion', 'V8 4.0 biturbo, 4 roues motrices', '6 en ligne 3.0 atmo', '≈ 160 ch (officiel)', 'Essence'].map(x => window.GMSpecs.tech(x)));
   v('glossaire technique : manual 6 · RWD · V8 4.0 twin-turbo, all-wheel drive · inline-6 3.0 NA · ≈ 160 PS (official) · Petrol',
     JSON.stringify(glos) === JSON.stringify(['manual 6', 'RWD', 'V8 4.0 twin-turbo, all-wheel drive', 'inline-6 3.0 NA', '≈ 160 PS (official)', 'Petrol']), JSON.stringify(glos));
+  /* Tout le corpus affiché, pas un échantillon (05/12) : colonnes des générations et champs des
+     motorisations passés au glossaire. Le mot à mot laissait 94 valeurs à moitié françaises
+     (« VTEC with partir of 1991 », « 865 PS with 18 300 rpm ») que l'échantillon ne voyait pas.
+     Les NOMS de version ne passent pas au glossaire (« Grand Sport Vitesse » est un nom). */
+  const corpus = await page.evaluate(() => {
+    const G = window.GMSpecs, vals = new Set(), add = (x) => { if (x != null && x !== '') vals.add(String(x)); };
+    for (const id of Object.keys(G.GENS || {})) for (const g of G.GENS[id] || []) {
+      if (Array.isArray(g)) { add(g[2]); add(g[3]); } else if (g && g.m) for (const m of g.m) { add(m[1]); add(m[2]); add(m[3]); }
+    }
+    for (const id of Object.keys(G.MOTOR_SPECS || {})) for (const t of G.MOTOR_SPECS[id].types || []) {
+      add(t.label); for (const x of t.variants || []) for (const k of ['arch', 'adm', 'pos', 'tx', 'bv']) add(x[k]);
+    }
+    const RESIDU = /(?<![\p{L}])(?:[dlj]|qu)['’]|(?<![\p{L}\d-])(?:au|aux|du|des|la|le|les|de|par|sur|avec|pour|puis|celui|celle|grosses?|freins?|disques?|rampe|commune|bloc|allumage|roulement|billes|reconstruit|identique|prolongateur|autonomie|volant|inertie|origine|blocages?|commande|tableau|bord|eau|partir|selon|étages?|soupapes?|moteurs?|boîte|vitesses?|rechargeables?|catalysée?|ou|et|en|une?|sans|dès|vers|chez|plus|moins|nouvelle?|nouveau|avant|arrière|bridée?|course|série|essence|électriques?|hybrides?|compresseurs?|refroidie?|cylindres?|bicylindre|traction|propulsion|intégrale|manuelle|automatique|séquentielle)(?![\p{L}])/iu;
+    const AT = /(?:\d|PS|cyl\.|\)|turbo) with (?:[VW]?\d)/;          // « à » de fourchette ou de régime rendu par « with »
+    const mal = [...vals].map(x => [x, G.tech(x)]).filter(([, e]) => RESIDU.test(e) || AT.test(e));
+    return { n: vals.size, mal: mal.slice(0, 8), total: mal.length };
+  });
+  v(`glossaire sur tout le corpus affiché (${corpus.n} valeurs) : aucun reste de français, aucun « à » rendu par « with » entre deux chiffres`,
+    corpus.n > 3000 && corpus.total === 0, `${corpus.total} : ${JSON.stringify(corpus.mal)}`);
   await page.evaluate(() => document.querySelector('#overlay [data-close]')?.click());
+
+  /* 7 bis. Erreur de synchronisation mémorisée dans l'AUTRE langue (05/12) ----------------
+     Le message est gardé dans localStorage : écrit en français puis relu sur un écran anglais,
+     il s'affichait tel quel au milieu de « Not up to date yet (…) ». */
+  const sync = await page.evaluate(() => {
+    const avant = localStorage.getItem('gm-compte'), lit = (e) => { localStorage.setItem('gm-compte', JSON.stringify(e)); return window.GMCompte.etat().erreurSynchro; };
+    const r = { ancien: lit({ erreurSynchro: 'Pas de connexion au serveur' }), fr: lit({ erreurSynchro: 'Pas de connexion au serveur', erreurSynchroLangue: 'fr' }),
+      en: lit({ erreurSynchro: 'No connection to the server', erreurSynchroLangue: 'en' }) };
+    if (avant == null) localStorage.removeItem('gm-compte'); else localStorage.setItem('gm-compte', avant);
+    return r;
+  });
+  v('erreur de synchro mémorisée en français, relue en anglais : texte générique « Error », jamais la phrase française ; même langue : message gardé',
+    sync.ancien === 'Error' && sync.fr === 'Error' && sync.en === 'No connection to the server', JSON.stringify(sync));
 
   /* 8. ?lang=fr reprend le dessus sur le réglage « en » ---------------------- */
   await page.goto(BASE + '/index.html?lang=fr'); await page.waitForFunction(() => window.GMGarage && window.GMGarage.pret && window.GMGarage.pret());

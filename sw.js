@@ -9,11 +9,13 @@
              jour attend l'accord du joueur (« Mettre à jour » fonctionne).
    v20.215.0 — Anglais : /en/ (redirection vers ./?lang=en) mis en cache, et repli hors
              ligne d'une navigation sur SA page avant la coquille.
+   v20.216.0 — Campagne du 05/12 : glossaire technique anglais (tout le corpus), Langue imposée
+             par /en/ enfin enregistrable, jetons des surimpressions sur photo.
              Le numéro DOIT être incrémenté à chaque modification d'un fichier
              mis en cache, sinon l'ancienne copie est resservie indéfiniment.
 */
 
-const VERSION = "garage-v20.215.0";
+const VERSION = "garage-v20.216.0";
 
 /* ESSENTIEL : sans ces fichiers, l'app ne démarre pas hors-ligne.
    Mis en cache de façon atomique — si l'un manque, l'installation doit échouer

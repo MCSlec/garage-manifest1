@@ -130,6 +130,9 @@
        transparence propre ; piste des jauges. Écrits en dur jusqu'au 21/11 : en thème
        clair, titre, compteur et onglet actif passaient en sombre sur fond sombre. */
     --barre:11,11,13; --piste:#232327;
+    /* Surimpressions sur PHOTO (05/12) : une photo reste une photo quel que soit le thème, donc ces
+       jetons ne sont PAS redéfinis dans les blocs clairs — voile sombre, filet et texte clairs. */
+    --photo-voile:rgba(12,12,14,.6); --photo-filet:rgba(255,255,255,.18); --photo-txt:#e4e4e7;
     --ok:#4ade80;   /* « modèle trouvé » (identification) : vert lisible sur chaque thème */
     --red:#ef4444; --red2:#dc2626; --red-dk:#b91c1c;
     --courant:#6b7280; --commun:#a1a1aa; --peucommun:#2dd4bf; --rare:#818cf8; --epique:#e879f9; --legendaire:#fbbf24;
@@ -527,8 +530,8 @@
   .gx-une-vide{ position:absolute; inset:0; display:grid; place-items:center; color:var(--dim); }
   .gx-une-vide .icon{ width:56px; height:56px; }
   .gx-une-haut{ position:absolute; z-index:2; top:14px; left:14px; right:14px; display:flex; justify-content:space-between; align-items:center; }
-  .gx-une-haut .gx-k{ color:#e4e4e7; }
-  .gx-une-haut .fx-rarete{ background:rgba(12,12,14,.6); border-color:rgba(255,255,255,.18); color:#fff; }
+  .gx-une-haut .gx-k{ color:var(--photo-txt); }
+  .gx-une-haut .fx-rarete{ background:var(--photo-voile); border-color:var(--photo-filet); color:#fff; }
   .gx-une-bas{ position:absolute; z-index:2; left:18px; right:18px; bottom:15px; }
   .gx-une-bas .gx-k{ color:#d4d4d8; }
   .gx-une-modele{ display:block; margin-top:5px; font:700 32px/.95 var(--titre); color:#fff; }
@@ -560,9 +563,9 @@
   .gx-une-cadre{ position:relative; }
   .gx-une-haut{ justify-content:flex-end; }
   .gx-une-mode{ position:absolute; z-index:3; top:10px; left:10px; display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 9px 0 11px;
-    border-radius:15px; border:1px solid rgba(255,255,255,.18); background:rgba(12,12,14,.6); color:#e4e4e7; cursor:pointer; }
+    border-radius:15px; border:1px solid var(--photo-filet); background:var(--photo-voile); color:var(--photo-txt); cursor:pointer; }
   .gx-une-mode::before{ content:""; position:absolute; inset:-8px -6px; }      /* zone de toucher ≥ 44 px */
-  .gx-une-mode .gx-k{ color:#e4e4e7; }
+  .gx-une-mode .gx-k{ color:var(--photo-txt); }
   .gx-une-mode .icon{ width:14px; height:14px; }
 
   /* ---- Sélecteurs du catalogue (04/12, « les menus déroulants font cheap ») ----
@@ -595,8 +598,8 @@
   .sx-pt{ width:30px; flex:none; display:grid; place-items:center; }
   .sx-pt i{ width:9px; height:9px; border-radius:50%; background:var(--c, var(--muted2)); }
   .sx-coche{ width:20px; height:20px; flex:none; color:var(--red); visibility:hidden; }
-  .sx-opt[aria-checked="true"] .sx-coche{ visibility:visible; }
-  .sx-opt[aria-checked="true"] .sx-opt-tx b{ color:var(--red); }
+  .sx-opt[aria-checked="true"] .sx-coche, .sx-opt.on .sx-coche{ visibility:visible; }
+  .sx-opt[aria-checked="true"] .sx-opt-tx b, .sx-opt.on .sx-opt-tx b{ color:var(--red); }
   .sx-vide{ padding:18px 14px; background:var(--panel); color:var(--muted2); font-size:13px; text-align:center; }
   .sx-vig{ width:48px; height:48px; flex:none; border-radius:10px; overflow:hidden; background:var(--panel2); display:grid; place-items:center; color:var(--dim); }
   .sx-vig img{ width:100%; height:100%; object-fit:cover; display:block; }
@@ -1255,6 +1258,7 @@ const TEXTES = {
   "reglages.theme.systeme": ["Système", "System"],
   "reglages.langue": ["Langue", "Language"],
   "reglages.langue.sous": ["Français ou anglais ; par défaut, celle de ton téléphone", "French or English; by default, your phone's language"],
+  "reglages.langue.lien": ["Imposée par le lien de cette visite : touche-la pour la garder", "Set by the link you opened: tap it to keep it"],
   "reglages.stockage": ["Stockage utilisé", "Storage used"],
   "reglages.calcul": ["Calcul…", "Calculating…"],
   "reglages.horsligne": ["Mode hors-ligne", "Offline mode"],
@@ -3936,7 +3940,7 @@ const VARIANTS = {
   };
   // Bump à chaque MAJ notable, en même temps que VERSION dans sw.js — sert de repère
   // pour toi et tes potes quand ils te remontent un bug ("ça plante en v3.1.0").
-  const APP_VERSION = "3.5.0";
+  const APP_VERSION = "3.5.1";
   let installPrompt = null;
 
   /* ---- Voitures « Non classé » : captures hors catalogue officiel ---- */
@@ -4355,8 +4359,13 @@ const VARIANTS = {
     if (coche) { coche.focus({ preventScroll: true }); coche.scrollIntoView({ block: "nearest" }); }
   }
   const coche = () => `<svg viewBox="0 0 24 24" class="icon sx-coche" aria-hidden="true">${P.check}</svg>`;
-  function optSx(val, titre, { lead = "", sous = "", compte = "", style = "" } = {}) {
-    return `<button class="sx-opt" role="radio" aria-checked="${String(state[sxOuvert]) === String(val)}" data-sx-val="${escapeHtml(val)}" data-sx-nom="${escapeHtml(sansAccent(titre))}"${style ? ` style="${style}"` : ""}>
+  /* `raccourci` : la même option répétée en tête de liste (« Au garage »). Ce n'est PAS un second
+     bouton radio : un lecteur d'écran annoncerait deux choix cochés dans deux groupes (05/12). Le
+     raccourci est un simple bouton, marqué `aria-current` quand il désigne le choix en cours. */
+  function optSx(val, titre, { lead = "", sous = "", compte = "", style = "", raccourci = false } = {}) {
+    const choisi = String(state[sxOuvert]) === String(val);
+    const etat = raccourci ? `class="sx-opt${choisi ? " on" : ""}"${choisi ? ' aria-current="true"' : ""}` : `class="sx-opt" role="radio" aria-checked="${choisi}"`;
+    return `<button ${etat} data-sx-val="${escapeHtml(val)}" data-sx-nom="${escapeHtml(sansAccent(titre))}"${style ? ` style="${style}"` : ""}>
         ${lead}<span class="sx-opt-tx"><b>${escapeHtml(titre)}</b>${sous}</span>${compte}${coche()}</button>`;
   }
   const compteSx = (have, total) => `<span class="mq-ligne-c${have ? "" : " z"}">${have} / ${total}</span>`;
@@ -4367,14 +4376,14 @@ const VARIANTS = {
     const st = computeStats(), fr = (a, b) => a.localeCompare(b, GMI18n.locale);
     let corps = "";
     if (k === "brand") {
-      const ligne = (b) => optSx(b.brand, b.brand, { lead: `<span class="gx-mono">${escapeHtml(monogramme(b.brand))}</span>`, sous: barreSx(b.have, b.total), compte: compteSx(b.have, b.total), style: `--a:${accentMarque(b.brand)}` });
+      const ligne = (b, raccourci = false) => optSx(b.brand, b.brand, { lead: `<span class="gx-mono">${escapeHtml(monogramme(b.brand))}</span>`, sous: barreSx(b.have, b.total), compte: compteSx(b.have, b.total), style: `--a:${accentMarque(b.brand)}`, raccourci });
       const miennes = st.brandList.filter(b => b.have > 0).sort((x, y) => y.have - x.have || fr(x.brand, y.brand));
       corps = `<div class="search sx-recherche">${icon("search")}<input id="sxQ" type="search" placeholder="${tr("sx.rechercherMarque")}" autocomplete="off" aria-label="${tr("sx.rechercherMarque.aria")}" /></div>
-        ${miennes.length ? `<div id="sxMiennes"><h4 class="gx-k sx-sec">${tr("sx.auGarage")}</h4><div class="sx-liste" role="radiogroup" aria-label="${tr("sx.marquesAuGarage")}">${miennes.map(ligne).join("")}</div></div>` : ""}
+        ${miennes.length ? `<div id="sxMiennes"><h4 class="gx-k sx-sec">${tr("sx.auGarage")}</h4><div class="sx-liste" role="group" aria-label="${tr("sx.marquesAuGarage")}">${miennes.map(b => ligne(b, true)).join("")}</div></div>` : ""}
         <h4 class="gx-k sx-sec" id="sxToutesT">${tr("sx.toutesMarquesN", { n: st.brandList.length })}</h4>
         <div class="sx-liste" id="sxToutes" role="radiogroup" aria-labelledby="sxTitre">
           ${optSx("all", tr("sx.toutesMarques"), { lead: `<span class="sx-drapeau">${icon("car","icon")}</span>`, sous: `<span>${tr("sx.nVoitures", { n: TOTAL })}</span>` })}
-          ${st.brandList.slice().sort((x, y) => fr(x.brand, y.brand)).map(ligne).join("")}
+          ${st.brandList.slice().sort((x, y) => fr(x.brand, y.brand)).map(b => ligne(b)).join("")}
           <div class="sx-vide" id="sxRien" hidden>${tr("sx.aucuneMarque")}</div>
         </div>`;
     } else if (k === "country") {
@@ -4655,7 +4664,7 @@ const VARIANTS = {
             <button data-theme-set="light">${tr("reglages.theme.clair")}</button>
             <button data-theme-set="system">${tr("reglages.theme.systeme")}</button>
           </div></div>
-          <div class="srow"><div class="l"><b>${tr("reglages.langue")}</b><span>${tr("reglages.langue.sous")}</span></div><div class="theme-pick" id="languePick" role="group" aria-label="${tr("reglages.langue")}">
+          <div class="srow"><div class="l"><b>${tr("reglages.langue")}</b><span>${tr(GMI18n.source === "adresse" ? "reglages.langue.lien" : "reglages.langue.sous")}</span></div><div class="theme-pick" id="languePick" role="group" aria-label="${tr("reglages.langue")}">
             ${[["fr", "Français"], ["en", "English"]].map(([l, nom]) => `<button data-langue-set="${l}" lang="${l}" aria-pressed="${GMI18n.langue === l}"${GMI18n.langue === l ? ' class="on"' : ""}>${nom}</button>`).join("")}
           </div></div>
           <div class="srow"><div class="l"><b>${tr("reglages.stockage")}</b><span id="storeInfo">${tr("reglages.calcul")}</span></div></div>
@@ -6809,7 +6818,10 @@ const VARIANTS = {
     if (t.dataset.uneMode) { choisirUne({ mode: t.dataset.uneMode }); return; }
     if (t.dataset.uneCar) { choisirUne({ mode: "choix", id: t.dataset.uneCar }); return; }
     if (t.dataset.langueSet) {
-      if (t.dataset.langueSet === GMI18n.langue) return;
+      /* Même langue : rien à faire… sauf si elle ne vient que de l'adresse (/en/ → ?lang=en). Elle
+         n'est alors pas enregistrée : la toucher doit la GARDER, sinon la visite suivante, à
+         l'adresse nue (app installée : start_url ./), repartait dans la langue du téléphone. */
+      if (t.dataset.langueSet === GMI18n.langue && GMI18n.source !== "adresse") return;
       try { sessionStorage.setItem("gm-onglet-langue", state.tab); } catch {}
       GMI18n.choisir(t.dataset.langueSet); return;
     }

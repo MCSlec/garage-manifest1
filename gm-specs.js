@@ -19,7 +19,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION_MODULE = '20.215.0';
+  const VERSION_MODULE = '20.216.0';
 
   /* ======================================================================
      LANGUE (04/12)
@@ -214,7 +214,21 @@
     // expressions (avant les mots qui les composent)
     ['deux-temps', 'two-stroke'], ['quatre-temps', 'four-stroke'], ['boîte automatique trois rapports', 'three-speed automatic gearbox'],
     ['passé en position centrale', 'moved to a mid-mounted position'], ['selon la base', 'depending on the base car'], ['américaine', 'American'],
-    ['hybride rechargeable', 'plug-in hybrid'], ['hybridation légère', 'mild hybrid'], ['micro-hybridation', 'mild hybrid'],
+    /* Expressions relevées par banc-langue.js (05/12) sur TOUT le corpus affiché (générations,
+       motorisations) : sans elles, le mot à mot produisait « VTEC with partir of 1991 »,
+       « freins with disques », « 865 PS with 18 300 rpm ». */
+    ['à partir de', 'from'], ["d'origine motocycliste", 'motorcycle-derived'], ["prolongateur d'autonomie", 'range extender'],
+    ["volant d'inertie", 'flywheel'], ["injection d'eau", 'water injection'], ['à rampe commune', 'common-rail'], ['rampe commune', 'common-rail'],
+    ['freins à disques', 'disc brakes'], ['à commande au tableau de bord', 'with dashboard-mounted shifter'], ['à double allumage', 'twin-spark'],
+    ['double allumage', 'twin-spark'], ['à grosses soupapes', 'with large valves'], ["reconstruit à l'identique", 'faithfully rebuilt'],
+    ['à roulement à billes', 'ball-bearing'], ["à l'export", 'for export'], ["à l'origine", 'originally'], ['celui de la', 'as in the'],
+    ['boîte de transfert', 'transfer case'], ['blocage central', 'centre diff lock'], ['blocages?', (m) => /s$/i.test(m) ? 'diff locks' : 'diff lock'],
+    ['air puis eau', 'air-cooled, then water-cooled'], ['à air', 'air-cooled'], ['à eau', 'water-cooled'], ['(?<=cm³ )air', 'air-cooled'],
+    ['bicylindre à plat', 'flat-twin'], ['bicylindre', 'twin-cylinder'], ['bloc alu(?:minium)?', 'aluminium block'], ['bloc', 'block'],
+    ['en course', 'in race trim'], ['plus de', 'over'], ['en qualification', 'in qualifying'],
+    ['dérivée?s? de la', 'derived from the'], ['moteur central', 'mid-mounted engine'], ['moteur de la', 'engine from the'], ['(?<=\\()de la', 'from the'],
+    ['hybrides? rechargeables?', (m) => /s\s/i.test(m) ? 'plug-in hybrids' : 'plug-in hybrid'], ['rechargeables?', 'plug-in'],
+    ['hybridation légère', 'mild hybrid'], ['micro-hybridation', 'mild hybrid'],
     ['4 roues motrices et directrices', 'four-wheel drive and steering'], ['4 roues motrices', 'all-wheel drive'], ['4 roues directrices', 'four-wheel steering'],
     ['roues arrière directrices', 'rear-wheel steering'],
     ['moteurs? électriques?', (m) => /moteurs/i.test(m) ? 'electric motors' : 'electric motor'],
@@ -268,7 +282,9 @@
     if (v == null || v === '') return v;
     let s = String(v);
     for (const [re, en] of TECH_EN) s = s.replace(re, (m) => casse(m, typeof en === 'function' ? en(m) : en));
-    s = s.replace(/(\d) à (?=[\d\s]+ ?tr\/min)/g, '$1 at ').replace(/(\d) à (?=\d)/g, '$1 to ').replace(/(?<![\p{L}])à(?![\p{L}])/gu, 'with')
+    /* « à » : régime (« 865 ch à 18 300 tr/min » → at), fourchette (« 5.0 à 7.0 », « 4 cyl. à V8 »,
+       « biturbo à 3.0 turbo » → to), sinon équipement (« à injection » → with). */
+    s = s.replace(/ à (?=[\d\s]+ ?tr\/min)/g, ' at ').replace(/(?<=[\d)]|turbo|cyl\.) à (?=[VW]?\d)/g, ' to ').replace(/(?<![\p{L}])à(?![\p{L}])/gu, 'with')
          .replace(/(\d) inline/g, 'inline-$1').replace(/\(base ([^)]+)\)/g, '($1-based)').replace(/, base (?=\p{Lu})/gu, ', based on ')
          .replace(/(\d) cyl\./g, '$1-cyl.')
          .replace(/(\d),(\d)/g, '$1.$2')

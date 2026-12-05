@@ -659,12 +659,12 @@ incrémenter conjointement :**
 1. `VERSION_MODULE` dans `gm-specs.js` (ligne ~22).
 2. `VERSION` (`"garage-v…"`) dans `sw.js` (ligne ~12).
 
-Ces deux numéros sont **tenus synchronisés** (au 04/12/2026 : `gm-specs.js` →
-`20.215.0`, `sw.js` → `garage-v20.215.0`). `VERSION_MODULE` s'affiche en outre
+Ces deux numéros sont **tenus synchronisés** (au 05/12/2026 : `gm-specs.js` →
+`20.216.0`, `sw.js` → `garage-v20.216.0`). `VERSION_MODULE` s'affiche en outre
 dans l'UI via `grefferVersion()`, ce qui permet de vérifier de visu quelle version
 tourne réellement sur l'appareil.
 
-> ℹ️ `APP_VERSION` dans `index.html` (aujourd'hui `3.5.0`, version bilingue) est un **repère produit
+> ℹ️ `APP_VERSION` dans `index.html` (aujourd'hui `3.5.1`, version bilingue) est un **repère produit
 > distinct** ; il se bump aux MAJ notables, mais ce n'est **pas** lui qui invalide
 > le cache. Le déclencheur de rafraîchissement, c'est `VERSION` dans `sw.js`.
 

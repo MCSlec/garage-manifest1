@@ -46,7 +46,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION_COMPTE = '2.9.0';
+  const VERSION_COMPTE = '2.9.1';
   /* Textes (04/12) : [français, anglais], branchés sur le moteur de langue d'index.html
      (GMI18n). Un index.html plus ancien encore en cache n'a pas ce moteur : le module parle
      alors français, comme avant — jamais une clé brute. Préfixe imposé : « compte. ». */
@@ -227,7 +227,7 @@
   /* Ce qui décrit le cloud D'UN compte (version, voitures, signature, modification en
      attente, état de la synchro) part avec la session : un autre compte ouvert ensuite sur
      cet appareil ne doit en hériter ni la version, ni la signature. */
-  const ETAT_DU_COMPTE = ['version', 'ids', 'empreinteCloud', 'modif', 'derniereSynchro', 'erreurSynchro'];
+  const ETAT_DU_COMPTE = ['version', 'ids', 'empreinteCloud', 'modif', 'derniereSynchro', 'erreurSynchro', 'erreurSynchroLangue'];
   const oublierSession = () => { const e = lireEtat(); delete e.session; for (const k of ETAT_DU_COMPTE) delete e[k]; ecrireEtat(e); };
   const nouvelleSession = (r) => {
     const e = { ...lireEtat(), session: r.session, email: r.email, version: 0 };
@@ -249,7 +249,11 @@
                 serveur garde les photos — le panneau ne doit rien promettre. */
              photosInconnues: typeof e.sansPhotos !== 'boolean',
              synchroAuto: synchroVoulue(e), aEnvoyer: !!e.modif, derniereSynchro: e.derniereSynchro || null,
-             erreurSynchro: e.erreurSynchro || null, synchroEnCours };
+             /* Le message d'erreur est MÉMORISÉ (il survit au rechargement) dans la langue du moment ;
+                après un changement de langue, on ne le recopie pas tel quel dans une phrase de l'autre
+                langue : texte générique jusqu'au prochain essai (05/12). Sans langue notée = français
+                (versions antérieures, toutes en français). */
+             erreurSynchro: e.erreurSynchro ? ((e.erreurSynchroLangue || 'fr') === LANGUE ? e.erreurSynchro : tr('compte.erreur')) : null, synchroEnCours };
   }
 
   // ------------------------------------------------------------- réseau --
@@ -677,13 +681,13 @@
         const r = {};
         if (rec) { derniereVerification = Date.now(); r.recuperation = await restaurer({ siChange: true }); }
         if (sv || lireEtat().modif) r.sauvegarde = await sauvegarder({ auto: true });
-        const e = lireEtat(); delete e.erreurSynchro;
+        const e = lireEtat(); delete e.erreurSynchro; delete e.erreurSynchroLangue;
         ecrireEtat({ ...e, derniereSynchro: new Date().toISOString() });
         relances = 0;
         return r;
       } catch (err) {
         if (lireEtat().session) {
-          ecrireEtat({ ...lireEtat(), erreurSynchro: (err && err.message) || tr('compte.erreur') });
+          ecrireEtat({ ...lireEtat(), erreurSynchro: (err && err.message) || tr('compte.erreur'), erreurSynchroLangue: LANGUE });
           /* Relance espacée si quelque chose reste à faire : un envoi en attente, OU une
              récupération qui a échoué (sinon, app restée au premier plan, les nouveautés de
              l'autre appareil n'arrivaient qu'au prochain retour sur l'app — relecture du 21/11). */
