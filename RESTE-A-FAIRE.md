@@ -415,7 +415,7 @@ Capacitor autour du même code) :
   Sur un téléphone déjà installé, l'avis « Mettre à jour » apparaît d'abord. À cocher quand tu
   l’auras vue sur ton téléphone.
 - [ ] 🟡 **Tout en anglais** (06/12, ta demande : « si on coche anglais, tout tout tout doit être
-  en anglais ») : fait **sur la branche**, il part en ligne au prochain « merge » (v20.217.0) :
+  en anglais ») : **en ligne depuis le 06/12** (v20.217.0, fusion sur ta demande, 24 bancs verts) :
   1. les **notes « À savoir »**, signatures sonores et notes des générations : **3 579 textes**
      traduits (`gm-contenu-en.js`, chiffres contrôlés un par un contre le français) ; les
      libellés (« Series 1 », « Saloon / Estate ») et les noms anglais officiels (« 3 Series »,
