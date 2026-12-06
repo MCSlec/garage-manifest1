@@ -199,7 +199,9 @@ Rien ne change pour les joueurs actifs. Fais-la **après** le « merge » qui l'
   worker **garage-comptes** → **Edit code** → tout sélectionner → coller le fichier
   `cloud/compte-worker.js` (lien « Copy raw file » de la fiche C3) → **Deploy**.
   Ne touche à **aucun** réglage ni secret : ils restent.
-  ✅ `…/sante` affiche `"version":"2026-12-01"` et `"base":true`.
+  ✅ `…/sante` affiche `"version":"2026-12-06"` et `"base":true`. *(06/12 : ce même collage
+  apporte aussi l'e-mail du code en anglais pour les joueurs anglophones, et le préavis
+  bilingue. Une seule manipulation pour les deux.)*
   *(Code collé **avant** la table : rien ne casse, le serveur continue sans noter
   l'activité, et `/sante` dit `"tablesManquantes":["activite"]` : fais alors l'étape 20.)*
 

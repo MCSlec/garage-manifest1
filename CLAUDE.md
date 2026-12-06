@@ -438,7 +438,13 @@ au rechargement du changement de langue. ⚠️ **Aucune catégorie affichée br
 
 **Contenu traduit à part** (tables, mêmes identifiants que la source, parité vérifiée par
 `banc-i18n.js`) : `INFO_EN` (« Le saviez-vous », 514 entrées, `infoDe(id)`), `COLLECS_EN` et
-`MOTEURS_EN` (gm-specs.js). Les **noms de marques et de modèles ne se traduisent jamais**.
+`MOTEURS_EN` (gm-specs.js). Les **noms de marques et de modèles ne se traduisent jamais**, sauf
+**nom anglais officiel du constructeur** (06/12, `MODELES_EN` de gm-specs.js : BMW « Série 3 » =
+« 3 Series », Mercedes « Classe C » = « C-Class », précisions du catalogue « (1ʳᵉ gén.) »).
+**Affichage seulement** (`GMSpecs.modele(c)`, `nomModele(c)` d'index.html) : `model` reste la
+donnée de la recherche (qui accepte les deux noms), du rapprochement et des bancs. Les
+**surnoms** (« Il Mostro », « Ducktail ») ne se traduisent pas : balisés par LEUR langue
+(`LANGUE_SURNOM`).
 
 **Vocabulaire technique** (architecture, admission, boîte, transmission, colonnes des générations) :
 traduit **à l'affichage** par le glossaire `TECH_EN` de `gm-specs.js` (`GMSpecs.tech`, utilisé aussi
@@ -446,10 +452,44 @@ par le sélecteur de motorisation d'`index.html`), pas recopié (1 500 lignes, d
 divergeraient). Les chiffres ne changent **jamais**, seulement leur notation : virgule → point,
 **« ch » → « PS »** (cheval-vapeur métrique ; convertir en hp changerait les valeurs, §4).
 
-**Pas encore traduit, et dit comme tel** : les notes des fiches (« À savoir », 1 310 textes,
-264 000 caractères), les notes des générations et la signature sonore. En anglais elles
-restent en français, **balisées `lang="fr"`** (lecteur d'écran, traduction du navigateur) et
-annoncées « in French ». Les pages `pages/` (stores) et le manifeste restent en français.
+**Prose des fiches** (06/12, « si on coche anglais, tout tout tout doit être en anglais ») :
+notes « À savoir », signatures sonores, notes de génération et de motorisation — **3 579
+textes**, 435 000 caractères — traduites dans **`gm-contenu-en.js`** (`window.GMContenuEN`).
+- **Clé = empreinte FNV-1a 32 bits du texte français rogné** (`GMSpecs.empreinte`), pas l'id
+  de la voiture : un texte partagé n'est traduit qu'une fois, et une note **corrigée perd sa
+  traduction** au lieu d'afficher l'ancienne. Elle repasse alors en français balisé
+  `lang="fr"`, annoncée « in French », et `banc-i18n.js` échoue (`--prose` liste les textes à
+  traduire). Jamais une traduction périmée présentée comme à jour.
+- **Chargé seulement en anglais** : `gm-specs.js` ajoute le script lui-même (`chargerProseEn`)
+  et **regreffe** la fiche ouverte à son arrivée (`regreffer`). Pas dans `EXTRAS` de `sw.js`
+  (0,5 Mo que chaque francophone téléchargerait) : la règle `FRAIS` le met en cache à la
+  première demande. Absent (premier lancement hors ligne) : prose française balisée, rien d'autre.
+- **Mêmes chiffres** que la source (milliers à la virgule, décimales au point, « ch » → « PS ») :
+  `banc-i18n.js` compare les nombres de chaque paire, exceptions **nommées**
+  (`CHIFFRES_EXEMPTES` : « K2000 » / « Knight Rider »). Une année collée à un nom de modèle se
+  reformule (« the 300 SL of 1954 », pas « 1954 300 SL » qui se lit 1 954 300).
+- Rendu par `prose(fr)` → `{ texte, attr, fr }` (`GMSpecs.prose`) : jamais `esc(f.note)` direct.
+
+**Libellés courts** (générations, cases de déclinaison : « Série 1 3.8 / 4.2 », « Berline /
+Break », « 2e gén. ») : glossaire `LIBELLES_EN` (`GMSpecs.libelle`, `libDecl` d'index.html),
+comme le vocabulaire technique. ⚠️ **La clé enregistrée reste le libellé français** (`VARIANTS`,
+`rec.variants`, `FUSIONS.declinaison`) : une case cochée en anglais est stockée en français
+(`banc-anglais.js` le vérifie). Noms propres laissés tels quels, **nommés**
+(`NOMS_PROPRES_LIBELLES` : Première Édition, Préparation 142…).
+
+**Pages publiques** (`pages/`) : chaque page a sa traduction dans `pages/en/` (privacy, support,
+account-deletion), générée comme la française par `node banc-pages.js --html`, reliées l'une à
+l'autre, ouvertes par Réglages dans la langue de l'écran (clés `lien.confidentialite`,
+`lien.aide`). Le **français fait foi** (dit en tête de la page anglaise). `banc-pages.js` refuse
+une traduction dont les titres de section, les **chiffres**, les passages à compléter ou les
+liens externes diffèrent de la source : modifier `CONFIDENTIALITE.md` impose de modifier
+`pages/en/privacy.md` dans le même commit. Le **manifeste** reste unique (nom anglais,
+description française : un manifeste ne se décline pas par langue sans dédoubler l'app).
+
+**E-mails du serveur de comptes** : le code arrive dans la langue de l'app (`langue` envoyé par
+`gm-compte.js`, 'fr' ou 'en', **jamais enregistré**) ; le préavis d'inactivité, envoyé la nuit
+sans connaître la langue, est **bilingue**. Effectif quand le Worker en ligne porte
+`VERSION_SERVEUR` 2026-12-06 (recollage par le propriétaire, `TUTO-GRATUIT.md` étape 21).
 
 **Messages du serveur de comptes** : rédigés en français par le Worker. `gm-compte.js` les
 traduit côté app (`ERREURS_SERVEUR` : message **exact** → clé ; inconnu → texte générique selon le
@@ -457,16 +497,23 @@ code HTTP) : pas de redéploiement. Un nouveau message du Worker s'ajoute à cet
 
 ⚠️ **Ne jamais reconnaître un élément par son TEXTE** : il est traduit. `resumeStats()`
 (gm-specs.js) cherchait « marque » dans le titre du bloc et « tous » dans la tuile : en anglais,
-plus rien. On lit un attribut (`data-toggle`, `data-rarity`).
+plus rien. On lit un attribut (`data-toggle`, `data-rarity`). Même défaut trouvé le 06/12 dans
+`idCustomOuvert()` (« Non classé » → « Unclassified » : bouton « Change model » au lieu
+d'« Associate ») : désormais `data-car-id` (`custom:`), le texte n'est plus qu'un repli.
 
 **Bancs** : Playwright ouvre Chromium en `en-US` : **tout banc navigateur crée son contexte avec
 `locale: 'fr-FR'`** (sinon il lit l'app en anglais). `banc-langue.js` couvre les deux langues ;
+`banc-anglais.js` ouvre **toutes** les fiches en anglais (≈ 1 080, 2 min) : aucune prose balisée
+`lang="fr"`, aucune ligne française visible (noms propres nommés), noms officiels, déclinaison
+traduite mais stockée en français, rien de téléchargé en français, repli balisé sans le module ;
 `banc-i18n.js` refuse une clé sans anglais, des paramètres différents d'une langue à l'autre, une
 clé appelée mais absente, une table éditoriale incomplète et **tout texte d'interface resté en
 dur** (exceptions **nommées et justifiées** dans `EXCEPTIONS`, `DIAGNOSTICS`, `ZONES_DIAGNOSTIC`).
 
 **Ajouter un texte** : une ligne dans le `TEXTES` du fichier, `tr("clé", {…})` dans le code,
-`node banc-i18n.js`, puis `node banc-i18n.js --md` (régénère `I18N.md`).
+`node banc-i18n.js`, puis `node banc-i18n.js --md` (régénère `I18N.md`). **Ajouter ou corriger
+une note de fiche** : `node banc-i18n.js --prose` donne l'empreinte et le texte à traduire ;
+l'anglais s'ajoute dans `gm-contenu-en.js`, l'entrée orpheline se retire.
 
 ---
 
@@ -659,12 +706,12 @@ incrémenter conjointement :**
 1. `VERSION_MODULE` dans `gm-specs.js` (ligne ~22).
 2. `VERSION` (`"garage-v…"`) dans `sw.js` (ligne ~12).
 
-Ces deux numéros sont **tenus synchronisés** (au 05/12/2026 : `gm-specs.js` →
-`20.216.0`, `sw.js` → `garage-v20.216.0`). `VERSION_MODULE` s'affiche en outre
+Ces deux numéros sont **tenus synchronisés** (au 06/12/2026 : `gm-specs.js` →
+`20.217.0`, `sw.js` → `garage-v20.217.0`). `VERSION_MODULE` s'affiche en outre
 dans l'UI via `grefferVersion()`, ce qui permet de vérifier de visu quelle version
 tourne réellement sur l'appareil.
 
-> ℹ️ `APP_VERSION` dans `index.html` (aujourd'hui `3.5.1`, version bilingue) est un **repère produit
+> ℹ️ `APP_VERSION` dans `index.html` (aujourd'hui `3.6.0`, anglais complet) est un **repère produit
 > distinct** ; il se bump aux MAJ notables, mais ce n'est **pas** lui qui invalide
 > le cache. Le déclencheur de rafraîchissement, c'est `VERSION` dans `sw.js`.
 
@@ -784,6 +831,9 @@ modification n'impose aucun bump de version.
     un changement de collecte met à jour `cloud/CONFIDENTIALITE.md` (§8 quinquies).
 12. **Textes** : aucun texte d'interface en dur, toujours `tr("clé")` avec son anglais ;
     `node banc-i18n.js` et `banc-langue.js` repassent, `I18N.md` est régénéré (§3 ter).
+    Une note de fiche ajoutée ou corrigée a sa traduction dans `gm-contenu-en.js`
+    (`--prose`) et `banc-anglais.js` repasse ; une page de `pages/` modifiée l'est aussi dans
+    `pages/en/` (`banc-pages.js`).
     Un banc navigateur nouveau crée son contexte avec `locale: 'fr-FR'`.
 
 ---
@@ -818,6 +868,9 @@ modification n'impose aucun bump de version.
 | `banc-i18n.js` → `I18N.md` | **Contrôle des traductions** (§3 ter) : parité français/anglais, paramètres, clés appelées, tables éditoriales, textes restés en dur. `--restants` liste ce qui reste à traduire. `I18N.md` est **généré** : relancer `node banc-i18n.js --md`, ne jamais l'éditer à la main |
 | `banc-langue.js` | Banc navigateur des deux langues : langue du navigateur, `/en/` qui force sans enregistrer, Réglages › Langue, filtre conservé d'une langue à l'autre, pluriels, nombres, repli, « Le saviez-vous » anglais, glossaire technique, aucun français sur les écrans en anglais |
 | `en/index.html` | L'adresse **/en/** : redirige vers `../?lang=en` (aucune copie de l'app). En cache pour le hors-ligne |
+| `gm-contenu-en.js` | Prose des fiches en anglais (3 579 textes, clé = empreinte du texte français), chargée **seulement en anglais** par `gm-specs.js` ; hors `EXTRAS` exprès (§3 ter). Généré une fois, puis tenu à la main : une ligne par texte, regroupées par voiture |
+| `banc-anglais.js` | Banc navigateur : **toutes** les fiches en anglais, aucune prose `lang="fr"`, aucune ligne française, noms officiels, déclinaisons, contrôles en français et sans le module, voiture « Non classé » reconnue par `data-car-id` (≈ 2 min) |
+| `pages/en/` | Traductions des pages publiques (privacy, support, account-deletion) : sources `.md`, pages générées par `banc-pages.js`, parité contrôlée avec le français |
 | `index-1.html` | Ancienne copie de travail d'`index.html` — **non servie**, ne pas confondre avec le fichier de prod |
 | `DESIGN.md` + `design/` | **Direction visuelle de référence** (brief du propriétaire du 30/09, maquette de la fiche Giulia) et écarts maquette ↔ données. À lire **avant** toute interface. La maquette n'est **pas** une source de données |
 | `CONTEXT.md` | État projet, décisions, journal des chantiers (le *pourquoi*) |
@@ -1003,6 +1056,7 @@ GMGarage.deplacerPrise(deId, versId)  → { ok }                          (10/11
 | **5 essais par code**, comptés par un `UPDATE … WHERE essais < 5` **avant** la comparaison ; un seul code actif par adresse ; 10 codes/jour/adresse | La sécurité d'un code court tient au nombre d'essais, pas à sa longueur : ≤ 50 essais/jour → 1 chance sur 20 000. Vérifié en rafale de 30 requêtes simultanées |
 | Code consommé par un `DELETE` **atomique** ; tirage uniforme (rejet) | Deux envois simultanés n'ouvrent qu'une session ; aucun code favorisé |
 | Réponse identique à `/auth/code` que le compte existe ou non | Impossible de sonder qui est inscrit |
+| E-mail du code dans la langue de l'app (`langue` : 'en' ou, pour toute autre valeur, 'fr') ; la langue n'est **écrite nulle part** ; préavis d'inactivité **bilingue** (06/12) | Le joueur anglophone lit son code ; aucune donnée de plus conservée (`banc-compte.js` vérifie toutes les tables) |
 | `PUT /garage` exige `If-Match` (428 sinon), 409 si la version a bougé | Deux appareils ne s'écrasent jamais en silence ; le client restaure en fusion puis renvoie |
 | Photo refusée si son contenu ne correspond pas à son empreinte | Personne ne peut substituer une photo à une autre |
 | Clés du limiteur de débit **hachées** ; purge nocturne (`scheduled`) de l'échu | Minimisation RGPD : ni IP ni adresse d'un non-inscrit lisibles, rien d'échu conservé |

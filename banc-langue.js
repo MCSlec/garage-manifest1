@@ -15,7 +15,8 @@
        nombre de voitures affichées est le même avant et après ;
      · pluriels par langue (Intl.PluralRules) : 0 voiture / 0 cars ;
      · « Le saviez-vous » dans la langue de l'écran (INFO_EN), français en repli ;
-     · le vocabulaire technique des fiches (glossaire de gm-specs.js) ;
+     · le vocabulaire technique des fiches (glossaire de gm-specs.js) et leur prose
+       (gm-contenu-en.js ; tout le catalogue : banc-anglais.js) ;
      · une traduction absente retombe sur le français, jamais sur une clé brute ;
      · aucun texte français sur les écrans principaux en anglais.
    Usage : NODE_PATH=<node_modules avec playwright-core> node banc-langue.js
@@ -150,21 +151,26 @@ const MOTS_FR = /(?<![\p{L}])(voitures?|prises?|marques|Réglages|Défis|Fermer|
   ecrans.push(await visible('Garage'));
   await clic(page, 'data-tab', 'defis'); ecrans.push(await visible('Défis'));
   await clic(page, 'data-tab', 'settings'); ecrans.push(await visible('Réglages'));
+  const liensLegaux = await page.evaluate(() => [...document.querySelectorAll('[data-lien-legal]')].map(a => a.getAttribute('href')));
+  const existent = await Promise.all(liensLegaux.map(h => page.evaluate(u => fetch(u).then(r => r.ok && r.headers.get('content-type').includes('html'), () => false), h)));
+  v('Réglages en anglais : Privacy et Help ouvrent les pages ANGLAISES (pages/en/), qui existent',
+    JSON.stringify(liensLegaux) === JSON.stringify(['pages/en/privacy.html', 'pages/en/support.html']) && existent.every(Boolean), JSON.stringify({ liensLegaux, existent }));
   await clic(page, 'data-tab', 'stats'); ecrans.push(await visible('Statistiques'));
   await clic(page, 'data-tab', 'trophies'); ecrans.push(await visible('Trophées'));
+  await page.waitForFunction(() => window.GMContenuEN, { timeout: 8000 }).catch(() => {});   // prose anglaise (gm-contenu-en.js)
   await clic(page, 'data-tab', 'collection'); await clic(page, 'data-car', 'alfa-giulia');
   await page.waitForFunction(() => document.querySelector('#overlay .gsp'), { timeout: 5000 }).catch(() => {});   // greffe de gm-specs.js
   await page.waitForTimeout(300);
-  /* Texte de la fiche HORS prose balisée lang="fr" (notes de fiche, pas encore traduites) */
+  /* Texte de la fiche HORS balises lang="fr" (il n'en reste plus : banc-anglais.js le prouve sur tout le catalogue) */
   const texteFiche = await page.evaluate(() => { const o = document.querySelector('#overlay'); if (!o) return '';
     const w = document.createTreeWalker(o, NodeFilter.SHOW_TEXT); const out = []; let n;
     while ((n = w.nextNode())) if (!n.parentElement.closest('[lang="fr"]') && n.textContent.trim()) out.push(n.textContent.trim());
     return out.join('\n'); });
   ecrans.push({ nom: 'Fiche (avec fiche technique et générations)', fr: texteFiche.split('\n').filter(x => MOTS_FR.test(x)).slice(0, 5) });
   const giulia = await page.evaluate(() => ({ gsp: !!document.querySelector('#overlay .gsp'), titre: [...document.querySelectorAll('#overlay .gsp-h span')].map(x => x.textContent).join('|'),
-    notes: [...document.querySelectorAll('#overlay .fact-k')].filter(k => /Good to know/.test(k.textContent)).map(k => k.nextElementSibling?.getAttribute('lang')) }));
+    notes: [...document.querySelectorAll('#overlay .fact-k')].filter(k => /Good to know/.test(k.textContent)).map(k => ({ k: k.textContent.trim(), lang: k.nextElementSibling?.getAttribute('lang') })) }));
   v('fiche technique greffée en anglais (Specifications, Generations & engines)', giulia.gsp && /Specifications/.test(giulia.titre) && /Generations/.test(giulia.titre), giulia.titre);
-  v('prose restée en français (notes de fiche) BALISÉE lang="fr", annoncée « in French »', giulia.notes.length > 0 && giulia.notes.every(x => x === 'fr'), JSON.stringify(giulia.notes));
+  v('prose de la fiche en anglais (gm-contenu-en.js) : « Good to know » sans « in French » ni balise lang="fr"', giulia.notes.length > 0 && giulia.notes.every(x => x.k === 'Good to know' && x.lang === null), JSON.stringify(giulia.notes));
   await page.evaluate(() => document.querySelector('#overlay [data-close]')?.click()); await page.waitForTimeout(300);
   await clic(page, 'data-car', 'renault-5-turbo'); await page.waitForTimeout(400);
   const fiche = await page.evaluate(() => ({ k: document.querySelector('#overlay .fact-k')?.textContent.trim(), fait: document.querySelector('#overlay .fact p')?.textContent.trim(),

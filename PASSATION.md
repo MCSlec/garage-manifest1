@@ -5,20 +5,18 @@
 > Il dit **où on en est, ce qui est prouvé, ce qui reste, et les pièges déjà payés**.
 > Le détail vit ailleurs ; ici, on pointe vers lui.
 >
-> **Dernière mise à jour : 05/12/2026** — **v20.216.0 EN LIGNE** sur « une fois que les bancs seront
-> tous verts tu merges » : demande n° 11 (version anglaise) fusionnée dans la branche de travail, puis
-> demande n° 12 (branche de travail → `main`) fusionnée, `eb571b2`. Part en ligne : **version
-> anglaise** (`CLAUDE.md` §3 ter ; adresse **https://mcslec.github.io/garage-manifest1/en/**),
-> **sélecteurs du Garage** et **« À la une » au choix** (v20.214.0), `banc-sw.js` fiabilisé. Avant la
-> fusion, **campagne du 05/12** : `/code-review` du lot complet, **5 constats tous corrigés** —
-> glossaire technique anglais (94 valeurs de générations à moitié françaises ; le banc vérifie
-> désormais **tout** le corpus affiché), Langue imposée par /en/ enfin enregistrable, double radio
-> coché dans la feuille « Marque », couleurs en dur → jetons `--photo-*`, erreur de synchro dans
-> l'autre langue ; échec intermittent de `banc-dom.js` élucidé (deux `new Date()` successifs).
-> Suite complète **23/23 verte** sur le commit fusionné (journal : `CONTEXT.md`, 05/12). La branche de
-> travail a repris `main` (avance rapide). Reste en français dans l'app anglaise : `RESTE-A-FAIRE.md` §5.
-> **Prochaine étape** : **étape 21** de `TUTO-GRATUIT.md` (recoller `cloud/compte-worker.js`
-> sur `garage-comptes`, `/sante` → `2026-12-01`), sans urgence — l'étape 20 (table
+> **Dernière mise à jour : 06/12/2026** — En ligne : **v20.216.0** (05/12, version anglaise).
+> **Sur la branche, pas encore en ligne : v20.217.0, « anglais complet »** (demande du
+> propriétaire : « si on coche anglais, tout tout tout doit être en anglais ») : prose des fiches
+> traduite (3 579 textes, `gm-contenu-en.js`), libellés et noms anglais officiels, pages publiques
+> en anglais (`pages/en/`), e-mail du code dans la langue de l'app (serveur `2026-12-06`), et deux
+> défauts de la version anglaise corrigés (« Non classé » reconnu par son texte ; recherche du
+> classeur). Méthode et invariants : `CLAUDE.md` §3 ter ; journal : `CONTEXT.md`, 06/12. Suite
+> complète **24/24 verte** (nouveau `banc-anglais.js` : les 1 080 fiches en anglais). Part en ligne
+> au prochain **« merge »** du propriétaire (branche de travail → `main`), jamais d'office.
+> **Prochaine étape** : le « merge » de la v20.217.0 quand le propriétaire le demande, puis
+> **étape 21** de `TUTO-GRATUIT.md` (recoller `cloud/compte-worker.js` sur `garage-comptes`,
+> `/sante` → `2026-12-06` : apporte aussi l'e-mail du code en anglais), sans urgence — l'étape 20 (table
 > `activite`) est faite par le connecteur le 01/12, et tout marche sans l'étape 21. ⚠️ Toujours ouvert : quota
 > **gratuit** Gemini interdit pour une app publique en Europe (`RESTE-A-FAIRE.md` §0, 🔴⚖️).
 > Comptes, Google et relais IA **en service** (§2) : lire le §2 avant toute instruction au

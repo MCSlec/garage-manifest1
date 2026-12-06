@@ -1250,6 +1250,9 @@ const TEXTES = {
   "reglages.confidentialite.aria": ["Lire la politique de confidentialité", "Read the privacy policy"],
   "reglages.aide": ["Aide", "Help"],
   "reglages.aide.sous": ["Questions fréquentes, contact, suppression de compte", "FAQ, contact, account deletion"],
+  /* Pages publiques dans la langue de l'écran (pages/en/ : traductions, contrôlées par banc-pages.js). */
+  "lien.confidentialite": ["pages/confidentialite.html", "pages/en/privacy.html"],
+  "lien.aide": ["pages/support.html", "pages/en/support.html"],
   "reglages.aide.aria": ["Ouvrir l'aide", "Open help"],
   "reglages.theme": ["Thème", "Theme"],
   "reglages.theme.sous": ["Sombre, clair, ou selon ton téléphone", "Dark, light, or follow your phone"],
@@ -3940,7 +3943,7 @@ const VARIANTS = {
   };
   // Bump à chaque MAJ notable, en même temps que VERSION dans sw.js — sert de repère
   // pour toi et tes potes quand ils te remontent un bug ("ça plante en v3.1.0").
-  const APP_VERSION = "3.5.1";
+  const APP_VERSION = "3.6.0";
   let installPrompt = null;
 
   /* ---- Voitures « Non classé » : captures hors catalogue officiel ---- */
@@ -3969,7 +3972,7 @@ const VARIANTS = {
       const rec = state.spots.get(c.id), ph = cover(rec);
       return `<button class="uc" data-car="${c.id}">
         <div class="ph">${ph?`<img src="${ph}" />`:`<svg viewBox="0 0 24 24" class="icon" style="width:26px;height:26px;color:var(--dim)">${P.car}</svg>`}</div>
-        <b>${escapeHtml(c.brand)} ${escapeHtml(c.model)}</b><span>${escapeHtml(c.yr||tr("cat.non-classe"))}</span>
+        <b>${escapeHtml(c.brand)} ${escapeHtml(nomModele(c))}</b><span>${escapeHtml(c.yr||tr("cat.non-classe"))}</span>
       </button>`;
     }).join("");
     return `
@@ -4132,6 +4135,13 @@ const VARIANTS = {
      clé neutre : le drapeau. */
   const catCle = (cat) => slugify(cat);
   const libelleCat = (cat) => { const c = "cat." + catCle(cat); return GMI18n.aCle(c) ? tr(c) : String(cat ?? ""); };
+  /* Nom de modèle et libellé de déclinaison À L'AFFICHAGE, dans la langue de l'écran (noms
+     anglais officiels « 3 Series », « C-Class » ; « Série 1 » → « Series 1 »), par le contrat
+     public de gm-specs.js. La donnée ne change pas : `model` sert à la recherche et au
+     rapprochement, le libellé français d'une déclinaison reste la clé enregistrée.
+     Module absent ou ancien : la valeur source. */
+  function nomModele(c) { return (window.GMSpecs && typeof window.GMSpecs.modele === "function") ? window.GMSpecs.modele(c) : ((c && c.model) || ""); }
+  function libDecl(v) { return (window.GMSpecs && typeof window.GMSpecs.libelle === "function") ? window.GMSpecs.libelle(v) : v; }
   const cats = ["all", ...[...new Set(CARS.map(c => catCle(c.cat)))].sort((a,b)=>a.localeCompare(b))];
 
   function visibleCars() {
@@ -4148,12 +4158,12 @@ const VARIANTS = {
       const h = has(c.id);
       if (state.status==="have" && !h) return false;
       if (state.status==="missing" && h) return false;
-      if (q && !(`${c.brand} ${c.model}`.toLowerCase().includes(q))) return false;
+      if (q && !(`${c.brand} ${c.model} ${nomModele(c)}`.toLowerCase().includes(q))) return false;
       return true;
     }).sort((a,b) => {
-      if (state.sort==="brand") return a.brand.localeCompare(b.brand) || a.model.localeCompare(b.model);
-      if (state.sort==="az") return a.model.localeCompare(b.model);
-      return rRank(b.r)-rRank(a.r) || a.brand.localeCompare(b.brand) || a.model.localeCompare(b.model); // rareté
+      if (state.sort==="brand") return a.brand.localeCompare(b.brand) || nomModele(a).localeCompare(nomModele(b));
+      if (state.sort==="az") return nomModele(a).localeCompare(nomModele(b));
+      return rRank(b.r)-rRank(a.r) || a.brand.localeCompare(b.brand) || nomModele(a).localeCompare(nomModele(b)); // rareté
     });
   }
 
@@ -4420,7 +4430,7 @@ const VARIANTS = {
     const prises = prisesRecentes(); if (!prises.length) return;
     const { mode, rec } = priseALaUne(prises), der = prises[0], exo = plusExotique(prises);
     const vig = (r) => { const p = cover(r); return `<span class="sx-vig">${p ? `<img src="${p}" alt="" />` : icon("car","icon")}</span>`; };
-    const nom = (r) => { const c = CARS_BY_ID[r.carId]; return `${c.brand} ${c.model}`; };
+    const nom = (r) => { const c = CARS_BY_ID[r.carId]; return `${c.brand} ${nomModele(c)}`; };
     const ligne = (m, titre, r, sous) => `<button class="sx-opt" role="radio" aria-checked="${mode === m}" data-une-mode="${m}">
         ${vig(r)}<span class="sx-opt-tx"><b>${titre}</b><span>${escapeHtml(sous)}</span></span>${coche()}</button>`;
     const grille = prises.map(r => { const c = CARS_BY_ID[r.carId], p = cover(r);
@@ -4449,7 +4459,7 @@ const VARIANTS = {
     const une = `<div class="gx-une-cadre"><button class="gx-une" data-car="${escapeHtml(c.id)}" data-une="${mode}">
         ${ph ? `<img src="${ph}" alt="" />` : `<span class="gx-une-vide">${icon("car","icon")}</span>`}
         <span class="gx-une-haut"><span class="fx-rarete" style="--c:${rColor(c.r)}">${RARITY[c.r].label}</span></span>
-        <span class="gx-une-bas"><span class="gx-k">${escapeHtml(c.brand)}</span><b class="gx-une-modele">${escapeHtml(c.model)}</b>${meta ? `<span class="gx-une-meta">${meta}</span>` : ""}</span>
+        <span class="gx-une-bas"><span class="gx-k">${escapeHtml(c.brand)}</span><b class="gx-une-modele">${escapeHtml(nomModele(c))}</b>${meta ? `<span class="gx-une-meta">${meta}</span>` : ""}</span>
       </button><button class="gx-une-mode" data-sx="une" aria-haspopup="dialog" aria-label="${tr("une.changer", { mode: LIBELLE_UNE[mode] })}"><span class="gx-k">${LIBELLE_UNE[mode]}</span>${icon("chevrondown","icon")}</button></div>`;
     const marques = st.brandList.filter(b => b.have > 0).sort((a, b) => b.have - a.have || b.pct - a.pct).slice(0, 3);
     const mq = marques.map(b => `<button class="gx-mq" data-marque="${escapeHtml(b.brand)}" style="--a:${accentMarque(b.brand)}">
@@ -4473,7 +4483,7 @@ const VARIANTS = {
     const h = has(c.id), p = h ? cover(state.spots.get(c.id)) : null;
     return `<button class="fx-serie" data-car="${escapeHtml(c.id)}">
       <span class="fx-serie-ic${h ? " a" : ""}">${p ? `<img src="${p}" alt="" loading="lazy" />` : icon(h ? "check" : "lock", "icon")}</span>
-      <span class="fx-serie-tx"><b>${escapeHtml(c.model)}</b><span>${escapeHtml(c.yr)}${h ? tr("marque.auGarage") : ""}</span></span>
+      <span class="fx-serie-tx"><b>${escapeHtml(nomModele(c))}</b><span>${escapeHtml(c.yr)}${h ? tr("marque.auGarage") : ""}</span></span>
       <span class="fx-rarete" style="--c:${rColor(c.r)}">${RARITY[c.r].label}</span></button>`;
   }
 
@@ -4493,9 +4503,9 @@ const VARIANTS = {
     const GS = window.GMSpecs;
     const idsSeries = GS && GS.SERIES_SPECIALES ? Object.values(GS.SERIES_SPECIALES).flat() : [];
     const series = idsSeries.map(id => CARS_BY_ID[id]).filter(c => c && c.brand === b && !has(c.id))
-      .sort((x, y) => rRank(y.r) - rRank(x.r) || x.model.localeCompare(y.model, GMI18n.locale));
+      .sort((x, y) => rRank(y.r) - rRank(x.r) || nomModele(x).localeCompare(nomModele(y), GMI18n.locale));
     const manquantes = cars.filter(c => !has(c.id) && !idsSeries.includes(c.id))
-      .sort((x, y) => rRank(y.r) - rRank(x.r) || x.model.localeCompare(y.model, GMI18n.locale));
+      .sort((x, y) => rRank(y.r) - rRank(x.r) || nomModele(x).localeCompare(nomModele(y), GMI18n.locale));
     const strip = prises.map(({ car: cc, rec }) => { const p = cover(rec);
       return `<button class="gx-vg" data-car="${escapeHtml(cc.id)}" style="--c:${rColor(cc.r)}">${p ? `<img src="${p}" alt="" loading="lazy" />` : `<span class="gx-vg-vide">${icon("car","icon")}</span>`}<span class="gx-vg-d"></span><span class="gx-vg-t">${escapeHtml(cc.model)}</span></button>`; }).join("");
     openSheet(`
@@ -4565,7 +4575,7 @@ const VARIANTS = {
     const h = has(c.id), rec = state.spots.get(c.id), ph = cover(rec);
     const col = rColor(c.r);
     const visual = ph
-      ? `<img src="${ph}" alt="${escapeHtml(c.model)}" loading="lazy" />`
+      ? `<img src="${ph}" alt="${escapeHtml(nomModele(c))}" loading="lazy" />`
       : h
         ? `<svg viewBox="0 0 24 24" class="icon glyph" style="width:40px;height:40px;color:${col}">${P.car}</svg>`
         : `<svg viewBox="0 0 24 24" class="icon glyph" style="width:44px;height:44px">${P.car}</svg><svg viewBox="0 0 24 24" class="icon lock" style="width:16px;height:16px">${P.lock}</svg>`;
@@ -4580,7 +4590,7 @@ const VARIANTS = {
       </div>
       <div class="cmeta">
         <div class="rr">${RARITY[c.r].label}</div>
-        <div class="nm${h?"":" miss"}">${escapeHtml(c.model)}</div>
+        <div class="nm${h?"":" miss"}">${escapeHtml(nomModele(c))}</div>
         <div class="br">${escapeHtml(c.brand)} · ${escapeHtml(libelleCat(c.cat))}</div>
       </div>
     </button>`;
@@ -4603,12 +4613,12 @@ const VARIANTS = {
       const ph = cover(rec);
       return `<button class="r" data-car="${car.id}">
         <div class="ph">${ph?`<img src="${ph}" />`:`<svg viewBox="0 0 24 24" class="icon glyph" style="width:28px;height:28px;color:${rColor(car.r)}">${P.car}</svg>`}</div>
-        <div class="nm">${escapeHtml(car.model)}</div><div class="dt">${fmtDate(rec.at)}</div></button>`;
+        <div class="nm">${escapeHtml(nomModele(car))}</div><div class="dt">${fmtDate(rec.at)}</div></button>`;
     }).join("") : `<p class="dim" style="font-size:13px">${tr("stats.rien")}</p>`;
 
     const rarest = st.rarest ? `<div class="stat" style="grid-column:span 2">
         <span>${tr("stats.plusBelle")}</span>
-        <b style="font-size:16px;font-family:var(--sans);color:${rColor(st.rarest.r)}">${escapeHtml(st.rarest.brand)} ${escapeHtml(st.rarest.model)}</b>
+        <b style="font-size:16px;font-family:var(--sans);color:${rColor(st.rarest.r)}">${escapeHtml(st.rarest.brand)} ${escapeHtml(nomModele(st.rarest))}</b>
         <div class="dim" style="font-size:11px;margin-top:4px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em">${RARITY[st.rarest.r].label} · ${st.rarest.c}</div>
       </div>` : "";
 
@@ -4657,8 +4667,8 @@ const VARIANTS = {
           ${installRow}
           <div class="srow"><div class="l"><b>${tr("reglages.reco")}</b><span id="recoInfo">${recoActive() ? tr("reglages.reco.on") : tr("reglages.reco.off")}</span></div><button class="btn" data-act="reco" aria-pressed="${recoActive()}">${recoActive() ? tr("reglages.desactiver") : tr("reglages.activer")}</button></div>
           <div class="srow"><div class="l"><b>${tr("reglages.retour")}</b><span>${tr("reglages.retour.sous")}</span></div><button class="btn" data-act="feedback" aria-label="${tr("reglages.retour")}">${icon("mail","icon")}</button></div>
-          <div class="srow"><div class="l"><b>${tr("reglages.confidentialite")}</b><span>${tr("reglages.confidentialite.sous")}</span></div><a class="btn" data-lien-legal="1" href="pages/confidentialite.html" target="_blank" rel="noopener" aria-label="${tr("reglages.confidentialite.aria")}">${icon("chevronright","icon")}</a></div>
-          <div class="srow"><div class="l"><b>${tr("reglages.aide")}</b><span>${tr("reglages.aide.sous")}</span></div><a class="btn" data-lien-legal="1" href="pages/support.html" target="_blank" rel="noopener" aria-label="${tr("reglages.aide.aria")}">${icon("chevronright","icon")}</a></div>
+          <div class="srow"><div class="l"><b>${tr("reglages.confidentialite")}</b><span>${tr("reglages.confidentialite.sous")}</span></div><a class="btn" data-lien-legal="1" href="${tr("lien.confidentialite")}" target="_blank" rel="noopener" aria-label="${tr("reglages.confidentialite.aria")}">${icon("chevronright","icon")}</a></div>
+          <div class="srow"><div class="l"><b>${tr("reglages.aide")}</b><span>${tr("reglages.aide.sous")}</span></div><a class="btn" data-lien-legal="1" href="${tr("lien.aide")}" target="_blank" rel="noopener" aria-label="${tr("reglages.aide.aria")}">${icon("chevronright","icon")}</a></div>
           <div class="srow"><div class="l"><b>${tr("reglages.theme")}</b><span>${tr("reglages.theme.sous")}</span></div><div class="theme-pick" id="themePick">
             <button data-theme-set="dark">${tr("reglages.theme.sombre")}</button>
             <button data-theme-set="light">${tr("reglages.theme.clair")}</button>
@@ -4886,7 +4896,7 @@ const VARIANTS = {
   const recoActive = () => { try { return localStorage.getItem(CLE_RECO) !== "off"; } catch { return true; } };
   const regleReco = (oui) => { try { if (oui) localStorage.removeItem(CLE_RECO); else localStorage.setItem(CLE_RECO, "off"); } catch {} };
   const palierRarete = (r) => { const k = (RARITY[r] || RARITY.courant).rank; return k >= RARITY.epique.rank ? 3 : k >= RARITY.peucommun.rank ? 2 : 1; };
-  const nomVoiture = (c) => `${c.c} ${escapeHtml(c.brand)} ${escapeHtml(c.model)}`;
+  const nomVoiture = (c) => `${c.c} ${escapeHtml(c.brand)} ${escapeHtml(nomModele(c))}`;
   const lotHTML = () => draft && draft.lot ? `<p class="p0-lot">${tr("p0.lot", { i: draft.lot.index, n: draft.lot.total })}</p>` : "";
   /* Écran d'identification (maquette v2, 24/11) : TA photo, cadrée par quatre coins de
      viseur, jamais détourée ; pendant l'analyse, une ligne de balayage (coupée si le
@@ -4898,7 +4908,7 @@ const VARIANTS = {
     const r = draft.resultat, T = TXT_P0;
     // Piste : marque au-dessus, modèle en gras, % et une jauge fine (la marge se LIT, elle ne se calcule pas).
     const cand = (x) => { const c = CARS_BY_ID[x.id], p = pctP0(x);
-      return `<button class="p0-cand" data-cap="choix" data-id="${escapeHtml(x.id)}"><span class="ix-cand-tx"><small>${c.c} ${escapeHtml(c.brand)}</small><b>${escapeHtml(c.model)}</b></span><span class="pc">${p} %</span><i class="ix-cand-j" style="width:${p}%" aria-hidden="true"></i></button>`; };
+      return `<button class="p0-cand" data-cap="choix" data-id="${escapeHtml(x.id)}"><span class="ix-cand-tx"><small>${c.c} ${escapeHtml(c.brand)}</small><b>${escapeHtml(nomModele(c))}</b></span><span class="pc">${p} %</span><i class="ix-cand-j" style="width:${p}%" aria-hidden="true"></i></button>`; };
     const manuel = (principal) => `<button class="btn${principal ? " red" : ""}" data-cap="manuel"${principal ? "" : ""}>${T.manuel}</button>`;
     const nonClasse = `<button class="p0-lien" data-cap="nonclasse">${T.nonClasse}</button>`;
     if (r.type === "confirme") {
@@ -4910,7 +4920,7 @@ const VARIANTS = {
         : r.pistes ? `<div class="p0-cands">${r.cands.slice(1).map(cand).join("")}</div>`
         : `<button class="p0-lien ix-pistes" data-cap="pistes">${T.autresPistes} ${icon("chevronright","icon")}</button>`;
       return `<div class="p0-etat ix-res"><div class="p0-k ix-ok">${icon("check","icon")}<span>${T.trouveK}</span></div>
-          <div class="ix-marque">${escapeHtml(c.brand)}</div><div class="ix-modele">${escapeHtml(c.model)}</div>
+          <div class="ix-marque">${escapeHtml(c.brand)}</div><div class="ix-modele">${escapeHtml(nomModele(c))}</div>
           <div class="fx-meta"><span>${c.c} ${escapeHtml(COUNTRY[c.c] || "")}</span><i></i><span>${escapeHtml(libelleCat(c.cat))}</span><i></i><span>${escapeHtml(c.yr)}</span></div>
           <div class="ix-conf"><div class="ix-conf-l"><span>${T.confiance}</span><b>${p} %</b></div><div class="ix-jauge" aria-hidden="true"><i style="width:${p}%"></i></div></div></div>
         <div class="p0-actions"><button class="btn red" data-cap="choix" data-id="${escapeHtml(x.id)}">${icon("check","icon")}&nbsp; ${T.oui}</button><button class="btn" data-cap="manuel">${T.non}</button></div>${autres}`;
@@ -5008,7 +5018,7 @@ const VARIANTS = {
     } else {
       // step "form"
       const picker = draft.lockCar
-        ? `<div class="spec" style="margin-top:4px"><dt>${tr("cap.modele")}</dt><dd>${CARS_BY_ID[draft.lockCar].c} ${escapeHtml(CARS_BY_ID[draft.lockCar].brand)} ${escapeHtml(CARS_BY_ID[draft.lockCar].model)}</dd></div>`
+        ? `<div class="spec" style="margin-top:4px"><dt>${tr("cap.modele")}</dt><dd>${CARS_BY_ID[draft.lockCar].c} ${escapeHtml(CARS_BY_ID[draft.lockCar].brand)} ${escapeHtml(nomModele(CARS_BY_ID[draft.lockCar]))}</dd></div>`
         : modelPickerHTML();
       body.innerHTML = `
         ${lotHTML()}
@@ -5040,7 +5050,7 @@ const VARIANTS = {
 
   function pickItemsHTML() {
     const needle = draft.q.trim().toLowerCase();
-    const list = [...CARS, ...customCars()].filter(c => !needle || `${c.brand} ${c.model}`.toLowerCase().includes(needle))
+    const list = [...CARS, ...customCars()].filter(c => !needle || `${c.brand} ${c.model} ${nomModele(c)}`.toLowerCase().includes(needle))
       .sort((a,b) => {
         const ca = draft.candidates.includes(a.id)?0:1, cb = draft.candidates.includes(b.id)?0:1;
         return ca-cb || rRank(b.r)-rRank(a.r) || a.brand.localeCompare(b.brand);
@@ -5049,7 +5059,7 @@ const VARIANTS = {
       const cand = draft.candidates.includes(c.id), h = has(c.id), sel = draft.carId===c.id;
       return `<button class="pick${sel?" on":""}" data-pick="${c.id}">
         <span class="dot" style="background:${c.custom?"var(--dim)":rColor(c.r)}"></span>
-        <span class="tx"><b>${c.c} ${escapeHtml(c.brand)} ${escapeHtml(c.model)}</b><span>${c.custom?tr("cat.non-classe"):RARITY[c.r].label+" · "+escapeHtml(libelleCat(c.cat))}</span></span>
+        <span class="tx"><b>${c.c} ${escapeHtml(c.brand)} ${escapeHtml(nomModele(c))}</b><span>${c.custom?tr("cat.non-classe"):RARITY[c.r].label+" · "+escapeHtml(libelleCat(c.cat))}</span></span>
         ${cand?`<span class="tag">IA</span>`:""}
         ${(h||sel)?icon("check","icon"):""}
       </button>`;
@@ -5084,7 +5094,7 @@ const VARIANTS = {
     return `
       <div class="var-wrap">
         <div class="h3">${tr("cap.declinaison")}</div>
-        <div class="var-chips">${vars.map(v => `<button class="vchip${draft.variants.has(v)?" on":""}" data-var="${escapeHtml(v)}">${escapeHtml(v)}</button>`).join("")}</div>
+        <div class="var-chips">${vars.map(v => `<button class="vchip${draft.variants.has(v)?" on":""}" data-var="${escapeHtml(v)}">${escapeHtml(libDecl(v))}</button>`).join("")}</div>
       </div>`;
   }
   function modelPickerHTML() {
@@ -5262,7 +5272,7 @@ const VARIANTS = {
       const f = draft.queue.shift();
       draft.carId = null; draft.photo = null; draft.note = ""; draft.candidates = []; draft.q = ""; draft.resultat = null; draft.showCustom = false;
       if (draft.lot) draft.lot.index++;
-      if (isNew) flashCapture(id); else toast(refus || `${CARS_BY_ID[id].model} : ${TXT_P0.majT.toLowerCase()}`);
+      if (isNew) flashCapture(id); else toast(refus || `${nomModele(CARS_BY_ID[id])} : ${TXT_P0.majT.toLowerCase()}`);
       await handleFile(f);
       checkMissions();
       return;
@@ -5299,7 +5309,7 @@ const VARIANTS = {
           ? `<button class="fx-marque" data-marque="${escapeHtml(c.brand)}" aria-label="${tr("fiche.voirMarque", { marque: escapeHtml(c.brand) })}">${escapeHtml(c.brand)} <span aria-hidden="true">›</span></button>`
           : `<span class="fx-marque">${escapeHtml(c.brand)}</span>`}
         <div class="fx-ligne">
-          <h1 class="fx-modele">${escapeHtml(c.model)}</h1>
+          <h1 class="fx-modele">${escapeHtml(nomModele(c))}</h1>
           <div class="fx-rar"><span class="fx-rarete" style="--c:${col}">${RARITY[c.r].label}</span><div class="fx-pts" style="color:${col}">${tr("fiche.pts", { n: RARITY[c.r].pts })}</div></div>
         </div>
         <div class="fx-meta"><span>${c.c} ${escapeHtml(COUNTRY[c.c]||"")}</span><i></i><span>${escapeHtml(libelleCat(c.cat))}</span><i></i><span>${escapeHtml(c.yr)}</span></div>
@@ -5339,7 +5349,7 @@ const VARIANTS = {
       ${(typeof VARIANTS !== "undefined" && VARIANTS[c.id]) ? `
       <div class="var-wrap" style="margin-top:16px">
         <div class="h3">${tr("prise.declinaisons", { n: (rec.variants||[]).filter(v=>VARIANTS[c.id].includes(v)).length, total: VARIANTS[c.id].length })}</div>
-        <div class="var-chips">${VARIANTS[c.id].map(v => `<span class="vchip ${(rec.variants||[]).includes(v)?"have":"miss"}">${escapeHtml(v)}</span>`).join("")}</div>
+        <div class="var-chips">${VARIANTS[c.id].map(v => `<span class="vchip ${(rec.variants||[]).includes(v)?"have":"miss"}">${escapeHtml(libDecl(v))}</span>`).join("")}</div>
       </div>` : ""}
       <div class="fx-classer" data-gcl-ici="1"></div>
       <div style="display:flex;gap:10px;margin-top:18px">
@@ -5439,7 +5449,7 @@ const VARIANTS = {
       const a = state.spots.has(s.id), cs = rColor(s.rarete);
       return `<button class="fx-serie" data-car="${escapeHtml(s.id)}">
         <span class="fx-serie-ic${a ? " a" : ""}">${icon(a ? "check" : "lock", "icon")}</span>
-        <span class="fx-serie-tx"><b>${escapeHtml(s.model)}</b><span>${escapeHtml(s.yr)}${s.prod ? ` · ${tr("fiche.exemplaires", { n: GMI18n.nombre(s.prod) })}` : ""} · ${a ? tr("fiche.auGarage") : tr("fiche.aDecouvrir")}</span></span>
+        <span class="fx-serie-tx"><b>${escapeHtml(nomModele(s))}</b><span>${escapeHtml(s.yr)}${s.prod ? ` · ${tr("fiche.exemplaires", { n: GMI18n.nombre(s.prod) })}` : ""} · ${a ? tr("fiche.auGarage") : tr("fiche.aDecouvrir")}</span></span>
         <span class="fx-rarete" style="--c:${cs}">${RARITY[s.rarete] ? RARITY[s.rarete].label : ""}</span></button>`;
     };
     const seriesHTML = series.length
@@ -5473,7 +5483,7 @@ const VARIANTS = {
       <div class="detail-shell" data-car-id="${escapeHtml(c.id)}" data-brand="${escapeHtml(c.brand)}" data-rarity="${escapeHtml(c.r)}"${!h ? ' data-verrou="1"' : ''}>
       <div class="info-head">
         <span class="chip" style="background:${col}12;border:1px solid ${col}33;color:var(--muted)"><span style="width:8px;height:8px;border-radius:50%;background:${col};box-shadow:0 0 8px ${col}88"></span>${RARITY[c.r].label}</span>
-        <h2>${escapeHtml(c.brand)} ${escapeHtml(c.model)}</h2>
+        <h2>${escapeHtml(c.brand)} ${escapeHtml(nomModele(c))}</h2>
         <p class="muted">${c.c} ${COUNTRY[c.c]||""} · ${escapeHtml(libelleCat(c.cat))}</p>
       </div>
       ${motoHTML}
@@ -6249,13 +6259,13 @@ const VARIANTS = {
     const rec = state.spots.get(carId), col = rColor(c.r), ph = cover(rec), palier = palierRarete(c.r);
     const w = document.createElement("div");
     w.id = "revealWrap"; w.style.setProperty("--rv", col);
-    w.setAttribute("role", "dialog"); w.setAttribute("aria-label", `${TXT_P0.nouvelle} : ${c.brand} ${c.model}`);
+    w.setAttribute("role", "dialog"); w.setAttribute("aria-label", `${TXT_P0.nouvelle} : ${c.brand} ${nomModele(c)}`);
     w.innerHTML = `
       <div class="rv-card" data-palier="${palier}" style="--rv:${col}">
         <div class="rv-new">${TXT_P0.nouvelle}</div>
         <div class="ph">${ph ? `<img src="${ph}" alt="" />` : `<svg viewBox="0 0 24 24" class="icon" style="width:56px;height:56px;color:${col}">${P.car}</svg>`}</div>
         <div class="rv-marque">${escapeHtml(c.brand)}</div>
-        <div class="rv-name">${escapeHtml(c.model)}</div>
+        <div class="rv-name">${escapeHtml(nomModele(c))}</div>
         <div class="rv-sub">${escapeHtml(libelleCat(c.cat))}${c.yr ? ` · ${escapeHtml(c.yr)}` : ""}</div>
         <div class="rv-bloc"><div class="rv-rar"><i></i>${escapeHtml(RARITY[c.r].label)}</div>
         <div class="rv-pts">${tr("fiche.pts", { n: RARITY[c.r].pts })}</div></div>
@@ -6295,7 +6305,7 @@ const VARIANTS = {
       railP0("Garage", st.count, TOTAL, `<p class="p0-d" style="margin-top:6px">${pctCatalogue(st)}</p>`),
       rr ? railP0(`<span style="color:${col}">●</span> ${escapeHtml(RARITY[c.r].label)}`, rr.have, rr.total) : "",
       mq ? railP0(escapeHtml(c.brand), mq.have, mq.total, mq.have === 1 ? `<span class="p0-badge">${tr("p0.premiere", { marque: escapeHtml(c.brand) })}</span>` : "") : "",
-      vars ? railP0(tr("p0.declinaisons"), vHave.length, vars.length, `<div class="p0-vchips">${vars.map(v => `<span class="vchip ${vHave.includes(v) ? "have" : "miss"}">${escapeHtml(v)}</span>`).join("")}</div>`) : "",
+      vars ? railP0(tr("p0.declinaisons"), vHave.length, vars.length, `<div class="p0-vchips">${vars.map(v => `<span class="vchip ${vHave.includes(v) ? "have" : "miss"}">${escapeHtml(libDecl(v))}</span>`).join("")}</div>`) : "",
       ...collectionsDe(carId).map(k => railP0(escapeHtml(k.n), k.have, k.total)),
     ].join("");
     openSheet(`
@@ -6414,7 +6424,7 @@ const VARIANTS = {
       const c = CARS_BY_ID[rec.carId]; if (!c) continue;
       const col = rColor(c.r);
       const m = L.circleMarker([rec.coords.lat, rec.coords.lng], { radius:8, color:col, weight:2, fillColor:col, fillOpacity:.55 }).addTo(huntMap);
-      m.bindPopup(`<b>${c.c} ${escapeHtml(c.model)}</b><br><span style="font-size:11px;color:#9a9aa3">${escapeHtml(rec.loc||"")} · ${fmtDate(rec.at)}</span><br><button class="btn" style="margin-top:8px;padding:7px 12px;font-size:12px" data-car="${c.id}">${tr("p0.voirFiche")}</button>`);
+      m.bindPopup(`<b>${c.c} ${escapeHtml(nomModele(c))}</b><br><span style="font-size:11px;color:#9a9aa3">${escapeHtml(rec.loc||"")} · ${fmtDate(rec.at)}</span><br><button class="btn" style="margin-top:8px;padding:7px 12px;font-size:12px" data-car="${c.id}">${tr("p0.voirFiche")}</button>`);
       pts.push([rec.coords.lat, rec.coords.lng]);
     }
     if (pts.length) huntMap.fitBounds(pts, { padding:[36,36], maxZoom:13 });
@@ -6478,7 +6488,7 @@ const VARIANTS = {
         await saveMeta();
         toast(fresh.length ? tr("equipage.sync.nouv", { nom: p.name, n: fresh.length }) : tr("equipage.sync", { nom: p.name }));
         if (fresh.length && "Notification" in window && Notification.permission === "granted") {
-          for (const l of fresh.slice(0,3)) { try { new Notification("Garage Manifest", { body:tr("equipage.notif", { nom: p.name, marque: CARS_BY_ID[l.id].brand, modele: CARS_BY_ID[l.id].model }), icon:"icon-192.png" }); } catch {} }
+          for (const l of fresh.slice(0,3)) { try { new Notification("Garage Manifest", { body:tr("equipage.notif", { nom: p.name, marque: CARS_BY_ID[l.id].brand, modele: nomModele(CARS_BY_ID[l.id]) }), icon:"icon-192.png" }); } catch {} }
         }
         render();
       } catch { toast(tr("import.invalide")); }
@@ -6495,7 +6505,7 @@ const VARIANTS = {
     const feed = META.feed.length ? META.feed.map(ev => {
       const c = CARS_BY_ID[ev.id]; if (!c) return "";
       return `<div class="feed-it"><span class="dot" style="background:${rColor(c.r)}"></span>
-        <div>${tr("equipage.fil.capture", { nom: `<b>${escapeHtml(ev.who)}</b>`, voiture: `<b>${escapeHtml(c.brand)} ${escapeHtml(c.model)}</b>`, drapeau: c.c })}<time>${fmtDate(ev.at)}</time></div></div>`;
+        <div>${tr("equipage.fil.capture", { nom: `<b>${escapeHtml(ev.who)}</b>`, voiture: `<b>${escapeHtml(c.brand)} ${escapeHtml(nomModele(c))}</b>`, drapeau: c.c })}<time>${fmtDate(ev.at)}</time></div></div>`;
     }).join("") : `<p class="dim" style="font-size:12.5px">${tr("equipage.fil.vide")}</p>`;
     const notifRow = ("Notification" in window && Notification.permission !== "granted")
       ? `<button class="btn" data-act="notif" style="width:100%;margin-top:10px">${tr("equipage.notifs")}</button>` : "";
@@ -6534,7 +6544,7 @@ const VARIANTS = {
       x.strokeStyle = col; x.lineWidth = 10; x.strokeRect(24,24,W-48,H-48);
       x.fillStyle = col; x.font = "700 34px monospace"; x.textAlign = "left";
       x.fillText(RARITY[c.r].label.toUpperCase(), 70, 880);
-      x.fillStyle = "#ffffff"; x.font = "800 72px system-ui"; wrapTxt(x, `${c.brand} ${c.model}`, 70, 960, W-140, 80);
+      x.fillStyle = "#ffffff"; x.font = "800 72px system-ui"; wrapTxt(x, `${c.brand} ${nomModele(c)}`, 70, 960, W-140, 80);
       x.fillStyle = "#9a9aa3"; x.font = "400 34px system-ui";
       x.fillText(`${libelleCat(c.cat)} · ${c.yr}`, 70, 1110);
       if (rec.loc) x.fillText(tr("carteImg.vuA", { lieu: rec.loc.slice(0,32) }), 70, 1160);

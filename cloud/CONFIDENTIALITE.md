@@ -120,6 +120,8 @@ Précisions vérifiables dans le code :
 - De même, les compteurs par adresse e-mail (3 codes par quart d'heure, 10 par
   jour), qui empêchent d'inonder la boîte de quelqu'un ou de deviner un code,
   ne conservent qu'une empreinte.
+- **La langue de l'app** (français ou anglais) accompagne la demande de code,
+  pour que l'e-mail soit écrit dans ta langue ; elle n'est pas enregistrée.
 - L'hébergeur (Cloudflare) peut journaliser les requêtes, dont l'adresse IP,
   selon sa propre politique.
 - **Connexion avec Google** : le jeton de connexion signé par Google n'est gardé

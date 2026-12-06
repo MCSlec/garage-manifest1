@@ -46,7 +46,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION_COMPTE = '2.9.1';
+  const VERSION_COMPTE = '2.10.0';
   /* Textes (04/12) : [français, anglais], branchés sur le moteur de langue d'index.html
      (GMI18n). Un index.html plus ancien encore en cache n'a pas ce moteur : le module parle
      alors français, comme avant — jamais une clé brute. Préfixe imposé : « compte. ». */
@@ -384,7 +384,9 @@
   // ---------------------------------------------------------- connexion --
   async function demanderCode(email) {
     const adresse = String(email).trim().toLowerCase();
-    await api('POST', '/auth/code', { corps: { email: adresse } });
+    /* langue : le serveur écrit l'e-mail du code dans la langue de l'app (sans l'enregistrer).
+       Un serveur plus ancien ignore ce champ et écrit en français. */
+    await api('POST', '/auth/code', { corps: { email: adresse, langue: LANGUE } });
     ecrireEtat({ ...lireEtat(), emailEnAttente: adresse, codeDemande: Date.now() });
     return true;
   }

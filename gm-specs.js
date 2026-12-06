@@ -19,7 +19,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION_MODULE = '20.216.0';
+  const VERSION_MODULE = '20.217.0';
 
   /* ======================================================================
      LANGUE (04/12)
@@ -194,6 +194,9 @@
     };
   })();
   const LANGUE = (global.GMI18n && global.GMI18n.langue) || 'fr';
+  /* Adresse de CE fichier, lue pendant son exécution (document.currentScript n'existe qu'à ce
+     moment) : gm-contenu-en.js se charge à côté, où que l'app soit servie. */
+  const SRC_MODULE = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
   const LOCALE = (global.GMI18n && global.GMI18n.locale) || 'fr-FR';
   /* Libellés que l'app a déjà traduits (catégories, pays) : on les emprunte à son dictionnaire
      plutôt que d'en tenir une seconde copie. Absents (index.html ancien) : la valeur source. */
@@ -295,10 +298,84 @@
   }
   /** Valeur technique dans la langue de l'écran (le français est la source : inchangé). */
   const tech = (v) => (LANGUE === 'en' ? techEn(v) : v);
-  /* Prose restée en français (notes de fiche, notes de génération : 1 300 textes, pas encore
-     traduits) : sur un écran anglais, on la BALISE lang="fr" — lecteurs d'écran et traduction
-     du navigateur savent alors ce qu'ils lisent — au lieu de la faire passer pour de l'anglais. */
+  /* Prose des fiches (notes « À savoir », signature sonore, notes de génération et de
+     motorisation : 3 579 textes) : traduite dans gm-contenu-en.js, module chargé SEULEMENT en
+     anglais (chargerProseEn, plus bas : un joueur francophone ne le télécharge pas). Clé =
+     empreinte FNV-1a 32 bits du texte français rogné : une source corrigée PERD sa traduction
+     au lieu d'afficher l'ancienne (banc-i18n.js la signale). Sans traduction (module pas encore
+     arrivé, premier lancement hors ligne, texte nouveau), la prose reste en français et on la
+     BALISE lang="fr" — lecteurs d'écran et traduction du navigateur savent alors ce qu'ils
+     lisent — au lieu de la faire passer pour de l'anglais. */
   const langFr = LANGUE === 'fr' ? '' : ' lang="fr"';
+  function empreinte(s) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16).padStart(8, '0');
+  }
+  /** { texte, attr, fr } : la prose dans la langue de l'écran. attr = ' lang="fr"' et fr = true
+      tant qu'elle n'est pas traduite. La source française n'est jamais modifiée. */
+  function prose(fr) {
+    if (LANGUE !== 'fr' && fr) {
+      const t = global.GMContenuEN && global.GMContenuEN.textes;
+      const en = t && t[empreinte(String(fr).trim())];
+      if (typeof en === 'string' && en) return { texte: en, attr: '', fr: false };
+    }
+    return { texte: fr, attr: langFr, fr: !!langFr };
+  }
+  /* Libellés courts des générations et des déclinaisons (« Série 1 3.8 / 4.2 », « Berline / Break
+     2.0 / 2.3 diesel », « 2e gén. ») : traduits À L'AFFICHAGE par ce glossaire, comme le
+     vocabulaire technique. La source reste la CLÉ : une déclinaison cochée est enregistrée sous
+     son libellé français (VARIANTS, FUSIONS.declinaison), jamais sous sa traduction. Les noms
+     propres restent tels quels (Première Édition, Préparation 142, Méhari, León…) ; banc-i18n.js
+     refuse tout libellé qui garde un mot français hors de sa liste nommée. Ordre : expressions
+     d'abord (l'ordre des mots change), mots ensuite. */
+  const motFr = (w) => new RegExp(`(?<![\\p{L}\\d])${w}(?![\\p{L}])`, 'gu');
+  const ordinalEn = (n) => { const k = n % 100; return n + ((k > 10 && k < 14) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] || 'th'); };
+  const LIBELLES_EN = [
+    [/\(moteur Cléon\)/g, '(Cléon engine)'], [/série G\b/g, 'G series'],
+    [/Série \/ 90-110 d'origine/g, 'Series / original 90-110'], [/Essence et diesel atmo/g, 'NA petrol and diesel'],
+    [/\(série\)/g, '(production)'], [/\(fabrication manuelle\)/g, '(hand-built)'],
+    [/\(phares rectangulaires\)/g, '(rectangular headlights)'], [/\(berline 4 portes\)/g, '(4-door saloon)'],
+    [/\(équipe Birkin\)/g, '(Birkin team)'], [/\(États-Unis\)/g, '(United States)'],
+    [/ au Japon\)/g, ' in Japan)'], [/\(sans aileron\)/g, '(no wing)'], [/Pare-chocs chromés/g, 'Chrome bumpers'],
+    [/Modèle à part entière/g, 'Model in its own right'], [/Carrosserie A réduite/g, 'Downsized A-body'],
+    [/Entrée de gamme/g, 'Entry level'], [/\(et restylages\)/g, '(and facelifts)'],
+    [/phares fixes/g, 'fixed headlights'], [/phares escamotables/g, 'pop-up headlights'], [/(\d) portes(?![\p{L}])/gu, '$1-door'],
+    [/(?<![\p{L}\d])(\d{1,2})(?:re|ʳᵉ|e)(?![\p{L}])/gu, (m, n) => ordinalEn(+n)],
+    [motFr('génération'), 'generation'], [/(?<![\p{L}])gén\./gu, 'gen.'],
+    [motFr('Restylée?'), 'Facelift'], [motFr('restylée?'), 'facelift'], [motFr('Réimaginée'), 'Reimagined'],
+    [motFr('Modernisé'), 'Modernised'], [motFr('Pré-LP'), 'Pre-LP'], [motFr('Électrique'), 'Electric'],
+    [motFr('atmosphérique'), 'naturally aspirated'], [motFr('atmo'), 'NA'],
+    [motFr('Essence'), 'Petrol'], [motFr('essence'), 'petrol'], [motFr('thermique'), 'combustion'],
+    [motFr('hybride'), 'hybrid'], [motFr('automatique'), 'automatic'], [motFr('évolution'), 'evolution'],
+    [motFr('propulsion'), 'rear-wheel drive'], [motFr('intégrale'), 'all-wheel drive'],
+    [/(\d+) soupapes(?![\p{L}])/gu, '$1-valve'], [motFr('Berline'), 'Saloon'], [motFr('berline'), 'saloon'],
+    [motFr('Break'), 'Estate'], [motFr('hayon'), 'hatchback'], [motFr('Anniversaire'), 'Anniversary'],
+    [motFr('Séries?'), 'Series'], [motFr('séries?'), 'series'],
+    [motFr('et'), 'and'], [motFr('puis'), 'then'], [motFr('à'), 'to'], [/« /g, '“'], [/ »/g, '”']
+  ];
+  const libelleEn = (s) => LIBELLES_EN.reduce((v, [re, r]) => v.replace(re, r), String(s));
+  /** Libellé court (génération, déclinaison) dans la langue de l'écran. Source inchangée. */
+  const libelle = (v) => (LANGUE === 'en' && v ? libelleEn(v) : v);
+  /* Noms de modèles : jamais traduits, SAUF quand le constructeur a un nom anglais officiel
+     (BMW « Série 3 » = « 3 Series », Mercedes « Classe C » = « C-Class ») ou quand le nom porte
+     une précision du catalogue (« (1ʳᵉ gén.) », « (berline) »). Affichage seulement : `model`
+     reste la donnée (recherche, rapprochement, tri). Ids vérifiés par banc-i18n.js. */
+  const MODELES_EN = {
+    'bmw-serie1': '1 Series', 'bmw-serie2': '2 Series', 'bmw-serie3': '3 Series', 'bmw-serie5': '5 Series', 'bmw-serie7': '7 Series',
+    'mercedes-classe-a': 'A-Class', 'mercedes-classe-c': 'C-Class', 'mercedes-classe-e': 'E-Class',
+    'mercedes-classe-s': 'S-Class', 'mercedes-classe-g': 'G-Class', 'brabus-900-g': '900 Rocket (G-Class)',
+    'ford-mustang-classic': 'Mustang (1st gen.)', 'chevrolet-camaro-classic': 'Camaro (1st gen.)',
+    'kia-sportage-classique': 'Sportage (1st gen.)', 'ligier-js50': 'JS50 (licence-free)',
+    'dodge-charger-moderne': 'Charger (saloon)', 'vw-sp2': 'SP2 (Brazil)', 'singer-911': '911 “Reimagined”'
+  };
+  /* Surnoms : des noms propres, jamais traduits, et dans LEUR langue (« Il Mostro » est italien,
+     « Ducktail » anglais) : balisés par cette langue quand elle n'est pas celle de l'écran —
+     les baliser tous lang="fr" faisait lire « Yellowbird » avec un accent français. */
+  const LANGUE_SURNOM = { 'Il Mostro': 'it', 'Periscopio': 'it', 'La Bête': 'fr', 'Ducktail': 'en', 'Yellowbird': 'en' };
+  const langSurnom = (s) => { const l = LANGUE_SURNOM[s] || 'fr'; return l === LANGUE ? '' : ` lang="${l}"`; };
+  /** Nom de modèle à afficher pour une entrée du catalogue ({ id, model }). */
+  const modele = (c) => (c && LANGUE === 'en' && MODELES_EN[c.id]) || (c && c.model) || '';
   /* Contenu éditorial traduit (collections, familles de moteurs) : mêmes identifiants que la
      source ; banc-i18n.js refuse une entrée manquante ou orpheline. */
   const COLLECS_EN = {
@@ -11060,12 +11137,12 @@
         nbMotos += gen.m.length;
         const motos = gen.m.map(([nom, meca, ch, tx, note]) => `
           <div class="gm">
-            <div class="gm-t"><b>${esc(nom)}</b><span>${esc(tech(ch))}</span></div>
+            <div class="gm-t"><b>${esc(libelle(nom))}</b><span>${esc(tech(ch))}</span></div>
             <p>${esc(tech(meca))}${tx ? ' · ' + esc(tech(tx)) : ''}</p>
-            ${note ? `<small${langFr}>${esc(note)}</small>` : ''}
+            ${note ? (p => `<small${p.attr}>${esc(p.texte)}</small>`)(prose(note)) : ''}
           </div>`).join('');
         return `<div class="gg gg-d">
-          <div class="gg-tete"><b>${esc(gen.c)}</b><i>${esc(gen.a)}</i></div>
+          <div class="gg-tete"><b>${esc(libelle(gen.c))}</b><i>${esc(libelle(gen.a))}</i></div>
           <div class="gm-liste">${motos}</div>
         </div>`;
       }
@@ -11073,11 +11150,11 @@
       const [code, an, meca, ch, note] = gen;
       nbMotos++;
       return `<div class="gg">
-        <b>${esc(code)}</b>
+        <b>${esc(libelle(code))}</b>
         <div class="gt">
-          <i>${esc(an)}</i>
+          <i>${esc(libelle(an))}</i>
           <p>${esc([meca, ch].filter(Boolean).map(tech).join(' · '))}</p>
-          ${note ? `<small${langFr}>${esc(note)}</small>` : ''}
+          ${note ? (p => `<small${p.attr}>${esc(p.texte)}</small>`)(prose(note)) : ''}
         </div>
       </div>`;
     }).join('');
@@ -11113,6 +11190,7 @@
 
     const r = rarete(f.prod);
     const flous = (f.flou || []).map(c => (CHAMPS[c] || DERIVES[c] || {}).lib).filter(Boolean);
+    const pSon = prose(f.son), pNote = prose(f.note);
 
     const vedettes = [vedette(f,'kgch'), vedette(f,'chT'), vedette(f,'chL')].filter(Boolean).join('');
     const rows = ['kg','nm','cyl','rupteur','nmL','kgnm']
@@ -11122,7 +11200,7 @@
       ${distinctionsHTML(idCatalogue)}
       <div class="gsp-h">
         <span>${tr('specs.fiche.titre')}</span>
-        ${f.surnom ? `<em${langFr}>${LANGUE === 'fr' ? `« ${esc(f.surnom)} »` : `“${esc(f.surnom)}”`}</em>` : ''}
+        ${f.surnom ? `<em${langSurnom(f.surnom)}>${LANGUE === 'fr' ? `« ${esc(f.surnom)} »` : `“${esc(f.surnom)}”`}</em>` : ''}
       </div>
 
       ${signature(f) ? `<p class="gsp-sig">${esc(signature(f))}</p>` : ''}
@@ -11134,10 +11212,10 @@
               ${tr('specs.fiche.produits', { n: f.prod, nombre: fmtNombre(f.prod) })}</div>` : ''}
 
       ${f.son ? `<div class="fact" style="border-left-color:var(--peucommun)">
-                   <div class="fact-k" style="color:var(--peucommun)">${tr('specs.fiche.son')}${langFr ? tr('specs.fiche.enFrancais') : ''}</div>
-                   <p${langFr}>${esc(f.son)}</p></div>` : ''}
+                   <div class="fact-k" style="color:var(--peucommun)">${tr('specs.fiche.son')}${pSon.fr ? tr('specs.fiche.enFrancais') : ''}</div>
+                   <p${pSon.attr}>${esc(pSon.texte)}</p></div>` : ''}
 
-      ${f.note ? `<div class="fact"><div class="fact-k">${tr('specs.fiche.aSavoir')}${langFr ? tr('specs.fiche.enFrancais') : ''}</div><p${langFr}>${esc(f.note)}</p></div>` : ''}
+      ${f.note ? `<div class="fact"><div class="fact-k">${tr('specs.fiche.aSavoir')}${pNote.fr ? tr('specs.fiche.enFrancais') : ''}</div><p${pNote.attr}>${esc(pNote.texte)}</p></div>` : ''}
 
       ${flous.length ? `<p class="gsp-flou">${esc(tr('specs.fiche.flou', { liste: flous.join(', ').toLowerCase() }))}</p>` : ''}
     </div>`;
@@ -11313,7 +11391,7 @@
     try {
       if (typeof CARS !== 'undefined' && Array.isArray(CARS)) {
         const c = CARS.find(x => x.id === id);
-        if (c) return `${c.brand} ${c.model}`;
+        if (c) return `${c.brand} ${modele(c)}`;
       }
     } catch (_) {}
     return id;
@@ -14934,7 +15012,13 @@
        CARS ? ». Il annulait tout, car le module venait justement d'injecter
        « Renault Rafale » dans le catalogue — le MODÈLE existait, mais la
        CAPTURE restait rattachée à un identifiant custom. Confondre les deux
-       rendait le bouton invisible précisément sur les voitures à classer. */
+       rendait le bouton invisible précisément sur les voitures à classer.
+       06/12 : d'abord le marqueur data-car-id (contrat §3) — « Non classé » est un TEXTE,
+       traduit en anglais (« Unclassified ») : sur l'écran anglais, une voiture non classée
+       recevait « Change model » au lieu d'« Associate ». Le texte reste le repli d'un
+       index.html ancien (sans le marqueur), qui n'est qu'en français. */
+    const idDom = sheet.querySelector('[data-car-id]')?.dataset.carId || '';
+    if (idDom) return idDom.startsWith('custom:') ? { nom: titre } : null;
     if (!/non class/i.test(sheet.textContent)) return null;
     return { nom: titre };
   }
@@ -15032,17 +15116,19 @@
       let cat = [];
       try { cat = (typeof CARS !== 'undefined' && Array.isArray(CARS)) ? CARS.filter(c => !c.custom) : []; } catch (_) {}
       const n = norm(texte);
+      /* Les deux noms d'un modèle (« Série 3 » et « 3 Series ») : le titre de la fiche, qui sert de
+         point de départ, est écrit dans la langue de l'écran ; le joueur peut taper l'un ou l'autre. */
+      const proche = (c) => Math.max(_dice(norm(nom), norm(`${c.brand} ${c.model}`)), _dice(norm(nom), norm(`${c.brand} ${modele(c)}`)));
+      const meule = (c) => norm(`${c.brand} ${c.model} ${modele(c)}`);
       const res = (n.length < 2
-        ? cat.filter(c => _dice(norm(nom), norm(`${c.brand} ${c.model}`)) > 0.35)
-             .sort((a, b) => _dice(norm(nom), norm(`${b.brand} ${b.model}`)) - _dice(norm(nom), norm(`${a.brand} ${a.model}`)))
-        : cat.filter(c => norm(`${c.brand} ${c.model}`).includes(n))
-             .sort((a, b) => norm(`${a.brand} ${a.model}`).indexOf(n) - norm(`${b.brand} ${b.model}`).indexOf(n))
+        ? cat.filter(c => proche(c) > 0.35).sort((a, b) => proche(b) - proche(a))
+        : cat.filter(c => meule(c).includes(n)).sort((a, b) => meule(a).indexOf(n) - meule(b).indexOf(n))
         ).slice(0, 14);
 
       liste.innerHTML = res.length
         ? res.map(c => `<button class="gcls-o" data-gcs="pick" data-id="${esc(c.id)}">
-             <span>${esc(c.brand)} <b>${esc(c.model)}</b></span>
-             <i>${esc(c.cat || '')}${c.yr ? ' · ' + esc(c.yr) : ''}</i></button>`).join('')
+             <span>${esc(c.brand)} <b>${esc(modele(c))}</b></span>
+             <i>${esc(c.cat ? libCat(c.cat) : '')}${c.yr ? ' · ' + esc(c.yr) : ''}</i></button>`).join('')
         : `<p class="gcls-v">${tr('specs.classer.aucun')}</p>`;
     };
     peindre('');
@@ -15340,7 +15426,7 @@
     const ligne = (p, i) => `
       <div class="gmr-li" data-i="${i}">
         <div class="gmr-de">${esc(p.custom.brand)} ${esc(p.custom.model)}</div>
-        <div class="gmr-vers">→ <b>${esc(p.cible.brand)} ${esc(p.cible.model)}</b><span>${p.score} %</span></div>
+        <div class="gmr-vers">→ <b>${esc(p.cible.brand)} ${esc(modele(p.cible))}</b><span>${p.score} %</span></div>
         <div class="gmr-lb">
           <button class="gmr-a ok" data-rat="ok" data-i="${i}">${tr('specs.rat.associer')}</button>
           <button class="gmr-a" data-rat="autre" data-i="${i}">${tr('specs.rat.choisir')}</button>
@@ -15948,7 +16034,34 @@
     if (html) page.insertAdjacentHTML('beforeend', html);
   }
 
+  /* Prose anglaise (gm-contenu-en.js) : chargée seulement en anglais, une fois, à côté de ce
+     fichier (sw.js la sert comme les autres gm-*.js : réseau d'abord, cache hors ligne). Elle
+     arrive après le premier rendu : la fiche ouverte est alors regreffée. Échec (premier
+     lancement hors ligne) : la prose reste en français balisé, rien d'autre ne change. */
+  function chargerProseEn() {
+    if (LANGUE === 'fr' || global.GMContenuEN || typeof document === 'undefined') return;
+    if (document.querySelector('script[data-gm-contenu]')) return;
+    const s = document.createElement('script');
+    s.src = new URL('gm-contenu-en.js', SRC_MODULE || document.baseURI).href;
+    s.async = true;
+    s.setAttribute('data-gm-contenu', '');
+    s.onload = () => { try { regreffer(); } catch (_) {} };
+    document.head.appendChild(s);
+  }
+  /** Remplace les blocs greffés de la fiche ouverte (même page que greffer()) par un rendu neuf. */
+  function regreffer() {
+    const pages = document.querySelectorAll('#overlay .sheet .page');
+    if (!pages.length) return;
+    const page = [...pages].find(p => p.querySelector('.detail-shell')) || pages[pages.length - 1];
+    const blocs = page.querySelectorAll(':scope > .gsp');
+    if (!blocs.length) return;
+    blocs.forEach(b => b.remove());
+    greffer();
+  }
+
   function autoInstall() {
+    /* Jamais bloquant : sans adresse de base (environnement de banc), on reste en français balisé. */
+    try { chargerProseEn(); } catch (_) {}
     /* Filet : si l'injection immédiate a échoué (CARS pas encore défini au
        moment du parsing), on retente ici. Sans effet si elle a réussi. */
     etendreCatalogue();
@@ -17955,6 +18068,19 @@
     tech,
     /** Titre et texte d'une collection (entrée de COLLECS) dans la langue de l'écran. */
     texteCollection: (c) => collecLoc(c),
+    /** Prose de fiche (note, son, note de génération ou de motorisation) dans la langue de
+        l'écran : { texte, attr, fr } — attr vaut ' lang="fr"' tant qu'elle n'est pas traduite. */
+    prose,
+    /** Libellé court de génération ou de déclinaison dans la langue de l'écran (affichage :
+        la clé enregistrée reste le libellé français). */
+    libelle,
+    /** Nom de modèle à afficher pour une entrée du catalogue ({ id, model }). */
+    modele,
+    /** Empreinte d'un texte source (clé de gm-contenu-en.js). Pour les bancs. */
+    empreinte,
+    /** Glossaire des libellés, quelle que soit la langue de l'écran. Pour les bancs. */
+    libelleEn,
+    MODELES_EN,
 
     /** Séries spéciales d'une voiture de base (table SERIES_SPECIALES), entrées du catalogue
         fusionné : [{ id, brand, model, yr, rarete, prod }]. Tableau vide sinon. `rarete` est
