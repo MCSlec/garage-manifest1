@@ -126,8 +126,8 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
      'production' → aucune surcharge : l'adresse inscrite dans gm-compte.js, comme sur un vrai téléphone. */
   /* auto : synchronisation automatique (20/11). ÉTEINTE par défaut au banc : les tests d'avant
      comptent les requêtes et pilotent chaque sauvegarde au bouton. synchroMs : calme attendu. */
-  async function telephone(configure = true, { google = false, bloquerGoogle = false, delai = 0, auto = false, synchroMs = 0 } = {}) {
-    const ctx = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } });
+  async function telephone(configure = true, { google = false, bloquerGoogle = false, delai = 0, auto = false, synchroMs = 0, locale = 'fr-FR' } = {}) {
+    const ctx = await nav.newContext({ locale, viewport: { width: 390, height: 844 } });
     if (configure !== 'production') await ctx.addInitScript(a => { window.GM_COMPTE_SYNCHRO_AUTO = a; }, auto);
     if (synchroMs) await ctx.addInitScript(m => { window.GM_COMPTE_SYNCHRO_MS = m; }, synchroMs);
     if (configure === true) await ctx.addInitScript(u => { window.GM_COMPTE_URL = u; }, URL_API);
@@ -199,6 +199,18 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
   const ageAvant = await mentionAge(A.page);
   v('mention d\'âge sous le formulaire : 15 ans ou plus, ou l\'accord d\'un parent', !!ageAvant && ageAvant.vu && /15 ans ou plus/.test(ageAvant.t) && /accord d.un parent/.test(ageAvant.t), JSON.stringify(ageAvant));
   const codeA = await demanderCode(A.page, 'pilote@exemple.fr');
+  v('app en français : l\'e-mail du code est en français', /^\d{6} — ton code Garage Manifest$/.test(mails[mails.length - 1].subject), mails[mails.length - 1].subject);
+  {
+    /* App en anglais (06/12) : elle envoie sa langue, le serveur écrit l'e-mail en anglais. */
+    const E = await telephone(true, { locale: 'en-US' });
+    await ouvrirReglages(E.page);
+    await E.page.fill('#gcp-email', 'english.player@exemple.fr'); await E.page.press('#gcp-email', 'Enter');
+    await E.page.waitForSelector('#gcp-code', { timeout: 10000 });
+    const m = mails[mails.length - 1];
+    v('app en anglais : l\'e-mail du code est en anglais (objet et texte)', m.to[0] === 'english.player@exemple.fr'
+      && /^\d{6} — your Garage Manifest code$/.test(m.subject) && /Your Garage Manifest sign-in code: \d{6}/.test(m.text), m.subject);
+    await E.ctx.close();
+  }
   v('code reçu par e-mail ; le panneau passe à la saisie du code', /^\d{6}$/.test(codeA) && (await A.page.textContent('#gcp-compte')).includes('pilote@exemple.fr'));
   v('champ de code prêt pour le remplissage automatique iOS / Android',
     (await A.page.getAttribute('#gcp-code', 'autocomplete')) === 'one-time-code' && (await A.page.getAttribute('#gcp-code', 'inputmode')) === 'numeric');

@@ -84,7 +84,7 @@
 /* Version du code, affichée par /sante : sur une capture d'écran, elle dit quel
    code tourne réellement (une copie tronquée ou ancienne se voit tout de suite).
    À changer à chaque modification de ce fichier. */
-const VERSION_SERVEUR   = '2026-12-01';
+const VERSION_SERVEUR   = '2026-12-06';
 const JOUR_MS           = 24 * 3600 * 1000;
 /* Comptes inactifs (01/12, décision du propriétaire, durée jugée proportionnée par la
    CNIL) : 2 ans sans activité → suppression, précédée d'un e-mail 30 jours avant.
@@ -358,13 +358,22 @@ async function noterActivite(env, idUtilisateur, maintenant = Date.now()) {
   } catch (e) { console.error('[compte-worker] activité non notée', e && e.message); }
 }
 
-async function envoyerCode(env, email, code) {
-  const texte = `Bonjour,\n\nTon code de connexion à Garage Manifest : ${code}\n\nIl est valable 10 minutes. Tape-le dans l'app, là où tu l'as demandé.\n\nSi tu n'as rien demandé, ignore simplement ce message : personne ne peut se connecter sans ce code.\n`;
+/* E-mail du code dans la langue de l'app qui l'a demandé (`langue` du corps de la requête,
+   06/12). Seules 'fr' et 'en' existent ; toute autre valeur donne le français. La langue
+   n'est jamais enregistrée : elle sert à cet envoi, puis disparaît avec la requête. */
+const MAIL_CODE = {
+  fr: (code) => ({ objet: `${code} — ton code Garage Manifest`,
+    texte: `Bonjour,\n\nTon code de connexion à Garage Manifest : ${code}\n\nIl est valable 10 minutes. Tape-le dans l'app, là où tu l'as demandé.\n\nSi tu n'as rien demandé, ignore simplement ce message : personne ne peut se connecter sans ce code.\n` }),
+  en: (code) => ({ objet: `${code} — your Garage Manifest code`,
+    texte: `Hello,\n\nYour Garage Manifest sign-in code: ${code}\n\nIt is valid for 10 minutes. Type it into the app, where you asked for it.\n\nIf you did not ask for anything, simply ignore this message: nobody can sign in without this code.\n` }),
+};
+async function envoyerCode(env, email, code, langue) {
+  const { objet, texte } = (MAIL_CODE[langue] || MAIL_CODE.fr)(code);
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
     // Le code dans l'objet : lisible dans la notification, sans ouvrir le message.
-    body: JSON.stringify({ from: env.MAIL_FROM, to: [email], subject: `${code} — ton code Garage Manifest`, text: texte }),
+    body: JSON.stringify({ from: env.MAIL_FROM, to: [email], subject: objet, text: texte }),
   });
   if (!r.ok) throw new Error(`envoi-mail-${r.status}`);
 }
@@ -395,7 +404,7 @@ async function routeCode(req, env) {
      « Erreur interne » qui ne distinguait pas une base mal reliée d'une adresse
      refusée (en mode essai, Resend n'écrit qu'à l'adresse de son titulaire). Le
      détail reste au journal. Ne dépend pas de l'existence d'un compte. */
-  try { await envoyerCode(env, email, code); }
+  try { await envoyerCode(env, email, code, corps.langue === 'en' ? 'en' : 'fr'); }
   catch (e) {
     console.error('[compte-worker] envoi du code impossible :', e && e.message);
     return erreur(env, 502, 'L\'e-mail n\'a pas pu être envoyé : réessaie plus tard');
@@ -729,12 +738,14 @@ async function purgerInactifs(env, maintenant = Date.now()) {
   return { avertis, inactifsSupprimes };
 }
 
+/* Préavis d'inactivité : envoyé la nuit, sans requête de l'app, donc sans sa langue (qui
+   n'est pas enregistrée) : le message est BILINGUE, français puis anglais. */
 async function envoyerPreavis(env, email) {
-  const texte = `Bonjour,\n\nTon compte Garage Manifest n'a pas servi depuis bientôt deux ans. Sans activité de ta part, il sera supprimé dans 30 jours, avec la sauvegarde de ton garage et de tes photos.\n\nPour le garder, il suffit d'ouvrir l'app et de te connecter.\n\nLa collection présente sur ton téléphone, elle, n'est pas touchée.\n`;
+  const texte = `Bonjour,\n\nTon compte Garage Manifest n'a pas servi depuis bientôt deux ans. Sans activité de ta part, il sera supprimé dans 30 jours, avec la sauvegarde de ton garage et de tes photos.\n\nPour le garder, il suffit d'ouvrir l'app et de te connecter.\n\nLa collection présente sur ton téléphone, elle, n'est pas touchée.\n\n—\n\nHello,\n\nYour Garage Manifest account has not been used for almost two years. Without any activity on your part, it will be deleted in 30 days, along with the backup of your garage and your photos.\n\nTo keep it, just open the app and sign in.\n\nThe collection on your phone is not affected.\n`;
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: env.MAIL_FROM, to: [email], subject: 'Ton compte Garage Manifest va être supprimé dans 30 jours', text: texte }),
+    body: JSON.stringify({ from: env.MAIL_FROM, to: [email], subject: 'Ton compte Garage Manifest va être supprimé dans 30 jours / Your account will be deleted in 30 days', text: texte }),
   });
   if (!r.ok) throw new Error(`envoi-preavis-${r.status}`);
 }

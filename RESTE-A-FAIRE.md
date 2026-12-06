@@ -410,20 +410,23 @@ Capacitor autour du même code) :
 
 ## 5. 🟡 Décisions produit en attente
 
-- [ ] 🟡 **Version anglaise** (04/12, ta demande) : faite sur la branche `claude/traduction-anglais`,
-  **demande de fusion ouverte, non fusionnée** (vers la branche de travail). À essayer, puis
-  « merge » : elle n'est en ligne qu'une fois arrivée sur `main`. Adresse à partager :
-  **https://mcslec.github.io/garage-manifest1/en/**. À cocher quand tu l’auras vue sur ton téléphone.
-- [ ] 🟡 **Ce qui reste en français dans l'app anglaise** (à décider, rien ne presse) :
-  1. les **notes « À savoir »** des fiches techniques et des générations (1 310 textes,
-     264 000 caractères, ≈ 8 fois les anecdotes « Le saviez-vous », elles traduites) : affichées
-     en français, signalées « in French ». Les traduire est un chantier à part (même méthode :
-     une table anglaise, contrôlée par `banc-i18n.js`) ;
-  2. les **pages des stores** (`pages/` : confidentialité, aide, suppression de compte) et le
-     **manifeste** (nom court, description) : utiles seulement pour publier sur un store
-     anglophone ;
-  3. l'**e-mail du code de connexion** (envoyé par le serveur de comptes, en français) : le
-     traduire demande de recoller le Worker.
+- [ ] 🟡 **Version anglaise** (04/12, ta demande) : **en ligne depuis le 05/12** (v20.216.0, fusion sur
+  ta demande, 23 bancs verts). Adresse à partager : **https://mcslec.github.io/garage-manifest1/en/**.
+  Sur un téléphone déjà installé, l'avis « Mettre à jour » apparaît d'abord. À cocher quand tu
+  l’auras vue sur ton téléphone.
+- [ ] 🟡 **Tout en anglais** (06/12, ta demande : « si on coche anglais, tout tout tout doit être
+  en anglais ») : fait **sur la branche**, il part en ligne au prochain « merge » (v20.217.0) :
+  1. les **notes « À savoir »**, signatures sonores et notes des générations : **3 579 textes**
+     traduits (`gm-contenu-en.js`, chiffres contrôlés un par un contre le français) ; les
+     libellés (« Series 1 », « Saloon / Estate ») et les noms anglais officiels (« 3 Series »,
+     « C-Class ») aussi. `banc-anglais.js` ouvre les 1 080 fiches : plus une ligne en français ;
+  2. les **pages Confidentialité et Aide** existent en anglais (`pages/en/`, le français fait foi)
+     et Réglages ouvre celles de la langue de l'écran. Le **manifeste** garde sa description
+     française (un seul manifeste pour l'app) : dis-le si tu veux la passer en anglais ;
+  3. l'**e-mail du code** part en anglais pour un joueur anglophone, et le préavis d'inactivité est
+     bilingue — **effectif après l'étape 21** de `TUTO-GRATUIT.md` (recoller le serveur, que
+     l'étape apporte en même temps : `/sante` → `2026-12-06`).
+  À cocher quand tu l'auras vu sur ton téléphone.
 
 - [x] Spécification P0 reçue de ChatGPT (`design/SPEC-P0-CHATGPT.md`), confrontée au code
   (`design/SPEC-P0-ARBITRAGES.md`).

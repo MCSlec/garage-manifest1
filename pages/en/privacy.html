@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:,">
+<title>Privacy policy — Garage Manifest</title>
+<!-- Page GÉNÉRÉE par banc-pages.js depuis pages/en/privacy.md : ne pas la modifier à la main. -->
+<style>
+:root{ --bg:#0b0b0d; --panel:#161618; --line:#27272a; --txt:#f4f4f5; --muted:#a1a1aa; --red:#ef4444; --mark:#3b2f0b; --mark-txt:#fde68a;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color-scheme:dark; }
+@media (prefers-color-scheme: light){ :root{ --bg:#f7f7f8; --panel:#ffffff; --line:#e4e4e7; --txt:#18181b; --muted:#52525b; --red:#dc2626; --mark:#fef3c7; --mark-txt:#78350f; color-scheme:light; } }
+*{ box-sizing:border-box; }
+html{ -webkit-text-size-adjust:100%; }
+body{ margin:0; background:var(--bg); color:var(--txt); font:400 16px/1.6 var(--sans); padding:0 max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); }
+header,main,footer{ max-width:720px; margin:0 auto; }
+header{ padding:20px 0 8px; border-bottom:1px solid var(--line); }
+.app{ margin:0; font:700 13px/1 var(--mono); letter-spacing:.2em; text-transform:uppercase; }
+.app span{ color:var(--red); }
+nav{ display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:12px; font-size:14px; }
+nav a{ color:var(--muted); text-decoration:none; }
+nav a[aria-current="page"]{ color:var(--txt); font-weight:600; }
+h1{ font-size:28px; line-height:1.2; margin:28px 0 12px; }
+h2{ font-size:20px; margin:32px 0 8px; }
+h3{ font-size:17px; margin:22px 0 6px; }
+p,li{ overflow-wrap:anywhere; }
+a{ color:var(--red); }
+code{ font:400 .9em var(--mono); background:var(--panel); padding:1px 4px; border-radius:4px; }
+hr{ border:0; border-top:1px solid var(--line); margin:28px 0; }
+blockquote{ margin:16px 0; padding:4px 16px; border-left:3px solid var(--line); color:var(--muted); }
+.tableau{ overflow-x:auto; margin:12px 0; border:1px solid var(--line); border-radius:10px; }
+table{ border-collapse:collapse; width:100%; min-width:520px; font-size:14px; }
+th,td{ text-align:left; vertical-align:top; padding:8px 10px; border-bottom:1px solid var(--line); }
+th{ background:var(--panel); }
+tr:last-child td{ border-bottom:0; }
+@media (max-width: 600px){
+  .tableau{ overflow:visible; }
+  table{ min-width:0; }
+  table, tbody, tr, td{ display:block; }
+  thead{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  tr{ border-bottom:1px solid var(--line); padding:6px 0; }
+  tr:last-child{ border-bottom:0; }
+  td{ border:0; padding:4px 12px; }
+  td::before{ content:attr(data-label); display:block; font:600 11px/1.6 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+}
+mark.a-faire{ background:var(--mark); color:var(--mark-txt); padding:0 3px; border-radius:3px; }
+.brouillon{ margin:20px 0 0; padding:10px 14px; border:1px solid var(--line); border-left:3px solid var(--red); border-radius:8px; background:var(--panel); font-size:14px; }
+footer{ margin-top:40px; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <p class="app">Garage <span>Manifest</span></p>
+  <nav aria-label="Pages">
+    <a href="./privacy.html" aria-current="page">Privacy policy</a>
+    <a href="./support.html">Help and support</a>
+    <a href="./account-deletion.html">Delete your account</a>
+    <a href="../confidentialite.html" hreflang="fr" lang="fr">Version française</a>
+  </nav>
+</header>
+<main>
+<p class="brouillon" role="note">Working draft: the highlighted passages are still to be completed before the app is published.</p>
+<h1>Privacy policy</h1>
+<blockquote><p>This is the English translation of the French privacy policy (« Politique de confidentialité »). If the two texts ever differ, the French version prevails.</p></blockquote>
+<h2 id="who-is-responsible">Who is responsible</h2>
+<p>Data controller: <strong><mark class="a-faire">[TO COMPLETE — name of the controller]</mark></strong>. Contact: <a href="mailto:garagemanifest.app@gmail.com">garagemanifest.app@gmail.com</a>.</p>
+<h2 id="without-an-account-your-collection-stays-on-your-phone">Without an account: your collection stays on your phone</h2>
+<p>The account is <strong>optional</strong>. Without one, your collection and your photos are <strong>stored</strong> only in your device&#39;s memory (IndexedDB): no backup is made anywhere else.</p>
+<p><strong>One exception, on by default: automatic recognition.</strong> When you photograph or import a car, the photo is sent, <strong>for that identification only</strong>, to our recognition relay, hosted by Cloudflare, which passes it to the AI model provider and sends you back the suggested make and model.</p>
+<ul><li>The relay <strong>does not keep</strong> the photo: it does not write it to a database or to storage, and does not log it.</li><li>To limit abuse (and the bill), it counts the day&#39;s identifications <strong>per device</strong> (IP address; with IPv6, only the /64 network prefix, shared by all the devices on the same connection) or <strong>per account</strong> if you are signed in. These counters keep only a SHA-256 <strong>fingerprint</strong>, never the IP address or the identifier in clear, and are erased within 48 hours by the relay&#39;s own nightly purge (it does not depend on the account server for this).</li><li>A photo added <strong>from a car&#39;s page</strong> (&quot;Add a photo&quot;) is never sent: the car is already known, there is nothing to identify.</li><li>You can <strong>turn off automatic recognition</strong>: Settings › App › &quot;Automatic recognition&quot;. You then choose the car yourself, and no photo is sent. This choice stays on your phone.</li><li>The AI model provider is currently <strong>Google</strong> (Gemini model). Its terms of use for the Gemini API provide that, since the publisher of the app is established in the European Union, Google <strong>does not use</strong> the photos it receives to improve its products or to train its models. It <strong>keeps the photo and the answer for 55 days</strong>, solely to detect abuse (breaches of its usage policy).</li></ul>
+<h2 id="what-is-collected-when-you-create-an-account">What is collected when you create an account</h2>
+<div class="tableau"><table><thead><tr><th>Data</th><th>Why</th><th>How long it is kept</th></tr></thead><tbody><tr><td data-label="Data"><strong>Email address</strong></td><td data-label="Why">To identify you and send you the sign-in code</td><td data-label="How long it is kept">As long as the account exists</td></tr><tr><td data-label="Data"><strong>Sign-in code</strong> (sealed with an HMAC, never the code itself) and number of attempts</td><td data-label="Why">To check the code when you type it</td><td data-label="How long it is kept">Valid for 10 minutes, 5 attempts, single use; erased at the next nightly purge</td></tr><tr><td data-label="Data"><strong>Session</strong> (SHA-256 fingerprint only)</td><td data-label="Why">To stay signed in without receiving a code every time</td><td data-label="How long it is kept">90 days, or until you sign out</td></tr><tr><td data-label="Data"><strong>Your collection</strong>: cars, dates, places entered, <strong>GPS positions</strong> if you saved them, notes, versions, favourites, custom cars, nickname, missions, friends list and activity feed, the car you put &quot;in the spotlight&quot;</td><td data-label="Why">To give it back to you on another device</td><td data-label="How long it is kept">As long as the account exists</td></tr><tr><td data-label="Data"><strong>Your photos</strong>, referred to in your collection by their SHA-256 fingerprint</td><td data-label="Why">Same</td><td data-label="How long it is kept">As long as the account exists. <strong>Trial mode</strong> (server without photo storage): no photo leaves your phone; only their fingerprints are in the saved collection</td></tr><tr><td data-label="Data"><strong>Storage used</strong> (number of photos, bytes)</td><td data-label="Why">To apply the account&#39;s storage quota</td><td data-label="How long it is kept">As long as the account exists</td></tr><tr><td data-label="Data"><strong>Removed cars</strong> (car identifier, date of removal)</td><td data-label="Why">To make the car disappear from your other devices</td><td data-label="How long it is kept">As long as the account exists</td></tr><tr><td data-label="Data"><strong>Date of your last activity</strong> (updated at most once a day) and, where applicable, the date of the advance-notice email</td><td data-label="Why">To delete inactive accounts (see below)</td><td data-label="How long it is kept">As long as the account exists</td></tr><tr><td data-label="Data"><strong>Deleted or restored photos</strong> (car identifier, SHA-256 fingerprint of the photo, date of deletion or restoration — never the photo itself)</td><td data-label="Why">To make the photo disappear from your other devices, without removing it from another car, and not to make it disappear again if you take it back</td><td data-label="How long it is kept">As long as the account exists (5,000 most recent at most)</td></tr><tr><td data-label="Data"><strong>If you sign in with Google</strong>: the email address of your Google account (verified by Google), a SHA-256 <strong>fingerprint</strong> of your Google identifier (never the identifier itself), the date of the link. Nothing else: no name, no profile picture, no contacts</td><td data-label="Why">To recognise you at the next sign-in, even if your Google address changes</td><td data-label="How long it is kept">As long as the account exists</td></tr></tbody></table></div>
+<p>Details you can check in the code:</p>
+<ul><li>Photos taken in the app are re-encoded before being saved: their <strong>EXIF metadata</strong> (phone model, GPS position of the shot) no longer exist on the device, so they are never sent.</li><li>The address of the AI recognition relay, if you configured one, <strong>is not</strong> sent (it is emptied on export).</li><li>No password: there is none.</li><li><strong>Automatic sync</strong> (on by default once signed in): each change to your collection is sent to the server a few seconds after you make it, and the app asks the server, when it opens, whether another of your devices has sent something new. It is <strong>the same data</strong> as the manual backup, nothing more. You can <strong>turn it off</strong> in Settings › Account: nothing is then sent without &quot;Back up&quot;. Without an account, nothing is sent.</li></ul>
+<h2 id="what-is-processed-without-being-kept">What is processed without being kept</h2>
+<ul><li><strong>Your IP address</strong> is used to limit abuse (at most 10 code requests and 20 sign-in attempts per quarter of an hour and per IP address). With IPv6, only the /64 network prefix is taken into account, not the whole address. It is stored only as a SHA-256 <strong>fingerprint</strong>, and the counter is erased within 48 hours by the nightly purge.</li><li>A <strong>global counter</strong>, without any personal data, caps the number of codes sent per day for the whole service (protection against mass sending of emails to strangers).</li><li>Likewise, the counters per email address (3 codes per quarter of an hour, 10 per day), which stop anyone from flooding someone&#39;s inbox or guessing a code, keep only a fingerprint.</li><li><strong>The app&#39;s language</strong> (French or English) comes with the code request, so that the email is written in your language; it is not stored.</li><li>The host (Cloudflare) may log requests, including the IP address, under its own policy.</li><li><strong>Sign-in with Google</strong>: the sign-in token signed by Google is kept only as a <strong>fingerprint</strong>, for as long as it is valid (about an hour), so that it cannot be used twice; the nightly purge then erases it. Attempts are capped per IP address (20 per quarter of an hour), with the same fingerprint as above.</li><li><strong>The &quot;Continue with Google&quot; button</strong> is provided by a Google script. This script is loaded <strong>only when you open the &quot;Account&quot; panel</strong> while signed out — never when the app opens: without that action, Google is not contacted. Once loaded, Google receives what any website showing its button sends it (IP address, browser, and its own session if you are signed in to Google in that browser), under <strong>its</strong> privacy policy. You can always sign in with an email code instead.</li></ul>
+<h2 id="why-it-is-lawful-legal-bases-gdpr-art-6">Why it is lawful (legal bases, GDPR art. 6)</h2>
+<ul><li>Account, backup and restore: <strong>performance of the service</strong> you ask for by creating an account (art. 6.1.b).</li><li>Rate limits against abuse: <strong>legitimate interest</strong> in protecting the service and other people&#39;s inboxes (art. 6.1.f).</li><li>Automatic recognition of a photo: <strong>performance of the service</strong> you trigger by capturing a car (art. 6.1.b); its daily counters fall under the legitimate interest above.</li></ul>
+<p>No targeted advertising, no resale, no profiling, no trackers: this data is used only to give you back your garage.</p>
+<h2 id="who-else-has-access-processors">Who else has access (processors)</h2>
+<div class="tableau"><table><thead><tr><th>Provider</th><th>Role</th><th>Data</th></tr></thead><tbody><tr><td data-label="Provider"><strong>Cloudflare, Inc.</strong></td><td data-label="Role">Hosting of the server (Workers), the database (D1) and the photos (R2). The database is created under <strong>EU jurisdiction</strong>: it is stored and processed in the European Union (a setting fixed when it was created, confirmed on 2026-10-04 through the Cloudflare API: <code>jurisdiction: &quot;eu&quot;</code>)</td><td data-label="Data">Everything listed above</td></tr><tr><td data-label="Provider"><strong>Resend</strong></td><td data-label="Role">Sending the sign-in email</td><td data-label="Data">Your email address and the code</td></tr><tr><td data-label="Provider"><strong>Google LLC</strong> (only if you choose &quot;Continue with Google&quot;)</td><td data-label="Role">Signing you in with your Google account: Google confirms your identity and your address</td><td data-label="Data">Google knows that you are signing in to Garage Manifest; it receives <strong>nothing</strong> from your collection</td></tr><tr><td data-label="Provider"><strong>Google LLC</strong> (Gemini AI model)</td><td data-label="Role">Recognising the car in the photo</td><td data-label="Data">The photo sent for identification, without your address or your identifier (the relay passes on only the image); kept 55 days by Google to detect abuse, never to train its models (see above)</td></tr></tbody></table></div>
+<p>These companies are established in the <strong>United States</strong>. Cloudflare, Google and Resend declare that they adhere to the <strong>EU–US Data Privacy Framework</strong>, recognised by the European Commission&#39;s adequacy decision of 10 July 2023: the transfer of your data to them is governed by that decision. <strong><mark class="a-faire">[TO CHECK at launch on the official list (dataprivacyframework.gov): the certification is renewed every year.]</mark></strong></p>
+<h2 id="security">Security</h2>
+<ul><li>Sign-in with a single-use 6-digit code, without a reusable password.</li><li>A code allows only 5 attempts; asking for a new one cancels the previous one, and an address cannot receive more than 10 codes per day: guessing a code has at most 1 chance in 20,000 per day.</li><li>Neither codes nor sessions are stored in clear: a copy of the database does not allow anyone to sign in.</li><li>The answer to a code request is the same whether an account exists or not: nobody can test whether your address is registered.</li><li>Each photo is checked against its fingerprint: nobody can replace one of your photos with another. Photos are never public; they are served only to you, signed in.</li><li>No other website can call the server from your browser: only the app&#39;s pages are allowed to. And without your session, the server delivers nothing from your account, wherever the request comes from.</li></ul>
+<h2 id="your-rights">Your rights</h2>
+<ul><li><strong>Deletion</strong>: Settings → Account → &quot;Delete my account&quot;. <strong>Immediate and complete</strong> erasure on the server side: address, sessions, collection and photos. Your phone keeps its local garage. Without the app: see <a href="./account-deletion.html">Delete your account</a>. The host keeps a technical backup of the database, which makes it possible to return it to a past state (Cloudflare D1 &quot;Time Travel&quot;): erased data remains restorable there for <strong>7 days</strong> with Cloudflare&#39;s free plan, used today (30 days with its paid plan), and then disappears.</li><li><strong>Access and portability</strong>: Settings → &quot;Export my collection&quot; produces a complete JSON file (photos included). A copy of everything the server holds (address, creation date, linked sign-in methods, collection, list of photos) is also available on request at the contact address.</li><li><strong>Rectification</strong>: change your collection in the app and back it up; to change your email address, contact us.</li><li><strong>Complaint</strong>: you can refer the matter to the CNIL, the French data protection authority (<a href="https://www.cnil.fr">cnil.fr</a>).</li></ul>
+<h2 id="inactive-accounts">Inactive accounts</h2>
+<p>An account with <strong>no activity at all for 2 years</strong> (no sign-in, no backup, no restore) is <strong>deleted</strong>, as if you had tapped &quot;Delete my account&quot; yourself: address, saved collection and photos. <strong>One month before</strong>, you receive an advance-notice email; just open the app and sign in to keep your account. Without an advance notice actually sent, nothing is deleted. The collection on your phone is never touched. (Two years: the period the CNIL considers proportionate for inactive online accounts.)</p>
+<h2 id="minors">Minors</h2>
+<p>The app can be used <strong>at any age</strong>: without an account, nothing leaves your phone (except the photo sent for recognition, which you can turn off). The <strong>account</strong> is open <strong>from the age of 15</strong> — the age at which French law allows a minor to consent alone to the processing of their data online (French Data Protection Act, art. 45) — and <strong>before 15 with a parent&#39;s consent</strong>. A parent who discovers an account opened without their consent can ask for it to be deleted at the contact address.</p>
+<p><em>Last updated: <mark class="a-faire">[TO COMPLETE — publication date]</mark>.</em></p>
+</main>
+<footer>
+  <p>Contact: <a href="mailto:garagemanifest.app@gmail.com">garagemanifest.app@gmail.com</a></p>
+</footer>
+</body>
+</html>

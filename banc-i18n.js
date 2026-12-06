@@ -23,7 +23,15 @@
         version anglaise orpheline ; un champ présent d'un côté seulement ;
      7. un texte d'interface resté en dur : le tokeniseur ci-dessous repère toute
         phrase hors des données automobiles et des dictionnaires. Les exceptions sont
-        NOMMÉES et justifiées (EXCEPTIONS), jamais un seuil relâché (CLAUDE.md §5 bis).
+        NOMMÉES et justifiées (EXCEPTIONS), jamais un seuil relâché (CLAUDE.md §5 bis) ;
+     8. une note de fiche sans traduction dans gm-contenu-en.js, une traduction orpheline,
+        des CHIFFRES différents entre la note et sa traduction (exceptions nommées :
+        CHIFFRES_EXEMPTES), un mot français resté dans la traduction (06/12) ;
+     9. un libellé de génération ou de déclinaison qui garde un mot français après le
+        glossaire LIBELLES_EN (noms propres nommés : NOMS_PROPRES_LIBELLES) ;
+    10. un nom de modèle portant un mot français sans nom anglais officiel (MODELES_EN), ou
+        une entrée de MODELES_EN absente du catalogue.
+     node banc-i18n.js --prose → notes de fiche encore sans anglais (empreinte, texte)
 
    Règle structurante (CONTEXT.md §11 bis-B) : les DONNÉES automobiles ne se
    traduisent pas (CARS, VARIANTS, SPECS, GENS, MOTOR_SPECS…) : ce sont des noms de
@@ -51,6 +59,8 @@ const DONNEES = {
                   'DOUBLONS_A_RETIRER', 'MOTEURS', 'MARQUES_PREMIUM', 'CAT_COURANTES', 'tests',
                   'TEXTES', 'COLLECS_EN', 'MOTEURS_EN', 'MOTEURS_NOM_EN', 'SERIES_SPECIALES',
                   'TECH_EN',            // glossaire technique : ses mots français sont la SOURCE à reconnaître
+                  'LIBELLES_EN',        // glossaire des libellés courts : même rôle (contrôlé plus bas, règle 9)
+                  'MODELES_EN',         // noms anglais officiels des modèles (contrôlés plus bas, règle 10)
                   'ANCIENNES_CASES'],   // libellés des parties de mystère enregistrées avant le 04/12 (relecture)
   'gm-matcher.js': ['ALIAS_MARQUE', 'TEXTES'],
   'gm-compte.js': ['TEXTES', 'ERREURS_SERVEUR'],   // ERREURS_SERVEUR : messages EXACTS du Worker, à reconnaître (pas à afficher)
@@ -381,6 +391,115 @@ try {
   for (const id of Object.keys(EN)) if (!ids.has(id)) ERR(`MOTEURS_EN : « ${id} » orpheline`);
 } catch (e) { ERR(`MOTEURS / MOTEURS_EN illisibles : ${e.message}`); }
 
+/* ---------- Prose des fiches (gm-contenu-en.js), libellés, noms de modèles ----------
+   gm-specs.js est chargé POUR DE VRAI (comme banc-audit.js), en anglais, dans un navigateur
+   minimal : on contrôle les tables telles que l'app les voit, glossaires compris. */
+function chargerModules() {
+  const fenetre = { GMI18n: { langue: 'en', locale: 'en-GB', t: k => k, ajouter() {}, aCle: () => false } };
+  const env = {
+    window: fenetre, MutationObserver: class { observe() {} }, navigator: {},
+    localStorage: { getItem: () => null, setItem() {} }, location: { href: 'http://banc/' },
+    document: { readyState: 'loading', addEventListener() {}, querySelector: () => null, querySelectorAll: () => [],
+      documentElement: {}, head: { appendChild() {} }, body: { appendChild() {} },
+      createElement: () => ({ style: {}, setAttribute() {}, appendChild() {} }) },
+  };
+  Function(...Object.keys(env), SOURCES['gm-specs.js'])(...Object.values(env));
+  Function('window', fs.readFileSync(path.join(RACINE, 'gm-contenu-en.js'), 'utf8'))(fenetre);
+  return { S: fenetre.GMSpecs, C: fenetre.GMContenuEN };
+}
+/* Écarts de chiffres LÉGITIMES entre une note et sa traduction : NOMMÉS, jamais un seuil. */
+const CHIFFRES_EXEMPTES = new Map([
+  ['4c5f814f', '« K2000 » est le titre français de la série que l\'anglais appelle « Knight Rider »'],
+  ['c1f5bc4c', 'idem : « K2000 » / « Knight Rider »'],
+]);
+/* Les chiffres d'un texte, normalisés : milliers « 1 500 » (fr) / « 1,500 » (en), décimales
+   « 2,0 » (fr) / « 2.0 » (en). Triés : l'ordre des mots change d'une langue à l'autre. */
+const nombresDe = (s, fr) => {
+  let t = String(s);
+  t = fr ? t.replace(/(\d)[  ](?=\d{3}(?!\d))/g, '$1').replace(/(\d),(\d)/g, '$1.$2')
+         : t.replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/(\d)[  ](?=\d{3}(?!\d))/g, '$1');
+  return (t.match(/\d+(?:\.\d+)?/g) || []).map(Number).sort((a, b) => a - b).join(' ');
+};
+/* Mots-outils français : leur présence dans une traduction trahit une phrase oubliée. */
+const RESTE_FR = /(?<![\p{L}\d'’-])(le|la|les|des|du|un|une|et|est|avec|pour|sur|dans|qui|que|cette|été|était|sont|moteur|voiture|puissance|boîte|vitesses?|arrière|même|très|aussi|mais|où|depuis|jusqu|exemplaires|produite?s?|première?|dernière?)(?![\p{L}'’-])/u;
+/* Libellés courts (générations, déclinaisons) : mots français qui ne doivent plus apparaître
+   après le glossaire, et noms propres qui, eux, restent (nommés et justifiés). */
+const MOTS_FR_LIBELLES = /(?<![\p{L}])(Série|série|Séries|séries|Classe|[Bb]erline|Break|et|de|du|des|la|le|les|à|au|aux|sans|avec|puis|génération|gén\.|thermique|[Ee]ssence|atmo|atmosphérique|Entrée|gamme|origine|soupapes|restylée?s?|[Rr]estylée?|moteur|hayon|propulsion|intégrale|automatique|hybride|électrique|Électrique|évolution|équipe|phares|portes|réduite|chromés|Modernisé|Réimaginée)(?![\p{L}])|(?<![\p{L}\d])[1-9]\d?(?:re|e)(?![\p{L}])/u;
+const NOMS_PROPRES_LIBELLES = new Map([
+  ['Première Édition', 'nom de série officiel de l\'Alpine A110 (2017)'],
+  ['Préparation 142', 'nom du kit d\'usine de la Talbot Murena'],
+  ['AZAM / Spécial', 'noms commerciaux des 2CV'],
+  ['Légère and Normale', 'noms des carrosseries de la Traction 11'],
+  ['Osso di seppia', 'surnom italien de l\'Alfa Duetto, série 1'],
+  ['Coda tronca', 'surnom italien de l\'Alfa Duetto, série 2'],
+  ['Traction Avant', 'nom sous lequel la Citroën est connue en anglais aussi'],
+  ['Le Mans', 'nom propre'],
+]);
+/* Noms de modèles : jamais traduits, sauf nom anglais officiel (MODELES_EN, gm-specs.js).
+   Un nom qui porte un mot français est donc soit dans MODELES_EN, soit un nom propre ici. */
+const MOTS_FR_MODELES = /(?<![\p{L}])(Série|Classe|berline|Berline|gén\.|sans|permis|Brésil|réimaginée|essence)(?![\p{L}])/u;
+const restantsProse = [];
+let EXTRA = null;
+try { EXTRA = chargerModules(); } catch (e) { ERR(`gm-specs.js / gm-contenu-en.js non chargés : ${e.message}`); }
+if (EXTRA) {
+  const { S, C } = EXTRA;
+  const T = (C && C.textes) || {};
+  const attendus = new Map();
+  const ajoute = (v) => {
+    if (v == null || v === '') return;
+    const t = String(v).trim(), h = S.empreinte(t);
+    if (attendus.has(h) && attendus.get(h) !== t) ERR(`empreinte [${h}] partagée par deux textes différents : allonger l'empreinte`);
+    attendus.set(h, t);
+  };
+  for (const f of Object.values(S.SPECS)) { ajoute(f.note); ajoute(f.son); }
+  for (const gens of Object.values(S.GENS)) for (const g of gens || []) {
+    if (Array.isArray(g)) ajoute(g[4]); else if (g) for (const m of g.m || []) ajoute(m[4]);
+  }
+  for (const ms of Object.values(S.MOTOR_SPECS)) for (const t of ms.types || []) for (const v of t.variants || []) ajoute(v.note);
+  for (const [h, fr] of attendus) {
+    const en = T[h];
+    if (typeof en !== 'string' || !en.trim()) { restantsProse.push({ h, fr }); ERR(`gm-contenu-en.js : sans anglais [${h}] « ${fr.slice(0, 70)}… »`); continue; }
+    const a = nombresDe(fr, true), b = nombresDe(en, false);
+    if (a !== b && !CHIFFRES_EXEMPTES.has(h)) ERR(`gm-contenu-en.js [${h}] : chiffres différents — FR [${a}] / EN [${b}]`);
+    const m = en.match(RESTE_FR);
+    if (m) ERR(`gm-contenu-en.js [${h}] : mot français « ${m[0]} » dans « ${en.slice(0, 70)}… »`);
+    if (/\d,\d{1,2}(?!\d)/.test(en)) ERR(`gm-contenu-en.js [${h}] : virgule décimale en anglais`);
+    if (/\d\+?\s*ch\b/.test(en)) ERR(`gm-contenu-en.js [${h}] : « ch » en anglais (PS)`);
+  }
+  for (const h of Object.keys(T)) if (!attendus.has(h)) ERR(`gm-contenu-en.js : traduction orpheline [${h}] (texte source modifié ou retiré : retraduire)`);
+  for (const h of CHIFFRES_EXEMPTES.keys()) if (!attendus.has(h)) ERR(`CHIFFRES_EXEMPTES : [${h}] ne désigne plus aucun texte`);
+  if (C && C.n !== Object.keys(T).length) ERR(`gm-contenu-en.js : compteur n (${C.n}) ≠ ${Object.keys(T).length} entrées`);
+
+  /* Libellés : tels que l'app les affiche (générations, cases de déclinaison, y compris les
+     cases composées « code + motorisation » que gm-specs.js ajoute à VARIANTS). */
+  const libelles = new Set();
+  for (const gens of Object.values(S.GENS)) for (const g of gens || []) {
+    if (Array.isArray(g)) { libelles.add(g[0]); libelles.add(g[1]); }
+    else if (g) { libelles.add(g.c); libelles.add(g.a); for (const m of g.m || []) { libelles.add(m[0]); libelles.add(`${g.c} ${m[0]}`); } }
+  }
+  try { for (const vs of Object.values(evaluer(SOURCES['index.html'], 'VARIANTS') || {})) for (const v of vs) libelles.add(v); }
+  catch (e) { ERR(`VARIANTS illisible : ${e.message}`); }
+  for (const l of libelles) {
+    if (!l) continue;
+    let en = S.libelleEn(l);
+    for (const n of NOMS_PROPRES_LIBELLES.keys()) en = en.split(n).join('');
+    const m = en.match(MOTS_FR_LIBELLES);
+    if (m) ERR(`libellé « ${l} » → « ${S.libelleEn(l)} » : « ${m[0]} » reste en français (glossaire LIBELLES_EN, gm-specs.js)`);
+  }
+  /* Noms de modèles. */
+  let cat = [];
+  try { cat = [...(evaluer(SOURCES['index.html'], 'CARS') || []), ...(S.CATALOGUE_PLUS || [])].filter(c => !S.fusionDe(c.id)); }
+  catch (e) { ERR(`CARS illisible : ${e.message}`); }
+  const ids = new Set(cat.map(c => c.id));
+  for (const id of Object.keys(S.MODELES_EN)) if (!ids.has(id)) ERR(`MODELES_EN : « ${id} » absent du catalogue`);
+  for (const c of cat) if (MOTS_FR_MODELES.test(c.model) && !S.MODELES_EN[c.id]) ERR(`modèle « ${c.brand} ${c.model} » (${c.id}) : mot français sans nom anglais (MODELES_EN)`);
+}
+if (process.argv.includes('--prose')) {
+  for (const r of restantsProse) console.log(`${r.h}\t${r.fr}`);
+  console.log(`\n${restantsProse.length} texte(s) de prose sans anglais (empreinte, texte) : à traduire dans gm-contenu-en.js.`);
+  process.exit(0);
+}
+
 /* ---------- Textes restés en dur ------------------------------------------ */
 const resultats = FICHIERS.map(recenser);
 const restants = resultats.flatMap(r => r.entrees.map(e => ({ ...e, fichier: r.fichier })));
@@ -426,7 +545,11 @@ Contenu éditorial traduit dans des tables à part : **${Object.keys(INFO).lengt
   notes des fiches techniques (${FICHIERS.map(f => `\`${f}\` → ${(DONNEES[f] || []).filter(n => !/^TEXTES$|_EN$/.test(n) && !TRADUIT_A_PART.has(n) && !OUTILS.has(n)).map(n => '`' + n + '`').join(', ') || '—'}`).join(' ; ')}).
   Repérées par équilibrage de crochets et exclues du contrôle. Le vocabulaire technique court
   (boîte, transmission, architecture) est traduit à l'affichage par le glossaire \`TECH_EN\`
-  (\`GMSpecs.tech\`) ; les notes en prose restent en français, balisées \`lang="fr"\`.
+  (\`GMSpecs.tech\`), les libellés de générations et de déclinaisons par \`LIBELLES_EN\`
+  (\`GMSpecs.libelle\`), et la **prose des fiches** (notes « À savoir », signatures sonores,
+  notes de génération et de motorisation) est traduite dans \`gm-contenu-en.js\`
+  (${EXTRA && EXTRA.C ? EXTRA.C.n : '?'} textes, clé = empreinte du texte français, chargé seulement en anglais).
+  Les noms de modèles ne changent que pour un nom anglais **officiel** (\`MODELES_EN\` : « 3 Series »).
 - **Les exceptions nommées** (noms propres, formats) :
 ${[...EXCEPTIONS].map(([t, r]) => `  - « ${esc(t)} » — ${r}`).join('\n')}
 
@@ -446,6 +569,14 @@ ${resultats.map(r => `| \`${r.fichier}\` | ${Object.entries(r.ecartes).map(([k, 
    la règle de chaque langue est appliquée par \`Intl.PluralRules\`.
 4. \`node banc-i18n.js\` : refuse une langue manquante, des paramètres différents, une clé
    appelée mais absente, et tout texte resté en dur.
+
+## Ajouter ou corriger une note de fiche
+
+Une note française nouvelle ou modifiée n'a plus de traduction (sa clé est l'empreinte du
+texte) : elle s'affiche en français balisé \`lang="fr"\` et \`node banc-i18n.js\` échoue.
+\`node banc-i18n.js --prose\` liste les textes à traduire (empreinte, français) ; la traduction
+s'ajoute dans \`gm-contenu-en.js\` (mêmes chiffres, « ch » → « PS ») et l'ancienne entrée,
+devenue orpheline, se retire. \`node banc-anglais.js\` rejoue ensuite toutes les fiches.
 `;
   if (restants.length) {
     md += `\n## Textes encore en dur\n\n| Fichier | Ligne | Zone | Texte |\n|---|---:|---|---|\n`;

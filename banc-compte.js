@@ -591,6 +591,9 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
     // 2 ans moins 30 jours sans activité → un préavis, un seul, même si la purge repasse.
     vieillir('inactif@exemple.fr', 720); vieillir('revenant@exemple.fr', 720);
     await nuit(); await nuit();
+    const unPreavis = mails.find(m => m.to[0] === 'inactif@exemple.fr' && /supprimé dans 30 jours/.test(m.subject));
+    v('préavis BILINGUE (la langue de l\'app n\'est pas connue la nuit) : français puis anglais',
+      !!unPreavis && /will be deleted in 30 days/.test(unPreavis.subject) && /Bonjour/.test(unPreavis.text) && /just open the app and sign in/.test(unPreavis.text), unPreavis && unPreavis.subject);
     v('inactif depuis 23 mois et demi : UN e-mail de préavis, compte encore là',
       preavis('inactif@exemple.fr') === 1 && preavis('revenant@exemple.fr') === 1 && preavis('actif@exemple.fr') === 0
       && !!idDe('inactif@exemple.fr') && !!idDe('revenant@exemple.fr'), JSON.stringify({ inactif: preavis('inactif@exemple.fr'), revenant: preavis('revenant@exemple.fr') }));
@@ -657,6 +660,25 @@ const res = []; const v = (t, ok, d) => res.push({ t, ok: !!ok, d });
   mailEnPanne = 0;
   v('envoi du code refusé par le service d\'e-mail : 502 avec un message qui le dit (pas « Erreur interne »), sans détail du prestataire',
     r.status === 502 && /e-mail/i.test(msgMail) && !/interne|resend|403/i.test(msgMail), `${r.status} ${msgMail}`);
+
+  /* Langue de l'e-mail du code (06/12) : celle de l'app qui le demande, 'fr' ou 'en'
+     seulement ; toute autre valeur (ou aucune : app plus ancienne) donne le français. La
+     langue n'est enregistrée nulle part. */
+  {
+    const dernier = () => mails[mails.length - 1];
+    const tables = () => JSON.stringify(sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()
+      .map(t => sqlite.prepare(`SELECT * FROM ${t.name}`).all()));
+    r = await brutVers('POST', '/auth/code', { corps: JSON.stringify({ email: 'english@exemple.fr', langue: 'en' }), ipX: '10.30.0.1' });
+    const en = dernier();
+    v('langue « en » : e-mail du code en anglais (objet et texte), code toujours dans l\'objet',
+      r.status === 200 && en.to[0] === 'english@exemple.fr' && /^\d{6} — your Garage Manifest code$/.test(en.subject)
+      && /Your Garage Manifest sign-in code: \d{6}/.test(en.text) && !/Bonjour|Ton code/.test(en.text), en.subject);
+    for (const [langue, ip] of [['de', '10.30.0.2'], ['<script>', '10.30.0.3'], [undefined, '10.30.0.4']]) {
+      r = await brutVers('POST', '/auth/code', { corps: JSON.stringify({ email: `l${ip.slice(-1)}@exemple.fr`, langue }), ipX: ip });
+      v(`langue ${JSON.stringify(langue)} : e-mail en français`, r.status === 200 && /Ton code de connexion à Garage Manifest : \d{6}/.test(dernier().text), dernier().subject);
+    }
+    v('… la langue n\'est enregistrée dans aucune table', !/"langue"|"en"/.test(tables()));
+  }
 
   /* Corps démesuré : la lecture s'arrête dès que la limite est dépassée, au
      lieu de charger tout le corps en mémoire avant de le refuser. */

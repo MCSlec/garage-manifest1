@@ -11,11 +11,16 @@
              ligne d'une navigation sur SA page avant la coquille.
    v20.216.0 — Campagne du 05/12 : glossaire technique anglais (tout le corpus), Langue imposée
              par /en/ enfin enregistrable, jetons des surimpressions sur photo.
+   v20.217.0 — Anglais complet : prose des fiches traduite (gm-contenu-en.js, 3 579 textes),
+             libellés de générations et de déclinaisons, noms anglais officiels des modèles.
+             gm-contenu-en.js n'est PAS dans EXTRAS, exprès : seul un joueur anglophone le
+             demande (gm-specs.js l'ajoute), et la règle FRAIS ci-dessous le range alors en cache
+             pour le hors-ligne. Le précharger ferait télécharger 0,5 Mo à chaque francophone.
              Le numéro DOIT être incrémenté à chaque modification d'un fichier
              mis en cache, sinon l'ancienne copie est resservie indéfiniment.
 */
 
-const VERSION = "garage-v20.216.0";
+const VERSION = "garage-v20.217.0";
 
 /* ESSENTIEL : sans ces fichiers, l'app ne démarre pas hors-ligne.
    Mis en cache de façon atomique — si l'un manque, l'installation doit échouer

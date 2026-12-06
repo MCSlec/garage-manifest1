@@ -38,13 +38,27 @@
 const fs = require('fs'), path = require('path'), http = require('http');
 const RACINE = __dirname;
 const CONTACT = 'garagemanifest.app@gmail.com';
+/* Chaque page existe en français (la SOURCE, qui fait foi) et en anglais (06/12 : l'app
+   anglaise ouvrait des pages françaises depuis Réglages). `paire` relie les deux versions :
+   chaque page porte un lien vers l'autre langue, et le banc compare les deux textes
+   (structure, chiffres, passages à compléter, liens) : une modification du français sans
+   l'anglais est refusée, comme une page plus à jour de sa source. */
 const PAGES = [
-  { source: 'cloud/CONFIDENTIALITE.md', cible: 'pages/confidentialite.html', titre: 'Politique de confidentialité', preambule: true },
-  { source: 'pages/support.md', cible: 'pages/support.html', titre: 'Aide et support' },
-  { source: 'pages/suppression-compte.md', cible: 'pages/suppression-compte.html', titre: 'Supprimer ton compte' },
+  { source: 'cloud/CONFIDENTIALITE.md', cible: 'pages/confidentialite.html', titre: 'Politique de confidentialité', preambule: true, langue: 'fr', paire: 'pages/en/privacy.html' },
+  { source: 'pages/support.md', cible: 'pages/support.html', titre: 'Aide et support', langue: 'fr', paire: 'pages/en/support.html' },
+  { source: 'pages/suppression-compte.md', cible: 'pages/suppression-compte.html', titre: 'Supprimer ton compte', langue: 'fr', paire: 'pages/en/account-deletion.html' },
+  { source: 'pages/en/privacy.md', cible: 'pages/en/privacy.html', titre: 'Privacy policy', langue: 'en', paire: 'pages/confidentialite.html' },
+  { source: 'pages/en/support.md', cible: 'pages/en/support.html', titre: 'Help and support', langue: 'en', paire: 'pages/support.html' },
+  { source: 'pages/en/account-deletion.md', cible: 'pages/en/account-deletion.html', titre: 'Delete your account', langue: 'en', paire: 'pages/suppression-compte.html' },
 ];
+const LIBELLES = {
+  fr: { brouillon: 'Version de travail : les passages surlignés restent à compléter avant la publication de l\'app.', contact: 'Contact :', autre: 'English version', autreLangue: 'en' },
+  en: { brouillon: 'Working draft: the highlighted passages are still to be completed before the app is published.', contact: 'Contact:', autre: 'Version française', autreLangue: 'fr' },
+};
+/* Lien relatif d'une page vers une autre (« ./support.html », « en/privacy.html », « ../support.html »). */
+const lienVers = (de, vers) => { const r = path.relative(path.dirname(de), vers).split(path.sep).join('/'); return r.startsWith('.') ? r : './' + r; };
 const EXTERNES_PERMIS = [/^https:\/\/www\.cnil\.fr\/?$/];
-const RE_A_FAIRE = /\[(À (?:COMPLÉTER|VÉRIFIER|DÉCIDER|CONFIRMER)[^\]]*)\]/g;
+const RE_A_FAIRE = /\[((?:À (?:COMPLÉTER|VÉRIFIER|DÉCIDER|CONFIRMER)|TO (?:COMPLETE|CHECK|DECIDE|CONFIRM))[^\]]*)\]/g;
 
 // ------------------------------------------------------- Markdown → HTML --
 /* Sous-ensemble volontairement limité à ce que ces textes utilisent : titres,
@@ -161,9 +175,11 @@ function pageHTML(p) {
   const md = fs.readFileSync(path.join(RACINE, p.source), 'utf8');
   const corps = blocs(corpsDe(md, p)).join('\n');
   const aFaire = (corps.match(/class="a-faire"/g) || []).length;
-  const nav = PAGES.map(q => `<a href="./${path.basename(q.cible)}"${q === p ? ' aria-current="page"' : ''}>${esc(q.titre)}</a>`).join('\n    ');
+  const L = LIBELLES[p.langue];
+  const nav = PAGES.filter(q => q.langue === p.langue).map(q => `<a href="${lienVers(p.cible, q.cible)}"${q === p ? ' aria-current="page"' : ''}>${esc(q.titre)}</a>`)
+    .concat(`<a href="${lienVers(p.cible, p.paire)}" hreflang="${L.autreLangue}" lang="${L.autreLangue}">${L.autre}</a>`).join('\n    ');
   return `<!doctype html>
-<html lang="fr">
+<html lang="${p.langue}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -183,11 +199,11 @@ ${CSS}
   </nav>
 </header>
 <main>
-${aFaire ? '<p class="brouillon" role="note">Version de travail : les passages surlignés restent à compléter avant la publication de l\'app.</p>\n' : ''}<h1>${esc(p.titre)}</h1>
+${aFaire ? `<p class="brouillon" role="note">${esc(L.brouillon)}</p>\n` : ''}<h1>${esc(p.titre)}</h1>
 ${corps}
 </main>
 <footer>
-  <p>Contact : <a href="mailto:${CONTACT}">${CONTACT}</a></p>
+  <p>${L.contact} <a href="mailto:${CONTACT}">${CONTACT}</a></p>
 </footer>
 </body>
 </html>
@@ -209,7 +225,10 @@ function verifierTexte(p, html) {
   const mauvais = liens.filter(h => {
     if (/^mailto:[^@\s]+@[^@\s]+$/.test(h)) return false;
     if (/^https:\/\//.test(h)) return !EXTERNES_PERMIS.some(re => re.test(h));
-    if (/^\.\/[a-z0-9-]+\.html(#[a-z0-9-]*)?$/.test(h)) return !fs.existsSync(path.join(RACINE, 'pages', h.slice(2).split('#')[0]));
+    if (/^(\.\/|\.\.\/)?(en\/)?[a-z0-9-]+\.html(#[a-z0-9-]*)?$/.test(h)) {
+      const cible = path.join(RACINE, path.dirname(p.cible), h.split('#')[0]);
+      return !cible.startsWith(path.join(RACINE, 'pages')) || !fs.existsSync(cible);
+    }
     return true;
   });
   if (mauvais.length) erreurs.push(`${nom} : liens invalides ${JSON.stringify(mauvais)}`);
@@ -217,6 +236,30 @@ function verifierTexte(p, html) {
   if (!html.includes(`mailto:${CONTACT}`)) erreurs.push(`${nom} : adresse de contact absente`);
   const aFaire = (html.match(/class="a-faire"/g) || []).length;
   if (aFaire) alertes.push(`${nom} : ${aFaire} passage(s) à compléter avant la publication`);
+}
+
+/* Version anglaise fidèle à la française : mêmes titres de section, mêmes chiffres (durées,
+   quotas, articles de loi : une traduction qui les change ment), autant de passages à
+   compléter, mêmes adresses externes. Une date s'écrit « 2026-10-04 » en anglais (mêmes
+   chiffres que « 04/10/2026 »). */
+function verifierParite(fr, en) {
+  const lire = (p) => corpsDe(fs.readFileSync(path.join(RACINE, p.source), 'utf8'), p).join('\n');
+  const a = lire(fr), b = lire(en);
+  const titres = (t) => (t.match(/^#{2,}\s/gm) || []).length;
+  const nombres = (t, lang) => {
+    let x = t.replace(/\]\([^)]*\)/g, ']');                                 // les adresses des liens ne comptent pas
+    x = lang === 'fr' ? x.replace(/(\d)[  ](?=\d{3}(?!\d))/g, '$1').replace(/(\d),(\d)/g, '$1.$2') : x.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+    return (x.match(/\d+(?:\.\d+)?/g) || []).map(Number).sort((m, n) => m - n).join(' ');
+  };
+  const aFaire = (t) => (t.match(RE_A_FAIRE) || []).length;
+  const externes = (t) => [...t.matchAll(/\]\(((?:https:|mailto:)[^)]+)\)/g)].map(m => m[1]).sort().join(' ');
+  const pb = [];
+  if (titres(a) !== titres(b)) pb.push(`titres de section ${titres(a)} / ${titres(b)}`);
+  if (nombres(a, 'fr') !== nombres(b, 'en')) pb.push(`chiffres différents : FR [${nombres(a, 'fr')}] / EN [${nombres(b, 'en')}]`);
+  if (aFaire(a) !== aFaire(b)) pb.push(`passages à compléter ${aFaire(a)} / ${aFaire(b)}`);
+  if (externes(a) !== externes(b)) pb.push(`liens externes différents`);
+  if (pb.length) erreurs.push(`${en.source} n'est plus la traduction de ${fr.source} : ${pb.join(' ; ')}`);
+  else oks.push(`${en.source} : traduction fidèle de ${fr.source} (titres, chiffres, passages à compléter, liens)`);
 }
 
 async function verifierNavigateur() {
@@ -272,6 +315,7 @@ async function verifierNavigateur() {
     console.log(`Pages écrites : ${PAGES.map(p => p.cible).join(', ')}`);
   }
   for (const [p, html] of rendus) verifierTexte(p, html);
+  for (const p of PAGES.filter(q => q.langue === 'en')) verifierParite(PAGES.find(q => q.cible === p.paire), p);
   await verifierNavigateur();
   console.log('\nBanc — pages web des stores\n');
   for (const o of oks) console.log(`  \x1b[32m✓\x1b[0m ${o}`);
