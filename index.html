@@ -106,6 +106,100 @@
     }
   };
 })();
+
+/* ===================================================================== UNITÉS (07/12)
+   Réglages › Unités : métrique (ch, Nm, kg, km/h : la SOURCE du catalogue, par défaut),
+   métrique kW (la puissance en kW, unité légale) ou impériale (hp, lb-ft, lb, mph).
+   AFFICHAGE seulement, comme la langue : les données restent en unités source (SPECS,
+   MOTOR_SPECS, GENS, INFO, prose), rien n'est stocké converti (une valeur dérivée stockée
+   devient fausse dès que sa source change, CLAUDE.md §2.2). Fixé au chargement, posé ici pour
+   la même raison que la langue : les modules (gm-specs.js) le lisent avant le premier rendu.
+   Préférence de l'appareil (localStorage `gm-unites`, comme `gm-langue`) ; valeur inconnue ou
+   absente : métrique. En métrique, tout est l'IDENTITÉ : un texte ressort au caractère près.
+   Facteurs exacts (définitions légales) ; arrondi à l'affichage, jamais en amont. La cylindrée
+   reste en litres partout (les constructeurs américains la publient aussi en litres), les
+   régimes en tr/min, les temps en secondes. */
+(function () {
+  var SYSTEMES = ["metrique", "kw", "imperial"];
+  var systeme = "metrique";
+  try { var s = localStorage.getItem("gm-unites"); if (SYSTEMES.indexOf(s) >= 0) systeme = s; } catch (e) {}
+  /* Depuis l'unité SOURCE : 1 ch (PS) = 735,49875 W ; 1 hp = 745,69987 W ; 1 lb-ft = 1,3558179 Nm ;
+     1 lb = 0,45359237 kg ; 1 mile = 1,609344 km. */
+  var FACTEURS = {
+    kw: { puissance: 0.73549875 },
+    imperial: { puissance: 0.73549875 / 0.74569987, couple: 1 / 1.3558179483, masse: 1 / 0.45359237, vitesse: 1 / 1.609344, distance: 1 / 1.609344 }
+  };
+  var UNITES = { kw: { puissance: "kW" }, imperial: { puissance: "hp", couple: "lb-ft", masse: "lb", vitesse: "mph", distance: "mi" } };
+  var SOURCE = { couple: "Nm", masse: "kg", vitesse: "km/h", distance: "km" };
+  function facteur(g) { var f = FACTEURS[systeme]; return (f && f[g]) || 1; }
+  function unite(g, langue) {
+    var u = UNITES[systeme];
+    if (u && u[g]) return u[g];
+    if (g === "puissance") return (langue || (window.GMI18n && GMI18n.langue)) === "en" ? "PS" : "ch";
+    return SOURCE[g] || g;
+  }
+  /* Ratio « grandeur / grandeur » ou « grandeur / t » ou « grandeur / L » : facteur et libellé. */
+  function ratio(num, den, langue) {
+    var parGrandeur = !!(FACTEURS.imperial[den]);
+    return { facteur: facteur(num) / (parGrandeur ? facteur(den) : 1), unite: unite(num, langue) + "/" + (parGrandeur ? unite(den, langue) : den) };
+  }
+  /* Textes (anecdotes, notes, colonnes des générations) : chaque « nombre + unité source » est
+     converti en place. Les nombres sont lus selon la langue DU TEXTE (« 1 100 kg », « 2,5 » en
+     français ; « 1,100 kg », « 2.5 » en anglais) et réécrits dans la même notation. Un jeton
+     n'est jamais suivi d'un « / » : « km » ne peut pas mordre sur « km/h », ni « kg » sur
+     « kg/ch », quel que soit l'ordre de la liste (vérifié par mutation au banc). Une
+     valeur déjà citée dans une autre unité (« 288 hp », « 255 lb-ft ») est laissée telle quelle :
+     c'est la citation d'une source. */
+  var JETONS = [["km/h", "vitesse"], ["kg/ch", "masse", "puissance"], ["kg/PS", "masse", "puissance"], ["kg/Nm", "masse", "couple"],
+    ["ch/kg", "puissance", "masse"], ["PS/kg", "puissance", "masse"], ["ch/t", "puissance", "t"], ["PS/t", "puissance", "t"], ["ch/L", "puissance", "L"], ["PS/L", "puissance", "L"], ["Nm/L", "couple", "L"],
+    ["ch", "puissance"], ["PS", "puissance"], ["Nm", "couple"], ["kg", "masse"], ["km", "distance"]];
+  var NOMBRE = { fr: "\\d{1,3}(?:[ \\u00a0\\u202f]\\d{3})+(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?", en: "\\d{1,3}(?:[, \\u00a0\\u202f]\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?" };
+  var MOTIFS = {};
+  function motif(langue) {
+    if (MOTIFS[langue]) return MOTIFS[langue];
+    var n = NOMBRE[langue], j = JETONS.map(function (x) { return x[0].replace("/", "\\/"); }).join("|");
+    return (MOTIFS[langue] = new RegExp("(?<![\\p{L}\\d.,])(" + n + ")(?:(\\s?[–-]\\s?)(" + n + "))?([ \\u00a0\\u202f]?)(" + j + ")(?![\\p{L}\\d/])", "gu"));
+  }
+  function lire(t, langue) {
+    var s = String(t).replace(/[   ]/g, "");
+    s = langue === "en" ? s.replace(/,/g, "") : s.replace(",", ".");
+    return { v: Number(s), dec: (s.split(".")[1] || "").length };
+  }
+  function ecrire(v, dec, langue) {
+    try { return v.toLocaleString(langue === "en" ? "en-GB" : "fr-FR", { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+    catch (e) { return v.toFixed(dec); }
+  }
+  function texte(s, langue) {
+    if (systeme === "metrique" || s == null || s === "") return s;
+    langue = langue === "en" ? "en" : "fr";
+    return String(s).replace(motif(langue), function (m, a, sep, b, esp, jeton) {
+      var j = null; for (var i = 0; i < JETONS.length; i++) if (JETONS[i][0] === jeton) { j = JETONS[i]; break; }
+      var r = j[2] ? ratio(j[1], j[2], langue) : { facteur: facteur(j[1]), unite: unite(j[1], langue) };
+      if (r.facteur === 1) return m;                                   // grandeur inchangée dans ce système
+      var x = lire(a, langue), y = b != null ? lire(b, langue) : null;
+      /* Décimales : celles de la source, et au moins deux chiffres significatifs sous 10
+         (« 1 ch/kg » → « 0,45 hp/lb », jamais « 0 hp/lb »). */
+      var petit = Math.abs(x.v * r.facteur) || Infinity;
+      var d = Math.max(x.dec, y ? y.dec : 0, petit < 1 ? 2 : petit < 10 ? 1 : 0);
+      return ecrire(x.v * r.facteur, d, langue) + (y ? sep + ecrire(y.v * r.facteur, d, langue) : "") + (esp || " ") + r.unite;
+    });
+  }
+  window.GMUnites = {
+    systeme: systeme, systemes: SYSTEMES.slice(),
+    facteur: facteur, unite: unite, ratio: ratio, texte: texte,
+    /** Valeur numérique (unité source) → texte « 503 hp » dans l'unité choisie, arrondi entier. */
+    valeur: function (g, v, langue) {
+      var n = Number(v) * facteur(g);
+      return (window.GMI18n ? GMI18n.nombre(Math.round(n)) : String(Math.round(n))) + " " + unite(g, langue);
+    },
+    /** Enregistre le choix et recharge (comme la langue : chaque module se redessine). */
+    choisir: function (s) {
+      if (SYSTEMES.indexOf(s) < 0) return;
+      try { localStorage.setItem("gm-unites", s); } catch (e) {}
+      location.reload();
+    }
+  };
+})();
 </script>
 
 <style>
@@ -1250,6 +1344,13 @@ const TEXTES = {
   "reglages.confidentialite.aria": ["Lire la politique de confidentialité", "Read the privacy policy"],
   "reglages.aide": ["Aide", "Help"],
   "reglages.aide.sous": ["Questions fréquentes, contact, suppression de compte", "FAQ, contact, account deletion"],
+  "reglages.unites": ["Unités", "Units"],
+  "reglages.unites.metrique": ["Métrique", "Metric"],
+  "reglages.unites.kw": ["kW", "kW"],
+  "reglages.unites.imperial": ["Impérial", "Imperial"],
+  "reglages.unites.sous.metrique": ["ch, Nm, kg, km/h — les chiffres du constructeur", "PS, Nm, kg, km/h — the manufacturer's figures"],
+  "reglages.unites.sous.kw": ["kW, Nm, kg, km/h — la puissance en unité légale", "kW, Nm, kg, km/h — power in the legal unit"],
+  "reglages.unites.sous.imperial": ["hp, lb-ft, lb, mph — convertis à l'affichage", "hp, lb-ft, lb, mph — converted for display"],
   /* Pages publiques dans la langue de l'écran (pages/en/ : traductions, contrôlées par banc-pages.js). */
   "lien.confidentialite": ["pages/confidentialite.html", "pages/en/privacy.html"],
   "lien.aide": ["pages/support.html", "pages/en/support.html"],
@@ -3943,7 +4044,7 @@ const VARIANTS = {
   };
   // Bump à chaque MAJ notable, en même temps que VERSION dans sw.js — sert de repère
   // pour toi et tes potes quand ils te remontent un bug ("ça plante en v3.1.0").
-  const APP_VERSION = "3.6.0";
+  const APP_VERSION = "3.7.0";
   let installPrompt = null;
 
   /* ---- Voitures « Non classé » : captures hors catalogue officiel ---- */
@@ -4677,6 +4778,9 @@ const VARIANTS = {
           <div class="srow"><div class="l"><b>${tr("reglages.langue")}</b><span>${tr(GMI18n.source === "adresse" ? "reglages.langue.lien" : "reglages.langue.sous")}</span></div><div class="theme-pick" id="languePick" role="group" aria-label="${tr("reglages.langue")}">
             ${[["fr", "Français"], ["en", "English"]].map(([l, nom]) => `<button data-langue-set="${l}" lang="${l}" aria-pressed="${GMI18n.langue === l}"${GMI18n.langue === l ? ' class="on"' : ""}>${nom}</button>`).join("")}
           </div></div>
+          <div class="srow"><div class="l"><b>${tr("reglages.unites")}</b><span>${tr("reglages.unites.sous." + GMUnites.systeme)}</span></div><div class="theme-pick" id="unitesPick" role="group" aria-label="${tr("reglages.unites")}">
+            ${GMUnites.systemes.map(u => `<button data-unites-set="${u}" aria-pressed="${GMUnites.systeme === u}"${GMUnites.systeme === u ? ' class="on"' : ""}>${tr("reglages.unites." + u)}</button>`).join("")}
+          </div></div>
           <div class="srow"><div class="l"><b>${tr("reglages.stockage")}</b><span id="storeInfo">${tr("reglages.calcul")}</span></div></div>
           <div class="srow"><div class="l"><b>${tr("reglages.horsligne")}</b><span id="swInfo">${tr("reglages.verification")}</span></div></div>
         </div>
@@ -5363,7 +5467,19 @@ const VARIANTS = {
      traduction retombe sur le français, jamais sur du vide. */
   function infoDe(id) {
     const fr = INFO[id] || {};
-    return (GMI18n.langue === "en" && typeof INFO_EN !== "undefined" && INFO_EN[id]) ? { ...fr, ...INFO_EN[id] } : fr;
+    const en = (GMI18n.langue === "en" && typeof INFO_EN !== "undefined" && INFO_EN[id]) || null;
+    /* Unités (07/12) : chaque champ est converti selon la langue DANS LAQUELLE IL EST ÉCRIT
+       (« 1 100 kg » français, « 1,100 kg » anglais). Métrique : identité, rien ne change. */
+    const out = {};
+    for (const k of new Set([...Object.keys(fr), ...Object.keys(en || {})])) {
+      const deEn = !!(en && en[k] != null), v = deEn ? en[k] : fr[k];
+      out[k] = (typeof v === "string" && window.GMUnites) ? GMUnites.texte(v, deEn ? "en" : "fr") : v;
+    }
+    return out;
+  }
+  /** Puissance (valeur source en ch) dans l'unité choisie ; métrique : la clé d'origine, inchangée. */
+  function puissanceTexte(n) {
+    return (window.GMUnites && GMUnites.systeme !== "metrique") ? GMUnites.valeur("puissance", n) : tr("unite.ch", { n });
   }
   function infoPageHTML(c, rec, h) {
     const col = rColor(c.r);
@@ -5393,7 +5509,7 @@ const VARIANTS = {
 
       // Dérive un pseudo-INFO depuis la variante choisie : le reste du rendu
       // (rows plus bas) n'a rien à savoir de MOTOR_SPECS.
-      info = { ...info, eng: `${techV(variant.label)} · ${techV(variant.arch)}`, hp: tr("unite.ch", { n: variant.ch }) };
+      info = { ...info, eng: `${techV(variant.label)} · ${techV(variant.arch)}`, hp: puissanceTexte(variant.ch) };
 
       /* [data-moto-actif] est le CONTRAT avec gm-specs.js (CLAUDE.md §3) :
          sans ce marqueur, varianteActive() renvoie null et la fiche greffée
@@ -5412,11 +5528,11 @@ const VARIANTS = {
               ? `<div data-moto-variant="${c.id}|${type.id}|${v.id}" style="border:1.5px solid var(--red);border-radius:10px;padding:12px 14px;background:rgba(239,68,68,.08);display:flex;align-items:center;justify-content:space-between;gap:10px">
                    <div style="min-width:0">
                      <div style="font:600 14px/1.2 var(--sans);color:#fff">${escapeHtml(techV(v.label))}</div>
-                     <div style="font:400 11.5px/1.3 var(--sans);color:var(--muted2);margin-top:3px">${tr("unite.ch", { n: v.ch })} · ${escapeHtml(techV(v.bv))} · ${escapeHtml(techV(v.tx))}</div>
+                     <div style="font:400 11.5px/1.3 var(--sans);color:var(--muted2);margin-top:3px">${puissanceTexte(v.ch)} · ${escapeHtml(techV(v.bv))} · ${escapeHtml(techV(v.tx))}</div>
                    </div>
                    <span style="color:var(--red);font-size:18px;flex:none">&#10003;</span>
                  </div>`
-              : `<button data-moto-variant="${c.id}|${type.id}|${v.id}" style="text-align:left;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel2);color:var(--txt);font:500 13px/1.2 var(--sans)">${escapeHtml(techV(v.label))} <span style="color:var(--muted2);font-weight:400">· ${tr("unite.ch", { n: v.ch })}</span></button>`
+              : `<button data-moto-variant="${c.id}|${type.id}|${v.id}" style="text-align:left;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel2);color:var(--txt);font:500 13px/1.2 var(--sans)">${escapeHtml(techV(v.label))} <span style="color:var(--muted2);font-weight:400">· ${puissanceTexte(v.ch)}</span></button>`
             ).join("")}
           </div>
         </div>`;
@@ -5429,14 +5545,14 @@ const VARIANTS = {
        Voiture CAPTURÉE seulement : sur une voiture verrouillée, la fiche technique ne doit
        rien laisser fuir (CLAUDE.md §3) — elle garde ce qu'elle affichait (INFO seul). */
     if (h && !info.hp && fiche && fiche.technique && fiche.technique.ch)
-      info = { ...info, hp: `${(fiche.flou || []).includes("ch") ? "≈ " : ""}${tr("unite.ch", { n: fiche.technique.ch })}` };
+      info = { ...info, hp: `${(fiche.flou || []).includes("ch") ? "≈ " : ""}${puissanceTexte(fiche.technique.ch)}` };
 
     /* Millésimes, origine, catégorie et rareté sont dans l'en-tête de la fiche
        (ficheHeroHTML) : les répéter ici en cases faisait deux fois la même information. */
     const rows = [];
     if (info.eng)  rows.push([tr("fiche.moteur"), info.eng]);
     if (info.hp)   rows.push([tr("fiche.puissance"), info.hp]);
-    if (info.acc)  rows.push(["0–100 km/h", info.acc]);
+    if (info.acc)  rows.push([window.GMUnites ? GMUnites.texte("0–100 km/h", GMI18n.langue) : "0–100 km/h", info.acc]);
     if (info.vmax) rows.push([tr("fiche.vmax"), info.vmax]);
     const specHTML = rows.map(([k,v]) => `<div class="spec"><dt>${k}</dt><dd>${escapeHtml(String(v))}</dd></div>`).join("");
 
@@ -6786,7 +6902,7 @@ const VARIANTS = {
 
   /* ====================================================== ÉVÉNEMENTS (délégation) */
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-tab],[data-fab],[data-rarity],[data-toggle],[data-status],[data-filter],[data-car],[data-close],[data-scrim],[data-cap],[data-pick],[data-var],[data-act],[data-setcover],[data-addphoto],[data-release],[data-dot],[data-favtoggle],[data-moto-type],[data-moto-variant],[data-theme-set],[data-marque],[data-marques],[data-voir],[data-sx],[data-sx-val],[data-une-mode],[data-une-car],[data-langue-set]");
+    const t = e.target.closest("[data-tab],[data-fab],[data-rarity],[data-toggle],[data-status],[data-filter],[data-car],[data-close],[data-scrim],[data-cap],[data-pick],[data-var],[data-act],[data-setcover],[data-addphoto],[data-release],[data-dot],[data-favtoggle],[data-moto-type],[data-moto-variant],[data-theme-set],[data-marque],[data-marques],[data-voir],[data-sx],[data-sx-val],[data-une-mode],[data-une-car],[data-langue-set],[data-unites-set]");
     if (!t) return;
 
     /* Thème : on écrit l'attribut ET le stockage, puis on recale la couleur
@@ -6834,6 +6950,13 @@ const VARIANTS = {
       if (t.dataset.langueSet === GMI18n.langue && GMI18n.source !== "adresse") return;
       try { sessionStorage.setItem("gm-onglet-langue", state.tab); } catch {}
       GMI18n.choisir(t.dataset.langueSet); return;
+    }
+    if (t.dataset.unitesSet) {
+      /* Comme la langue : enregistré, puis rechargé sur l'onglet Réglages (même mécanisme de retour
+         d'onglet, `gm-onglet-langue`), pour que chaque module se redessine dans les nouvelles unités. */
+      if (t.dataset.unitesSet === GMUnites.systeme) return;
+      try { sessionStorage.setItem("gm-onglet-langue", state.tab); } catch {}
+      GMUnites.choisir(t.dataset.unitesSet); return;
     }
 
     if (t.dataset.tab) { state.tab = t.dataset.tab; render(); return; }
