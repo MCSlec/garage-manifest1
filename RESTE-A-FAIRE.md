@@ -427,7 +427,7 @@ Capacitor autour du même code) :
      bilingue — **effectif après l'étape 21** de `TUTO-GRATUIT.md` (recoller le serveur, que
      l'étape apporte en même temps : `/sante` → `2026-12-06`).
   À cocher quand tu l'auras vu sur ton téléphone.
-- [ ] 🟡 **Unités au choix** (07/12, ta demande) : Réglages → **Unités** : Métrique (par défaut, les
+- [ ] 🟡 **Unités au choix** (07/12, ta demande, **en ligne** en v20.218.0) : Réglages → **Unités** : Métrique (par défaut, les
   chiffres du constructeur), kW, ou Impérial (hp, lb-ft, lb, mph). Tout l'affichage suit, notes et
   anecdotes comprises ; les données ne changent pas. À cocher quand tu l'auras essayé sur ton
   téléphone.

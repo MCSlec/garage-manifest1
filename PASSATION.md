@@ -5,15 +5,15 @@
 > Il dit **où on en est, ce qui est prouvé, ce qui reste, et les pièges déjà payés**.
 > Le détail vit ailleurs ; ici, on pointe vers lui.
 >
-> **Dernière mise à jour : 06/12/2026** — **v20.217.0 EN LIGNE, « anglais complet »** (« merge » du
-> propriétaire : demande n° 13, `dc85fbc`, déploiement GitHub Pages réussi). Demande : « si on coche
-> anglais, tout tout tout doit être en anglais » : prose des fiches traduite (3 579 textes,
-> `gm-contenu-en.js`), libellés et noms anglais officiels, pages publiques en anglais (`pages/en/`),
-> e-mail du code dans la langue de l'app (serveur `2026-12-06`, **pas encore recollé**), et deux
-> défauts de la version anglaise corrigés (« Non classé » reconnu par son texte ; recherche du
-> classeur). Méthode et invariants : `CLAUDE.md` §3 ter ; journal : `CONTEXT.md`, 06/12. Suite
-> complète **24/24 verte** sur le commit fusionné (nouveau `banc-anglais.js` : les 1 080 fiches en
-> anglais). La branche de travail a repris `main` (avance rapide).
+> **Dernière mise à jour : 07/12/2026** — **v20.218.0 EN LIGNE, « unités au choix »** (demande du
+> propriétaire : « un système d'unités que l'on peut choisir dans les réglages », puis « ajoute ça et
+> merge une fois les bancs au vert » : demande n° 14, `161c6af`, déploiement GitHub Pages réussi).
+> Réglages › Unités : Métrique (par défaut), kW, Impérial ; affichage seulement, données en unités
+> source (`CLAUDE.md` §3 quater). Avant, le 06/12 : **v20.217.0, anglais complet** (demande n° 13 :
+> prose des fiches, libellés, noms officiels, pages `pages/en/`, e-mail du code — ce dernier attend
+> l'étape 21). Suite complète **25/25 verte** sur le commit fusionné (`banc-unites.js` : 1 080 fiches
+> en impérial et en kW). Journal : `CONTEXT.md`, 06/12 et 07/12. La branche de travail a repris
+> `main` (avance rapide).
 > **Prochaine étape** : **étape 21** de `TUTO-GRATUIT.md` (recoller `cloud/compte-worker.js` sur `garage-comptes`,
 > `/sante` → `2026-12-06` : apporte aussi l'e-mail du code en anglais), sans urgence — l'étape 20 (table
 > `activite`) est faite par le connecteur le 01/12, et tout marche sans l'étape 21. ⚠️ Toujours ouvert : quota
@@ -70,7 +70,7 @@ faux. Seul le tableau de bord Cloudflare fait foi.
 
 | Élément | État | Source |
 |---|---|---|
-| **App en ligne** (GitHub Pages, construite depuis `main`) | **v20.217.0** (PR #13, 06/12, `dc85fbc`), anglais complet (prose, libellés, pages `pages/en/`). Le conteneur ne joint pas `github.io` : la preuve est `main` relu par l'API (`sw.js` → `garage-v20.217.0`, `gm-contenu-en.js` et `pages/en/` présents) et le flux « pages build and deployment » en succès | API GitHub, 06/12 |
+| **App en ligne** (GitHub Pages, construite depuis `main`) | **v20.218.0** (PR #14, 07/12, `161c6af`) : anglais complet (v20.217.0, PR #13) et unités au choix. Le conteneur ne joint pas `github.io` : la preuve est `main` relu par l'API (`sw.js` → `garage-v20.218.0`) et le flux « pages build and deployment » en succès | API GitHub, 07/12 |
 | **Base D1 `garage-comptes`** | **Existe**, juridiction **`eu`**, 6 tables + 2 index **identiques** à `cloud/schema.sql` (comparaison automatique). Id `e8f5ab27-78b9-40af-ae61-508a25afff13` | Connecteur, 04/10 (`d1_databases_list`, `sqlite_master`) |
 | **Relais IA** `silent-firefly-2620` — **code** | **Nouveau code** collé le 18/11 (version `ff85a8c8`) : celui du dépôt au 11/11 (lecture bornée, IPv6 /64, confiance 0, quotas, purge, route unique, plus de `/notify`) | Connecteur, 18/11 (`workers_get_worker_code`, recoupé ligne à ligne avec le dépôt) |
 | Relais — **réglages** | `GEMINI_API_KEY` = **Secret** = clé `…4KOg` « garage-manifest-relais » (**prouvé** le 18/11 : la reconnaissance marche encore après la suppression de CARDEX) · `IA_FOURNISSEUR=gemini` · `APP_ORIGIN=https://mcslec.github.io` · liaison **`DB` → `garage-comptes`** · `RESEND_API_KEY` **supprimée** · cron « 17 3 * * * » enregistré (capture du 18/11) | Captures du propriétaire, 18/11 |
