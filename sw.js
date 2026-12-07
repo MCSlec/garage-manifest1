@@ -16,11 +16,12 @@
              gm-contenu-en.js n'est PAS dans EXTRAS, exprès : seul un joueur anglophone le
              demande (gm-specs.js l'ajoute), et la règle FRAIS ci-dessous le range alors en cache
              pour le hors-ligne. Le précharger ferait télécharger 0,5 Mo à chaque francophone.
+   v20.218.0 — Réglages › Unités : métrique (source), kW ou impérial, converties à l'affichage.
              Le numéro DOIT être incrémenté à chaque modification d'un fichier
              mis en cache, sinon l'ancienne copie est resservie indéfiniment.
 */
 
-const VERSION = "garage-v20.217.0";
+const VERSION = "garage-v20.218.0";
 
 /* ESSENTIEL : sans ces fichiers, l'app ne démarre pas hors-ligne.
    Mis en cache de façon atomique — si l'un manque, l'installation doit échouer

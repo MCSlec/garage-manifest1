@@ -19,7 +19,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION_MODULE = '20.217.0';
+  const VERSION_MODULE = '20.218.0';
 
   /* ======================================================================
      LANGUE (04/12)
@@ -99,8 +99,8 @@
     "specs.mys.k.architecture": ["Architecture", "Architecture"],
     "specs.mys.k.initiales": ["Initiales", "Initials"],
     "specs.mys.annees": ["années {dec}", "the {dec}s"],
-    "specs.mys.environ": ["environ {n} ch", "about {n} PS"],
-    "specs.mys.ch": ["{n} ch", "{n} PS"],
+    "specs.mys.environ": ["environ {n} {u}", "about {n} {u}"],
+    "specs.mys.ch": ["{n} {u}", "{n} {u}"],
     "specs.mys.saisie": ["Quelle voiture ? — tape une marque…", "Which car? Type a brand…"],
     "specs.mys.trouve": [{"one": "Trouvé en {n} essai !", "other": "Trouvé en {n} essais !"}, {"one": "Found in {n} guess!", "other": "Found in {n} guesses!"}],
     "specs.mys.rate": ["Raté pour aujourd'hui", "Missed for today"],
@@ -312,15 +312,31 @@
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
     return h.toString(16).padStart(8, '0');
   }
-  /** { texte, attr, fr } : la prose dans la langue de l'écran. attr = ' lang="fr"' et fr = true
-      tant qu'elle n'est pas traduite. La source française n'est jamais modifiée. */
+  /* Unités (07/12, Réglages › Unités) : moteur `GMUnites` posé dans le <head> d'index.html. Tout
+     se convertit À L'AFFICHAGE, jamais dans les données : `fichePourInterface()` rend toujours
+     les unités source (ch, Nm, kg, km/h). Moteur absent (index.html ancien en cache) : métrique. */
+  const U = (s, langue) => (global.GMUnites && s) ? global.GMUnites.texte(String(s), langue || LANGUE) : s;
+  const GRANDEUR = { ch: 'puissance', nm: 'couple', kg: 'masse', v: 'vitesse' };
+  const RATIO_U = { kgch: ['masse', 'puissance'], chT: ['puissance', 't'], chL: ['puissance', 'L'], nmL: ['couple', 'L'], kgnm: ['masse', 'couple'] };
+  /** Facteur et libellé d'un champ (CHAMPS ou DERIVES) dans le système choisi. Métrique : le
+      libellé d'origine, inchangé au caractère près. */
+  function enUnites(champ, u) {
+    const M = global.GMUnites;
+    if (!M || M.systeme === 'metrique') return { k: 1, u };
+    if (GRANDEUR[champ]) return { k: M.facteur(GRANDEUR[champ]), u: M.unite(GRANDEUR[champ], LANGUE) };
+    if (RATIO_U[champ]) { const r = M.ratio(RATIO_U[champ][0], RATIO_U[champ][1], LANGUE); return { k: r.facteur, u: r.unite }; }
+    return { k: 1, u };
+  }
+  /** { texte, attr, fr } : la prose dans la langue de l'écran, ses grandeurs dans les unités
+      choisies. attr = ' lang="fr"' et fr = true tant qu'elle n'est pas traduite. La source
+      française n'est jamais modifiée. */
   function prose(fr) {
     if (LANGUE !== 'fr' && fr) {
       const t = global.GMContenuEN && global.GMContenuEN.textes;
       const en = t && t[empreinte(String(fr).trim())];
-      if (typeof en === 'string' && en) return { texte: en, attr: '', fr: false };
+      if (typeof en === 'string' && en) return { texte: U(en, 'en'), attr: '', fr: false };
     }
-    return { texte: fr, attr: langFr, fr: !!langFr };
+    return { texte: U(fr, 'fr'), attr: langFr, fr: !!langFr };
   }
   /* Libellés courts des générations et des déclinaisons (« Série 1 3.8 / 4.2 », « Berline / Break
      2.0 / 2.3 diesel », « 2e gén. ») : traduits À L'AFFICHAGE par ce glossaire, comme le
@@ -479,9 +495,9 @@
   const MOTEURS_NOM_EN = {
     "v8amerique": "American V8 under a European bonnet",
   };
-  const collecLoc = (c) => (LANGUE === 'en' && c && COLLECS_EN[c.id]) ? COLLECS_EN[c.id] : { n: c && c.n, d: c && c.d };
+  const collecLoc = (c) => { const x = (LANGUE === 'en' && c && COLLECS_EN[c.id]) ? COLLECS_EN[c.id] : { n: c && c.n, d: c && c.d }; return { n: x.n, d: U(x.d) }; };
   const nomMoteur = (f) => (LANGUE === 'en' && MOTEURS_NOM_EN[f.c]) || f.n;
-  const descMoteur = (f) => (LANGUE === 'en' && MOTEURS_EN[f.c]) || f.d;
+  const descMoteur = (f) => U((LANGUE === 'en' && MOTEURS_EN[f.c]) || f.d);
 
   /* ======================================================================
      1. DICTIONNAIRE DES CHAMPS
@@ -500,7 +516,7 @@
     cyl     : { lib: tr('specs.champ.cyl'),     u: 'L',                  sens:  0 },
     rupteur : { lib: tr('specs.champ.rupteur'), u: tr('specs.u.trmin'),  sens:  1 },
     v       : { lib: tr('specs.champ.v'),       u: 'km/h',               sens:  1 },
-    acc     : { lib: tr('specs.champ.acc'),     u: 's',                  sens: -1 },
+    acc     : { lib: U(tr('specs.champ.acc')),  u: 's',                  sens: -1 },
     prod    : { lib: tr('specs.champ.prod'),    u: tr('specs.u.ex'),     sens: -1 }
   };
 
@@ -4197,7 +4213,8 @@
        catalogue, puisque 0 n'est pas égal à null en JavaScript. */
     if (champ === 'cyl' && v === 0) return null;
     const dec = def.dec ?? (champ === 'cyl' || champ === 'acc' ? 1 : 0);
-    return (estFlou(f, champ) ? '≈ ' : '') + fmtNombre(v, dec) + ' ' + def.u;
+    const c = enUnites(champ, def.u);
+    return (estFlou(f, champ) ? '≈ ' : '') + fmtNombre(v * c.k, dec) + ' ' + c.u;
   }
 
   /** Phrase de signature mécanique — construite, pas stockée. */
@@ -11103,10 +11120,11 @@
     const def = DERIVES[champ];
     const v = deriver(f)[champ];
     if (v == null) return '';
-    const p = percentile(champ, v);
+    const p = percentile(champ, v);                      // jauge : sur la valeur source (un rang ne dépend pas de l'unité)
+    const c = enUnites(champ, def.u);
     return `<div class="gsp-v">
-      <b>${estFlou(f, champ) ? '≈ ' : ''}${esc(fmtNombre(v, def.dec))}</b>
-      <small>${esc(def.u)}<br>${esc(def.lib)}</small>
+      <b>${estFlou(f, champ) ? '≈ ' : ''}${esc(fmtNombre(v * c.k, def.dec))}</b>
+      <small>${esc(c.u)}<br>${esc(def.lib)}</small>
       ${p != null ? `<div class="gsp-jauge"><i style="width:${Math.round(p*100)}%"></i></div>` : ''}
     </div>`;
   }
@@ -11137,8 +11155,8 @@
         nbMotos += gen.m.length;
         const motos = gen.m.map(([nom, meca, ch, tx, note]) => `
           <div class="gm">
-            <div class="gm-t"><b>${esc(libelle(nom))}</b><span>${esc(tech(ch))}</span></div>
-            <p>${esc(tech(meca))}${tx ? ' · ' + esc(tech(tx)) : ''}</p>
+            <div class="gm-t"><b>${esc(libelle(nom))}</b><span>${esc(U(tech(ch)))}</span></div>
+            <p>${esc(U(tech(meca)))}${tx ? ' · ' + esc(tech(tx)) : ''}</p>
             ${note ? (p => `<small${p.attr}>${esc(p.texte)}</small>`)(prose(note)) : ''}
           </div>`).join('');
         return `<div class="gg gg-d">
@@ -11153,7 +11171,7 @@
         <b>${esc(libelle(code))}</b>
         <div class="gt">
           <i>${esc(libelle(an))}</i>
-          <p>${esc([meca, ch].filter(Boolean).map(tech).join(' · '))}</p>
+          <p>${esc(U([meca, ch].filter(Boolean).map(tech).join(' · ')))}</p>
           ${note ? (p => `<small${p.attr}>${esc(p.texte)}</small>`)(prose(note)) : ''}
         </div>
       </div>`;
@@ -13464,7 +13482,7 @@
       { t: tr('specs.mys.k.epoque'),       v: tr('specs.mys.annees', { dec }) },
       { t: tr('specs.mys.k.architecture'), v: tech(sol.archi) },
       { t: tr('specs.mys.k.pays'),         v: sol.pays },
-      { t: tr('specs.mys.k.puissance'),    v: tr('specs.mys.environ', { n: Math.round(sol.ch / 25) * 25 }) },
+      { t: tr('specs.mys.k.puissance'),    v: tr('specs.mys.environ', { n: Math.round(sol.ch * enUnites('ch').k / 25) * 25, u: enUnites('ch', tr('specs.u.ch')).u }) },
       { t: tr('specs.mys.k.initiales'),    v: `${sol.marque[0]}. ${sol.modele[0]}.` },
     ];
   }
@@ -13571,9 +13589,10 @@
   function valCase(c) {
     const k = cleCase(c.k), v = c.v;
     if (v == null || v === '?') return '?';
-    if (k === 'puissance' && typeof v === 'number') return tr('specs.mys.ch', { n: v });
+    if (k === 'puissance' && typeof v === 'number') { const c = enUnites('ch', tr('specs.u.ch')); return tr('specs.mys.ch', { n: Math.round(v * c.k), u: c.u }); }
     if (k === 'rarete' && TEXTES['specs.rarete.' + v]) return tr('specs.rarete.' + v);
-    if (k === 'archi' || k === 'puissance') return tech(v);
+    if (k === 'puissance') return U(tech(v));             // partie enregistrée avant le 04/12 : puissance en texte (« 300 ch »)
+    if (k === 'archi') return tech(v);
     return v;
   }
   function mystereHTML() {

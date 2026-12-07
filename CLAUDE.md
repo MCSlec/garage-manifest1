@@ -450,7 +450,8 @@ donnée de la recherche (qui accepte les deux noms), du rapprochement et des ban
 traduit **à l'affichage** par le glossaire `TECH_EN` de `gm-specs.js` (`GMSpecs.tech`, utilisé aussi
 par le sélecteur de motorisation d'`index.html`), pas recopié (1 500 lignes, deux copies
 divergeraient). Les chiffres ne changent **jamais**, seulement leur notation : virgule → point,
-**« ch » → « PS »** (cheval-vapeur métrique ; convertir en hp changerait les valeurs, §4).
+**« ch » → « PS »** (cheval-vapeur métrique ; la **traduction** ne convertit jamais en hp :
+c'est le réglage **Unités**, choix explicite du joueur, qui le fait, §3 quater).
 
 **Prose des fiches** (06/12, « si on coche anglais, tout tout tout doit être en anglais ») :
 notes « À savoir », signatures sonores, notes de génération et de motorisation — **3 579
@@ -514,6 +515,40 @@ dur** (exceptions **nommées et justifiées** dans `EXCEPTIONS`, `DIAGNOSTICS`, 
 `node banc-i18n.js`, puis `node banc-i18n.js --md` (régénère `I18N.md`). **Ajouter ou corriger
 une note de fiche** : `node banc-i18n.js --prose` donne l'empreinte et le texte à traduire ;
 l'anglais s'ajoute dans `gm-contenu-en.js`, l'entrée orpheline se retire.
+
+---
+
+## 3 quater. Unités — métrique, kW, impérial (`GMUnites`, 07/12)
+
+Demande du propriétaire (« un système d'unités que l'on peut choisir dans les réglages »).
+Réglages › **Unités** : **Métrique** (ch/PS, Nm, kg, km/h — la **source** du catalogue, **par
+défaut**), **kW** (puissance seule en kilowatts, unité légale), **Impérial** (hp, lb-ft, lb,
+mph, mi). Cylindrée en litres, régimes en tr/min, temps en secondes : inchangés partout.
+
+| Élément | Où | Règle |
+|---|---|---|
+| Moteur `window.GMUnites` | `<head>` d'`index.html`, juste après `GMI18n` (même raison : fixé avant le premier rendu, lu par les modules) | `systeme`, `facteur(g)`, `unite(g)`, `ratio(num, den)`, `valeur(g, n)`, `texte(s, langue)`, `choisir(s)` |
+| Choix | `localStorage` `gm-unites` (préférence d'appareil, comme `gm-langue`) | valeurs `metrique` / `kw` / `imperial` ; inconnue ou absente → métrique ; choisir **recharge** sur l'onglet Réglages (mécanisme `gm-onglet-langue`) |
+| Valeurs de la fiche | `gm-specs.js`, `fmt()` / `vedette()` via `enUnites(champ)` | valeur source × facteur, arrondie **à l'affichage** ; ratios recomposés (lb/hp, hp/t, hp/L, lb-ft/L, lb/lb-ft) ; la **jauge** se calcule sur la valeur source (un rang ne dépend pas de l'unité) |
+| Textes | `GMUnites.texte(s, langueDuTexte)` : prose (`prose()`), colonnes des générations, anecdotes `INFO` (`infoDe`), collections, familles de moteurs, libellé « 0–100 km/h » | chaque « nombre + unité source » converti **en place**, nombres lus **dans la notation de la langue du texte** (« 1 100 kg » / « 1,100 kg ») et réécrits dans la même ; jetons composés avant simples (`km/h` avant `km`, `kg/ch` avant `kg`) ; une valeur déjà citée dans une autre unité (« 288 hp », « 255 lb-ft ») reste telle quelle (c'est une citation) ; au moins deux chiffres significatifs sous 10 (« 1 ch/kg » → « 0,45 hp/lb ») |
+
+Invariants, chacun couvert par `banc-unites.js` :
+- **Affichage seulement.** Aucune valeur convertie n'est stockée (§2.2 : une valeur dérivée
+  stockée devient fausse) ; `fichePourInterface()` rend **toujours** les unités source — une
+  interface tierce convertit elle-même avec `GMUnites`.
+- **Métrique = identité au caractère près** : 18 803 textes du corpus (notes, générations,
+  anecdotes, prose anglaise) ressortent inchangés. Le réglage par défaut ne change rien.
+- **Facteurs exacts** (définitions légales : 1 ch = 735,49875 W, 1 hp = 745,69987 W,
+  1 lb-ft = 1,3558179 Nm, 1 lb = 0,45359237 kg, 1 mile = 1,609344 km), jamais arrondis en
+  amont. Convertir n'invente aucun chiffre (§4) : c'est la même mesure, dans une autre unité ;
+  le « ≈ » d'une valeur incertaine est conservé.
+- **0–100 km/h devient 0–62 mph**, pas « 0–60 mph » : 100 km/h = 62,1 mph. Le temps mesuré
+  reste le même ; un 0–60 mph serait une **autre** mesure, qu'on n'a pas.
+- **Ambiguïté connue** de la notation française : « 7 150 ch » se lit 7 150. Aucun cas dans le
+  corpus au 07/12 (tous les nombres groupés sont de vrais milliers : hypercars, électriques) ;
+  à surveiller si une note colle un chiffre seul devant une puissance.
+- Balayage : les ≈ 1 080 fiches ouvertes en impérial (écran anglais) puis en kW (écran
+  français) : plus aucune grandeur dans l'unité source, valeurs, ratios et prose compris.
 
 ---
 
@@ -706,12 +741,12 @@ incrémenter conjointement :**
 1. `VERSION_MODULE` dans `gm-specs.js` (ligne ~22).
 2. `VERSION` (`"garage-v…"`) dans `sw.js` (ligne ~12).
 
-Ces deux numéros sont **tenus synchronisés** (au 06/12/2026 : `gm-specs.js` →
-`20.217.0`, `sw.js` → `garage-v20.217.0`). `VERSION_MODULE` s'affiche en outre
+Ces deux numéros sont **tenus synchronisés** (au 07/12/2026 : `gm-specs.js` →
+`20.218.0`, `sw.js` → `garage-v20.218.0`). `VERSION_MODULE` s'affiche en outre
 dans l'UI via `grefferVersion()`, ce qui permet de vérifier de visu quelle version
 tourne réellement sur l'appareil.
 
-> ℹ️ `APP_VERSION` dans `index.html` (aujourd'hui `3.6.0`, anglais complet) est un **repère produit
+> ℹ️ `APP_VERSION` dans `index.html` (aujourd'hui `3.7.0`, unités au choix) est un **repère produit
 > distinct** ; il se bump aux MAJ notables, mais ce n'est **pas** lui qui invalide
 > le cache. Le déclencheur de rafraîchissement, c'est `VERSION` dans `sw.js`.
 
@@ -835,6 +870,9 @@ modification n'impose aucun bump de version.
     (`--prose`) et `banc-anglais.js` repasse ; une page de `pages/` modifiée l'est aussi dans
     `pages/en/` (`banc-pages.js`).
     Un banc navigateur nouveau crée son contexte avec `locale: 'fr-FR'`.
+13. **Unités** : toute nouvelle grandeur affichée (valeur ou texte) passe par `GMUnites`
+    (`enUnites` dans gm-specs.js, `GMUnites.texte` pour un texte) ; `banc-unites.js` repasse
+    (identité en métrique, balayage impérial et kW) (§3 quater).
 
 ---
 
@@ -870,6 +908,7 @@ modification n'impose aucun bump de version.
 | `en/index.html` | L'adresse **/en/** : redirige vers `../?lang=en` (aucune copie de l'app). En cache pour le hors-ligne |
 | `gm-contenu-en.js` | Prose des fiches en anglais (3 579 textes, clé = empreinte du texte français), chargée **seulement en anglais** par `gm-specs.js` ; hors `EXTRAS` exprès (§3 ter). Généré une fois, puis tenu à la main : une ligne par texte, regroupées par voiture |
 | `banc-anglais.js` | Banc navigateur : **toutes** les fiches en anglais, aucune prose `lang="fr"`, aucune ligne française, noms officiels, déclinaisons, contrôles en français et sans le module, voiture « Non classé » reconnue par `data-car-id` (≈ 2 min) |
+| `banc-unites.js` | Banc navigateur des **unités** (§3 quater) : convertisseur cas par cas (français et anglais), identité en métrique sur 18 803 textes, Réglages › Unités, balayage de toutes les fiches en impérial et en kW, unités source dans `fichePourInterface()` (≈ 3 min) |
 | `pages/en/` | Traductions des pages publiques (privacy, support, account-deletion) : sources `.md`, pages générées par `banc-pages.js`, parité contrôlée avec le français |
 | `index-1.html` | Ancienne copie de travail d'`index.html` — **non servie**, ne pas confondre avec le fichier de prod |
 | `DESIGN.md` + `design/` | **Direction visuelle de référence** (brief du propriétaire du 30/09, maquette de la fiche Giulia) et écarts maquette ↔ données. À lire **avant** toute interface. La maquette n'est **pas** une source de données |

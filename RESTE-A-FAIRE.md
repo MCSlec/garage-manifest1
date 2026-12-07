@@ -415,7 +415,7 @@ Capacitor autour du même code) :
   Sur un téléphone déjà installé, l'avis « Mettre à jour » apparaît d'abord. À cocher quand tu
   l’auras vue sur ton téléphone.
 - [ ] 🟡 **Tout en anglais** (06/12, ta demande : « si on coche anglais, tout tout tout doit être
-  en anglais ») : fait **sur la branche**, il part en ligne au prochain « merge » (v20.217.0) :
+  en anglais ») : **en ligne depuis le 06/12** (v20.217.0, fusion sur ta demande, 24 bancs verts) :
   1. les **notes « À savoir »**, signatures sonores et notes des générations : **3 579 textes**
      traduits (`gm-contenu-en.js`, chiffres contrôlés un par un contre le français) ; les
      libellés (« Series 1 », « Saloon / Estate ») et les noms anglais officiels (« 3 Series »,
@@ -427,6 +427,10 @@ Capacitor autour du même code) :
      bilingue — **effectif après l'étape 21** de `TUTO-GRATUIT.md` (recoller le serveur, que
      l'étape apporte en même temps : `/sante` → `2026-12-06`).
   À cocher quand tu l'auras vu sur ton téléphone.
+- [ ] 🟡 **Unités au choix** (07/12, ta demande) : Réglages → **Unités** : Métrique (par défaut, les
+  chiffres du constructeur), kW, ou Impérial (hp, lb-ft, lb, mph). Tout l'affichage suit, notes et
+  anecdotes comprises ; les données ne changent pas. À cocher quand tu l'auras essayé sur ton
+  téléphone.
 
 - [x] Spécification P0 reçue de ChatGPT (`design/SPEC-P0-CHATGPT.md`), confrontée au code
   (`design/SPEC-P0-ARBITRAGES.md`).

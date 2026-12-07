@@ -74,7 +74,9 @@ const DIAGNOSTICS = { 'gm-matcher.js': /\braison:[^;]*$/ };
 /* Préfixe imposé aux clés de chaque module (règle 5). index.html : libre. */
 /* Zones entières sans texte d'interface : outils de contrôle des données (messages lus au banc
    et dans la console), feuille de style (ses commentaires ne s'affichent pas). */
-const ZONES_DIAGNOSTIC = { 'gm-specs.js': new Set(['valider', 'audit', 'auditFiches', 'diagPhoto', 'CSS',
+const ZONES_DIAGNOSTIC = {
+  'index.html': new Set(['motif']),   // moteur d'unités (07/12) : morceaux de l'expression régulière qui repère « nombre + unité », jamais affichés
+  'gm-specs.js': new Set(['valider', 'audit', 'auditFiches', 'diagPhoto', 'CSS',
   'appliquerRattachements',
   'L', 'techEn']) };   // machinerie du glossaire technique : ses chaînes SONT la traduction (motifs, remplacements)   // son journal part dans la console (et dans la valeur rendue, que personne n'affiche)
 const SANS_TEXTES = new Set(['gm-matcher.js']);   // aucun texte affiché : pas de dictionnaire à tenir
